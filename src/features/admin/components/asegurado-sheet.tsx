@@ -77,6 +77,30 @@ function computeDebt(polizas: AdminPolizaDetail[]): DebtSummary {
   }
 }
 
+function isDue(c: AdminCuota): boolean {
+  return c.status === 'overdue' || c.status === 'rejected'
+}
+
+const CUOTA_RANK: Record<AdminCuota['status'], number> = { overdue: 0, rejected: 0, pending: 1, paid: 2 }
+
+/** Overdue and rejected cuotas first, then pending, then paid; each group in cuota order. */
+function cuotasDueFirst(cuotas: AdminCuota[]): AdminCuota[] {
+  return [...cuotas].sort((a, b) => CUOTA_RANK[a.status] - CUOTA_RANK[b.status] || a.number - b.number)
+}
+
+/** Policies with an overdue or rejected cuota first, keeping the API's order otherwise. */
+function policiesDueFirst(polizas: AdminPolizaDetail[]): AdminPolizaDetail[] {
+  const rank = (p: AdminPolizaDetail) => (p.installments.some(isDue) ? 0 : 1)
+  return [...polizas].sort((a, b) => rank(a) - rank(b))
+}
+
+function dueCountLabel(overdue: number, rejected: number): string {
+  const parts: string[] = []
+  if (overdue > 0) parts.push(`${overdue} ${overdue === 1 ? 'vencida' : 'vencidas'}`)
+  if (rejected > 0) parts.push(`${rejected} ${rejected === 1 ? 'rechazada' : 'rechazadas'}`)
+  return parts.join(' · ')
+}
+
 function whatsappLink(phone: string): string {
   const digits = phone.replace(/\D/g, '')
   return `https://wa.me/${digits}`
@@ -149,6 +173,8 @@ function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showP
   const status = polizaStatus(poliza)
   const paidCount = poliza.installments.filter(c => c.status === 'paid').length
   const overdueCount = poliza.installments.filter(c => c.status === 'overdue').length
+  const rejectedCount = poliza.installments.filter(c => c.status === 'rejected').length
+  const dueCuotas = poliza.installments.filter(isDue)
   const nextCuota = poliza.installments.find(c => c.status === 'pending' || c.status === 'overdue')
 
   return (
@@ -226,6 +252,25 @@ function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showP
               {paidCount}/{poliza.installments.length} pagas
             </span>
           </div>
+          {dueCuotas.length > 0 && (
+            <div className="mb-2.5 rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2">
+              <div className="flex items-center gap-1 text-[11.5px] font-semibold text-destructive">
+                <AlertTriangle className="size-3.5" />
+                {dueCountLabel(overdueCount, rejectedCount)}
+              </div>
+              <ul className="mt-1 space-y-0.5">
+                {cuotasDueFirst(dueCuotas).map(c => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 text-[11.5px] text-ink-3">
+                    <span>
+                      Cuota #{c.number} · {cuotaStatusLabel(c.status)}
+                      {c.dueDate ? ` · vto. ${formatDate(c.dueDate)}` : ''}
+                    </span>
+                    <span className="font-medium text-ink">{formatCurrency(c.amount)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <div className="flex flex-wrap gap-1.5">
             {poliza.installments.map(c => (
               <div
@@ -241,12 +286,7 @@ function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showP
               </div>
             ))}
           </div>
-          {overdueCount > 0 ? (
-            <div className="mt-2 flex items-center gap-1 text-[11.5px] font-medium text-destructive">
-              <XCircle className="size-3.5" />
-              {overdueCount} {overdueCount === 1 ? 'cuota vencida' : 'cuotas vencidas'}
-            </div>
-          ) : nextCuota ? (
+          {dueCuotas.length > 0 ? null : nextCuota ? (
             <div className="mt-2 text-[11.5px] text-muted-foreground">
               Próxima cuota: <span className="font-medium text-ink">{formatCurrency(nextCuota.amount)}</span>
               {nextCuota.dueDate ? ` — ${formatDate(nextCuota.dueDate)}` : ''}
@@ -318,7 +358,7 @@ function PolizaPagosCard({ poliza }: { poliza: AdminPolizaDetail }) {
       </div>
 
       <div className="divide-y divide-line-2/60">
-        {allCuotas.map(cuota => (
+        {cuotasDueFirst(allCuotas).map(cuota => (
           <div
             key={cuota.id}
             className={`flex items-center gap-3 border-l-2 px-4 py-2.5 ${cuotaRowClass(cuota.status)}`}
@@ -372,7 +412,7 @@ function PagosTab({ client }: { client: AdminClientDetail }) {
   const rejectedCount = allCuotas.filter(c => c.status === 'rejected').length
   const pendingCount = allCuotas.filter(c => c.status === 'pending').length
   const paidCount = allCuotas.filter(c => c.status === 'paid').length
-  const polizasConCuotas = polizas.filter(p => p.installments.length > 0)
+  const polizasConCuotas = policiesDueFirst(polizas.filter(p => p.installments.length > 0))
   const hasUnpaid = overdueCount + rejectedCount + pendingCount > 0
 
   return (
@@ -560,6 +600,18 @@ export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: As
                           Debe {formatCurrency(debt.totalDeuda.toFixed(2))}
                         </Badge>
                       )}
+                      {debt && debt.overdueCount + debt.rejectedCount > 0 && (
+                        <button
+                          type="button"
+                          data-help="asegurado-cuotas-vencidas"
+                          onClick={() => setTab('pagos')}
+                          title="Ver las cuotas en Pagos"
+                          className="inline-flex h-5 items-center gap-1 rounded-md border border-destructive/40 bg-destructive/10 px-2 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive/20"
+                        >
+                          <AlertTriangle className="size-3" />
+                          {dueCountLabel(debt.overdueCount, debt.rejectedCount)}
+                        </button>
+                      )}
                     </div>
                     <AskAssistantButton
                       question="Resumime este asegurado: pólizas, lo que debe y sus siniestros."
@@ -649,7 +701,7 @@ export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: As
                     </div>
                   ) : (
                     <div className="space-y-3 pb-6">
-                      {client.policies.map(p => (
+                      {policiesDueFirst(client.policies).map(p => (
                         <PolizaCard key={p.id} poliza={p} showProducer={producers.length > 1} />
                       ))}
                     </div>

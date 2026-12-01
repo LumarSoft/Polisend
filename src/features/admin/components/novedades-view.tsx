@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, Search, Trash2, Loader2 } from 'lucide-react'
+import { Bell, ReceiptText, Search, Trash2, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -52,6 +52,7 @@ export function NovedadesView() {
   const [previousVisit, setPreviousVisit] = useState<string | null>(null)
   const [sinceVisit, setSinceVisit] = useState(false)
   const [category, setCategory] = useState<MatterCategory | ''>('')
+  const [paymentProof, setPaymentProof] = useState(false)
   const [status, setStatus] = useState<MatterStatus | 'actionable' | 'all'>('actionable')
   const [pageNumber, setPageNumber] = useState(1)
   const [selectedSiniestroId, setSelectedSiniestroId] = useState<number | null>(null)
@@ -71,6 +72,7 @@ export function NovedadesView() {
   } = useNovedades(
     {
       category: category || undefined,
+      paymentProof: paymentProof || undefined,
       status: status === 'actionable' || status === 'all' ? undefined : status,
       actionable: status === 'actionable',
       since: sinceVisit ? (previousVisit ?? undefined) : undefined,
@@ -149,6 +151,16 @@ export function NovedadesView() {
         </div>
       </header>
       <RequirePrincipal showFilter={false}>
+        <PaymentProofsCard
+          count={stats?.actionablePaymentProofs}
+          active={paymentProof}
+          onToggle={() => {
+            setPaymentProof(!paymentProof)
+            setCategory('')
+            setStatus('actionable')
+            resetPage()
+          }}
+        />
         <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-6">
           {categories.map(key => (
             <button
@@ -156,6 +168,7 @@ export function NovedadesView() {
               type="button"
               onClick={() => {
                 setCategory(category === key ? '' : key)
+                setPaymentProof(false)
                 setStatus('actionable')
                 resetPage()
               }}
@@ -180,6 +193,7 @@ export function NovedadesView() {
               value={category}
               onChange={e => {
                 setCategory(e.target.value as MatterCategory | '')
+                setPaymentProof(false)
                 resetPage()
               }}
             >
@@ -270,9 +284,10 @@ export function NovedadesView() {
                       )}
                       {matter.title}
                     </button>
-                    {matter.blockedClaimReason && (
-                      <div className="mt-1.5">
-                        <BlockedClaimBadge reason={matter.blockedClaimReason} />
+                    {(matter.blockedClaimReason || matter.paymentProofAt) && (
+                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        {matter.blockedClaimReason && <BlockedClaimBadge reason={matter.blockedClaimReason} />}
+                        {matter.paymentProofAt && <PaymentProofBadge at={matter.paymentProofAt} />}
                       </div>
                     )}
                     <p className="mt-1 line-clamp-3 max-w-2xl whitespace-pre-wrap break-words text-[13px] text-muted-foreground">
@@ -404,5 +419,71 @@ export function NovedadesView() {
       <SiniestroSheet siniestroId={selectedSiniestroId} onClose={() => setSelectedSiniestroId(null)} />
       <AseguradoSheet clientId={selectedClientId} onClose={() => setSelectedClientId(null)} />
     </div>
+  )
+}
+
+/**
+ * Receipts the customers sent, on top of the list: a transfer is applied only
+ * once the office passes it on to the insurer (a payment link or QR applies
+ * itself), so they get their own counter and filter whatever matter they are in.
+ */
+function PaymentProofsCard({
+  count,
+  active,
+  onToggle,
+}: {
+  count: number | undefined
+  active: boolean
+  onToggle: () => void
+}) {
+  const pending = (count ?? 0) > 0
+  return (
+    <button
+      type="button"
+      data-help="novedades-comprobantes"
+      aria-pressed={active}
+      onClick={onToggle}
+      className={cn(
+        'mb-3 flex w-full flex-wrap items-center gap-4 rounded-xl border p-4 text-left transition-colors',
+        active
+          ? 'border-ember bg-ember-soft'
+          : pending
+            ? 'border-amber/40 bg-amber/10 hover:border-amber/60'
+            : 'border-line-2 bg-card hover:border-ember/50',
+      )}
+    >
+      <span
+        className={cn(
+          'flex size-10 shrink-0 items-center justify-center rounded-lg',
+          pending ? 'bg-amber/20 text-amber-700 dark:text-amber' : 'bg-secondary text-muted-foreground',
+        )}
+      >
+        <ReceiptText className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1 basis-60">
+        <span className="block text-[14px] font-semibold text-ink">Comprobantes de pago recibidos</span>
+        <span className="block text-[12px] text-muted-foreground">
+          Los pagos por transferencia se acreditan cuando se los pasás a la compañía; los de link o QR se acreditan
+          solos. {active ? 'Tocá de nuevo para ver todos los asuntos.' : 'Tocá para ver solo estos.'}
+        </span>
+      </span>
+      <span className="text-right">
+        <span className="block text-2xl font-semibold tabular-nums text-ink">{count ?? '—'}</span>
+        <span className="text-[11px] text-muted-foreground">por atender</span>
+      </span>
+    </button>
+  )
+}
+
+function PaymentProofBadge({ at }: { at: string }) {
+  const when = new Date(at)
+  return (
+    <span
+      title={`Último comprobante: ${formatDate(at)} ${when.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`}
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber/40 bg-amber/10 px-2 py-0.5 text-[11px] font-medium leading-4 text-amber-700 dark:text-amber"
+    >
+      <ReceiptText className="size-3 shrink-0" aria-hidden />
+      Comprobante de pago · pasarlo a la compañía
+    </span>
   )
 }

@@ -50,6 +50,8 @@ export interface Rejection {
   sentBy: RejectionPerson | null
   // The notice exactly as the client gets it.
   message: string
+  // The client's first message in the chat after the notice; null if they did not answer (or it never went out).
+  reply?: { at: string; text: string } | null
 }
 
 export interface RejectionImport {
