@@ -47,6 +47,8 @@ export interface NovedadItem {
   createdAt: string
   /** Set on a claim the bot refused to file (absent on older APIs). */
   blockedClaimReason?: BlockedClaimReason | null
+  /** When the customer last sent a payment receipt in this matter, to pass on to the insurer (absent on older APIs). */
+  paymentProofAt?: string | null
   client: NovedadClient | null
 }
 
@@ -61,6 +63,8 @@ export interface NovedadesPage {
 export interface NovedadesStats {
   actionableTotal: number
   actionableByCategory: Record<MatterCategory, number>
+  /** Open matters with a payment receipt, whatever their category (absent on older APIs). */
+  actionablePaymentProofs?: number
   unreadTotal: number
   unreadClaims: number
   unreadHandoff: number
@@ -76,6 +80,8 @@ export interface NovedadesQuery {
   unread?: boolean
   search?: string
   clientId?: number
+  // Only the matters with a payment receipt ("Comprobantes").
+  paymentProof?: boolean
   // SuperAdmin section filter: by producer code OR by phone number/sucursal.
   producerCodeId?: number
   phoneNumberId?: number
