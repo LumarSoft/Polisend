@@ -50,7 +50,15 @@ export function summarize(rows: Rejection[]) {
     // Meta took them but has not said the client got them.
     undelivered: count(row => row.status === 'SENT' && !row.deliveredAt),
     failed: count(row => row.status === 'FAILED'),
+    replied: count(row => row.reply != null),
+    // Sent by the bot and the client has not written since: the ones to follow up.
+    unanswered: count(isUnanswered),
   }
+}
+
+/** A notice the bot sent that the client has not answered yet (one marked by hand has no chat to read). */
+export function isUnanswered(row: Rejection): boolean {
+  return row.status === 'SENT' && row.conversationId !== null && row.reply === null
 }
 
 const money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 })

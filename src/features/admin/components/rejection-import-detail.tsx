@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { CheckCheck, Eye, Loader2, MessageSquare, Send, Trash2 } from 'lucide-react'
+import { CheckCheck, Eye, Loader2, MessageSquare, MessageSquareReply, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -28,6 +28,7 @@ import {
   formatMoney,
   formatWaId,
   isOpen,
+  isUnanswered,
   paymentMeans,
   statusLabel,
   summarize,
@@ -36,6 +37,9 @@ import { personName } from '../lib/tasks-format'
 import { InboxMessageText } from './inbox-message-text'
 
 type Confirm = 'send' | 'mark' | 'delete' | null
+
+/** Which rows the table shows: all, or the sent notices by whether the client answered. */
+type ReplyFilter = 'all' | 'replied' | 'unanswered'
 
 const errorText = (error: unknown, fallback: string) => (error instanceof ApiError ? error.message : fallback)
 
@@ -46,6 +50,7 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
   const notices = usePlanFeature('rejection_notices')
   const [confirm, setConfirm] = useState<Confirm>(null)
   const [preview, setPreview] = useState<Rejection | null>(null)
+  const [replyFilter, setReplyFilter] = useState<ReplyFilter>('all')
   const busy = send.isPending || mark.isPending || remove.isPending
 
   if (isError) {
@@ -64,6 +69,10 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
   }
 
   const totals = summarize(data.rows)
+  const rows = data.rows.filter(row =>
+    replyFilter === 'replied' ? row.reply != null : replyFilter === 'unanswered' ? isUnanswered(row) : true,
+  )
+  const toggleReplyFilter = (filter: ReplyFilter) => setReplyFilter(current => (current === filter ? 'all' : filter))
   const example = selection.toSend[0]
 
   function runConfirmed() {
@@ -127,6 +136,36 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
         <Chip label="Sin WhatsApp" value={totals.noPhone} />
       </div>
 
+      {totals.replied + totals.unanswered > 0 && (
+        <div
+          data-help="rechazos-respuestas"
+          className="flex flex-wrap items-center gap-2 border-b border-line-2 px-4 py-3"
+        >
+          <span className="text-[12.5px] text-muted-foreground">Seguimiento:</span>
+          <FilterChip
+            label="Respondieron"
+            value={totals.replied}
+            active={replyFilter === 'replied'}
+            onClick={() => toggleReplyFilter('replied')}
+          />
+          <FilterChip
+            label="Sin respuesta"
+            value={totals.unanswered}
+            active={replyFilter === 'unanswered'}
+            onClick={() => toggleReplyFilter('unanswered')}
+          />
+          {replyFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => setReplyFilter('all')}
+              className="text-[12.5px] text-muted-foreground underline-offset-2 hover:text-ink hover:underline"
+            >
+              Ver todos
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-2 px-4 py-3">
         <Button
           onClick={() => setConfirm('send')}
@@ -172,6 +211,7 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
                   type="checkbox"
                   aria-label="Elegir todos"
                   className="size-4 accent-[var(--color-ember-2)]"
+                  disabled={replyFilter !== 'all'}
                   checked={selection.allSelected}
                   ref={input => {
                     if (input) input.indeterminate = selection.someSelected
@@ -186,11 +226,19 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
               <th className="px-2 py-2 font-medium">Medio · motivo</th>
               <th className="px-2 py-2 font-medium">WhatsApp</th>
               <th className="px-2 py-2 font-medium">Estado</th>
+              <th className="px-2 py-2 font-medium">Respuesta</th>
               <th className="w-10 px-2 py-2" />
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {data.rows.map(row => {
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
+                  {replyFilter === 'replied' ? 'Nadie respondió todavía.' : 'Todos los avisados respondieron.'}
+                </td>
+              </tr>
+            )}
+            {rows.map(row => {
               const status = statusLabel(row)
               return (
                 <tr key={row.id} className={cn('align-top', !isOpen(row) && 'text-ink-3')}>
@@ -240,6 +288,9 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
                         {deliveryNote(row) ? ` · ${deliveryNote(row)}` : ''}
                       </p>
                     )}
+                  </td>
+                  <td className="px-2 py-2.5">
+                    <ReplyCell row={row} />
                   </td>
                   <td className="px-2 py-2.5">
                     {row.conversationId ? (
@@ -326,6 +377,55 @@ function Chip({ label, value, strong }: { label: string; value: number; strong?:
       <span className="font-semibold tabular-nums">{value}</span>
     </span>
   )
+}
+
+function FilterChip({
+  label,
+  value,
+  active,
+  onClick,
+}: {
+  label: string
+  value: number
+  active: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] transition-colors',
+        active ? 'border-ember-ring bg-ember-soft text-ember-2' : 'border-line-2 text-ink-3 hover:bg-secondary',
+      )}
+    >
+      {label}
+      <span className="font-semibold tabular-nums">{value}</span>
+    </button>
+  )
+}
+
+/** What the client answered to the notice, or that they have not yet. */
+function ReplyCell({ row }: { row: Rejection }) {
+  if (row.reply) {
+    return (
+      <div className="max-w-[240px]">
+        <p className="flex items-center gap-1 text-[11.5px] font-medium text-emerald-700 dark:text-emerald-400">
+          <MessageSquareReply className="size-3.5 shrink-0" /> Respondió {formatMoment(row.reply.at)}
+        </p>
+        <p className="mt-0.5 line-clamp-2 text-[11.5px] text-ink-3" title={row.reply.text}>
+          «{row.reply.text}»
+        </p>
+      </div>
+    )
+  }
+  if (isUnanswered(row)) {
+    return (
+      <span className="text-[11.5px] font-medium whitespace-nowrap text-amber-700 dark:text-amber">Sin respuesta</span>
+    )
+  }
+  return <span className="text-muted-foreground">—</span>
 }
 
 function MessageBubble({ text }: { text: string }) {
