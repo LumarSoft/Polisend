@@ -28,6 +28,8 @@ import { RequirePrincipal } from './require-principal'
 import { TriunfoStatusBanner } from './triunfo-status-banner'
 import { SectionFocus } from './section-focus'
 import { SupportBanner } from './support-banner'
+import { DemoTour } from '../demo-tour/demo-tour'
+import { useDemoTour } from '../demo-tour/demo-tour-store'
 
 const TITLES: Record<string, string> = {
   '/admin': 'Inicio',
@@ -67,6 +69,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { role, isDeveloper, isOwner, isLoading: roleLoading } = useRole()
   const { hasPrincipal, zone } = useActingPrincipal()
   const tenant = useTenantQueriesEnabled()
+  const demo = useDemoTour()
   // A pasted cartera URL: the Developer never enters one.
   const developerOutside = isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)
   // A pasted URL of a screen the Owner does not use goes back to Inicio.
@@ -138,10 +141,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </SidebarInset>
           {/* Outside the top bar: the guide carries on in Whatsapp, which has none. */}
           <TourOverlay />
-          {/* Whatsapp has its own button and its box to write in sits there. */}
-          <AssistantFab hidden={fullScreen} />
-          {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen). */}
-          <ImprovementAnnouncement />
+          {/* Whatsapp has its own button and its box to write in sits there; the presentation tour's card sits there too. */}
+          <AssistantFab hidden={fullScreen || demo.active} />
+          {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen); never in the middle of a presentation. */}
+          {!demo.active && <ImprovementAnnouncement />}
+          <DemoTour />
           {/* ?seccion= of a link: the exact section lights up once it shows. */}
           <Suspense fallback={null}>
             <SectionFocus />

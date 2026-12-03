@@ -764,3 +764,14 @@
     box-shadow: 0 0 0 14px color-mix(in oklab, var(--color-ember) 0%, transparent);
   }
 }
+
+/* The presentation tour's sidebar button (demo-tour): a light sweeping across it now and then. */
+@keyframes demo-sheen {
+  0%,
+  55% {
+    transform: translateX(-150%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(400%) skewX(-20deg);
+  }
+}
