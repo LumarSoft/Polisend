@@ -42,6 +42,7 @@ import {
   producerCodeLabel,
   RiskIcon,
 } from '../lib/asegurados-ui'
+import { ContactPhoneCell } from './asegurado-contact-phone'
 import { AseguradoDocumentosTab } from './asegurado-documentos'
 import { PolizaStatusBadge } from './poliza-status-badge'
 import { useAssistantRecord } from '../context/assistant-context'
@@ -649,8 +650,20 @@ export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: As
 
               <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-3.5 rounded-xl border border-line-2 bg-secondary/30 px-5 py-4 sm:grid-cols-2">
                 <InfoCell icon={Mail} label="Email" value={client.email ?? '—'} />
-                <InfoCell icon={Phone} label="Teléfono" value={client.phone ?? '—'} />
                 <InfoCell icon={MapPin} label="Ciudad" value={client.city ?? '—'} />
+                {client.contactPhone === undefined ? (
+                  // An API without contact phones: `phone` is Triunfo's.
+                  <InfoCell icon={Phone} label="Teléfono" value={client.phone ?? '—'} />
+                ) : (
+                  <>
+                    <InfoCell icon={Phone} label="Teléfono (Triunfo)" value={client.triunfoPhone ?? '—'} />
+                    <ContactPhoneCell client={client} />
+                    <p className="-mt-1 text-[11.5px] leading-snug text-muted-foreground sm:col-span-2">
+                      Los avisos, recordatorios y chats salen al teléfono de contacto cuando está cargado. El de Triunfo
+                      se actualiza desde Triunfo y no se puede cambiar acá.
+                    </p>
+                  </>
+                )}
                 <InfoCell icon={User} label="Cliente desde" value={formatDate(client.createdAt)} />
                 {producers.length > 0 && (
                   <InfoCell

@@ -42,6 +42,17 @@ export const QUERY_KEYS = {
     phoneNumbers: ['admin', 'phone-numbers'] as const,
     numberAssistant: (id: number) => ['admin', 'phone-numbers', id, 'assistant'] as const,
     embeddedSignupConfig: ['admin', 'embedded-signup-config'] as const,
+    /**
+     * Every screen that shows a client's phone to contact them on (Asegurados, Cobranzas and its vencidas, Iniciar
+     * chat, campaigns, siniestros): read again when the contact phone changes.
+     */
+    clientPhoneViews: [
+      ['admin', 'clients'],
+      ['admin', 'cobranzas'],
+      ['admin', 'chat-start'],
+      ['admin', 'campaigns'],
+      ['admin', 'siniestros'],
+    ] as const,
     clients: (params?: AdminClientsQuery) => ['admin', 'clients', 'list', params ?? {}] as const,
     clientsStats: ['admin', 'clients', 'stats'] as const,
     client: (id: number) => ['admin', 'clients', id] as const,
