@@ -79,6 +79,7 @@ import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { AppearanceDialog } from './appearance-dialog'
 import { OWNER_HIDDEN_PATHS, OWNER_NETWORK_PATHS, matchesPath } from '../lib/panel-areas'
 import { SidebarUsage } from './sidebar-usage'
+import { DemoTourButton } from '../demo-tour/demo-tour-button'
 
 interface NavItem {
   label: string
@@ -590,6 +591,8 @@ export function AppSidebar() {
             <span className="truncate text-[11px] text-muted-foreground">{caption}</span>
           </div>
         </div>
+        {/* Temporary: the presentation tour for meetings with productores. */}
+        <DemoTourButton />
       </SidebarHeader>
 
       <SidebarContent>

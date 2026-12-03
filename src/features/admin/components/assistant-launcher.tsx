@@ -51,6 +51,7 @@ export function AssistantLauncher({ compact = false, className }: { compact?: bo
     <button
       type="button"
       onClick={() => setOpen(true)}
+      data-help="asistente-abrir"
       className={cn(
         'group relative ml-auto flex h-9 items-center gap-2 rounded-full border border-line-2 bg-background py-1 pr-2 pl-1 text-[12.5px] text-ink-3 shadow-xs transition-all',
         'hover:border-iris-ring hover:bg-iris-soft hover:text-iris-ink hover:shadow-[0_6px_18px_-10px_var(--color-iris-glow)]',
