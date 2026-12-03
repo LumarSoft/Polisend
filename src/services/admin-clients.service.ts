@@ -1,5 +1,6 @@
 import { apiDownload, apiRequest } from '@/lib/api-client'
 import type {
+  AdminClientContactPhone,
   AdminClientDetail,
   AdminClientsPage,
   AdminClientsQuery,
@@ -29,6 +30,13 @@ export const adminClientsService = {
   stats: (token: string, scope: { producerCodeId?: number; phoneNumberId?: number; codeGroupId?: number } = {}) =>
     apiRequest<AdminClientsStats>(`/admin/clients/stats${buildListQuery(scope)}`, { token }),
   get: (id: number, token: string) => apiRequest<AdminClientDetail>(`/admin/clients/${id}`, { token }),
+  /** Saves the contact phone the office loads in the client's file; `null` removes it. Triunfo's stays as it is. */
+  updateContactPhone: (id: number, contactPhone: string | null, token: string) =>
+    apiRequest<AdminClientContactPhone>(`/admin/clients/${id}/contact-phone`, {
+      method: 'PATCH',
+      token,
+      body: { contactPhone },
+    }),
   // Documents Triunfo has for one policy, fetched live by the API.
   documentos: (clientId: number, polizaId: number, token: string) =>
     apiRequest<AdminPolizaDocumento[]>(`/admin/clients/${clientId}/polizas/${polizaId}/documentos`, { token }),

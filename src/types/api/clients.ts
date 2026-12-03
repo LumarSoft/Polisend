@@ -87,12 +87,22 @@ export interface AdminCuotaStats {
   paid: number
 }
 
-export interface AdminClientSummary {
+/**
+ * A client's phones (API 2026-12-03). `phone` is the one to contact them on: the contact phone the office loaded,
+ * else Triunfo's. `triunfoPhone` and `contactPhone` are the two stored numbers; an older API sends neither and its
+ * `phone` is Triunfo's.
+ */
+export interface AdminClientPhones {
+  phone: string | null
+  triunfoPhone?: string | null
+  contactPhone?: string | null
+}
+
+export interface AdminClientSummary extends AdminClientPhones {
   id: number
   firstName: string
   lastName: string
   email: string | null
-  phone: string | null
   city: string | null
   dni: string
   createdAt: string
@@ -100,12 +110,11 @@ export interface AdminClientSummary {
   installmentStats: AdminCuotaStats
 }
 
-export interface AdminClientDetail {
+export interface AdminClientDetail extends AdminClientPhones {
   id: number
   firstName: string
   lastName: string
   email: string | null
-  phone: string | null
   city: string | null
   dni: string
   createdAt: string
@@ -146,4 +155,9 @@ export interface AdminClientsStats {
   expiringSoon: number
   expired: number
   overdueInstallments: number
+}
+
+/** What PATCH /admin/clients/:id/contact-phone answers. */
+export interface AdminClientContactPhone extends AdminClientPhones {
+  id: number
 }
