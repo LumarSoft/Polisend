@@ -65,3 +65,33 @@ export function markImprovementSeen(id: number): void {
   }
   notify()
 }
+
+/**
+ * The login whose entry already showed the "what's new" dialog, as a hash of its session token: the dialog
+ * opens once each time someone signs in, not on every reload or new tab of the same session. A hash, so no
+ * part of the token is copied anywhere else.
+ */
+const ENTRY_KEY = 'panel-whats-new-entry'
+
+function entryId(token: string): string {
+  let hash = 5381
+  for (let i = 0; i < token.length; i++) hash = ((hash << 5) + hash + token.charCodeAt(i)) | 0
+  return (hash >>> 0).toString(36)
+}
+
+/** Whether this login already got the dialog. Without storage: yes, so it never opens on every visit. */
+export function entryAlreadyShown(token: string): boolean {
+  try {
+    return localStorage.getItem(ENTRY_KEY) === entryId(token)
+  } catch {
+    return true
+  }
+}
+
+export function markEntryShown(token: string): void {
+  try {
+    localStorage.setItem(ENTRY_KEY, entryId(token))
+  } catch {
+    // Nothing to keep; entryAlreadyShown() already says yes.
+  }
+}

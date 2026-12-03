@@ -140,7 +140,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <TourOverlay />
           {/* Whatsapp has its own button and its box to write in sits there. */}
           <AssistantFab hidden={fullScreen} />
-          {/* What's new on this screen, once per browser (Mejoras with a screen). */}
+          {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen). */}
           <ImprovementAnnouncement />
           {/* ?seccion= of a link: the exact section lights up once it shows. */}
           <Suspense fallback={null}>

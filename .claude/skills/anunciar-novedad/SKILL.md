@@ -10,12 +10,13 @@ description: >-
 
 # Anunciar una novedad con aviso y paso a paso
 
-**Cómo funciona.** Una mejora de Mejoras con pantalla (`screen`) y pasos (`steps`) se abre en el medio de esa
-pantalla, sobre un blur, **una sola vez por navegador** (lo visto queda en el localStorage, porque varias personas
-comparten una cuenta), durante los 30 días siguientes a publicarla. «Mostrame cómo» corre el paso a paso sobre la
-pantalla real y marca cada elemento por su `data-help`. Después queda en Mejoras → «Paso a paso» para volver a verlo.
-Código: `src/features/admin/lib/improvement-guides.ts`, `components/improvement-announcement.tsx`; API:
-`GET /admin/improvements/guides`.
+**Cómo funciona.** Una mejora de Mejoras con pantalla (`screen`) y pasos (`steps`) aparece en el modal de
+novedades que se abre **al ingresar al panel** (una vez por inicio de sesión), sobre un blur, mientras ese navegador no
+la haya visto (lo visto queda en el localStorage, porque varias personas comparten una cuenta), durante los 30 días
+siguientes a publicarla. «Mostrame cómo» lleva a su pantalla y corre el paso a paso sobre la pantalla real, marcando
+cada elemento por su `data-help`; «Ya las vi» la marca vista y «Más tarde» la deja para el próximo ingreso. Después
+queda en Mejoras → «Paso a paso» para volver a verlo. Código: `src/features/admin/lib/improvement-guides.ts`,
+`components/improvement-announcement.tsx`; API: `GET /admin/improvements/guides`.
 
 ## 1. Preguntar, antes de subir
 
@@ -86,6 +87,7 @@ publica Vercel). Después:
 Decile a la persona:
 
 - que quedó publicada, en qué pantalla y para qué organización;
-- que cada persona la ve una vez por navegador durante 30 días, y después queda en Mejoras → «Paso a paso»;
+- que cada persona la ve en el modal de novedades al ingresar, en su navegador, hasta verla o marcar «Ya las vi»
+  (durante 30 días), y después queda en Mejoras → «Paso a paso»;
 - que la cuenta Developer no entra a las pantallas de la oficina: para verla, hay que abrir esa pantalla con una
   cuenta de la oficina.

@@ -11,7 +11,7 @@ import { tourStore, type ActiveTour } from './tour-store'
  * Lumar writes them in Mejoras next to the improvement: the screen where it is announced (an id of
  * `SCREENS`, the same ones the assistant links to) and up to six steps. Each step rings the real element
  * by its `data-help` anchor, like the assistant's guides; without one it shows in the middle of the
- * screen. The card shows once per user on that screen (ImprovementAnnouncement) and the guide replays
+ * screen. On signing in, the novedades this browser hasn't seen open together (ImprovementAnnouncement); the guide replays
  * from Mejoras (ImprovementGuidesShelf).
  */
 
@@ -28,7 +28,10 @@ export const GUIDE_SCREENS: { id: string; label: string }[] = [
   { id: 'rechazos', label: 'Rechazos' },
   { id: 'balance', label: 'Balance mensual' },
   { id: 'campanas', label: 'Campañas' },
-  ...CAMPAIGN_PAGES.map(page => ({ id: `campana-${page.slug}`, label: `Campañas › ${page.label}` })),
+  ...CAMPAIGN_PAGES.map(page => ({
+    id: `campana-${page.slug}`,
+    label: `Campañas › ${page.label}`,
+  })),
   { id: 'numeros', label: 'Números' },
   { id: 'usuarios', label: 'Usuarios' },
   { id: 'facturacion', label: 'Facturación' },
@@ -83,7 +86,10 @@ export function hasGuide<T extends { screen: string | null; steps: ImprovementSt
  * Runs the improvement's guide on its screen (taking the person there first). From the announcement, the end
  * says where to find it again.
  */
-export function playGuide(guide: GuideSource, { fromAnnouncement = false } = {}): void {
+export function playGuide(
+  guide: GuideSource,
+  { fromAnnouncement = false, onFinish }: { fromAnnouncement?: boolean; onFinish?: () => void } = {},
+): void {
   const route = guideScreenPath(guide.screen)
   if (!route || guide.steps.length === 0) return
   tourStore.play({
@@ -92,6 +98,8 @@ export function playGuide(guide: GuideSource, { fromAnnouncement = false } = {})
     href: screenHref(guide.screen),
     heading: `Novedad en ${guideScreenLabel(guide.screen)}`,
     steps: toTourSteps(guide.steps),
-    onFinish: fromAnnouncement ? () => toast.success('¡Listo! Si lo necesitás de nuevo, está en Mejoras.') : undefined,
+    onFinish:
+      onFinish ??
+      (fromAnnouncement ? () => toast.success('¡Listo! Si lo necesitás de nuevo, está en Mejoras.') : undefined),
   })
 }
