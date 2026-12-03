@@ -8,9 +8,8 @@ import { ArrowLeft, ArrowRight, Check, ChevronUp, Minus, Presentation, X } from 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useRole } from '../hooks/use-role'
-import { DEMO_CASES } from './demo-cases'
-import { DemoChat } from './demo-chat'
-import { DEMO_SKILLS, DEMO_STATS, DEMO_STATS_SOURCE, DEMO_STEPS, type DemoStep } from './demo-steps'
+import { StageContent, WIDE_STAGES } from './demo-stages'
+import { DEMO_STEPS, type DemoStep } from './demo-steps'
 import { demoTourStore, useDemoTour } from './demo-tour-store'
 
 /** Breathing room between an element and its ring. */
@@ -221,6 +220,14 @@ function DockedCard({ step, steps, index, onBack, onNext }: NavProps & { step: D
             {step.title}
           </h3>
           <p className="mt-1.5 text-[14px] leading-relaxed text-pretty text-ink-3">{step.lead}</p>
+          {step.fact && (
+            <div className="mt-3 flex items-center gap-3 rounded-xl bg-ember-soft px-3.5 py-2.5">
+              <span className="shrink-0 font-display text-[22px] leading-none font-semibold text-ember-2 tabular-nums">
+                {step.fact.value}
+              </span>
+              <span className="text-[12.5px] leading-snug text-pretty text-ink-2">{step.fact.label}</span>
+            </div>
+          )}
           {step.points && (
             <ul className="mt-3 space-y-2">
               {step.points.map(point => (
@@ -281,146 +288,9 @@ function MinimizedPill({ step, index, total, onBack, onNext }: NavProps & { step
   )
 }
 
-/** The welcome: what Polisend is and the numbers of an office that uses it. */
-function IntroStage({ step }: { step: DemoStep }) {
-  return (
-    <>
-      <h2 className="mt-3 max-w-[18ch] font-display text-[clamp(28px,4vw,44px)] leading-[1.05] font-semibold tracking-tight text-balance text-ink">
-        {step.title}
-      </h2>
-      <p className="mt-4 max-w-[62ch] text-[16px] leading-relaxed text-pretty text-ink-3">{step.lead}</p>
-      <p className="mt-7 text-[12px] font-semibold tracking-[0.12em] text-faint uppercase">{DEMO_STATS_SOURCE}</p>
-      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3">
-        {DEMO_STATS.map((stat, i) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 + i * 0.08, duration: 0.35 }}
-            className="rounded-xl border border-line bg-paper-2/60 p-4"
-          >
-            <div className="font-display text-[clamp(24px,3vw,34px)] leading-none font-semibold text-ember tabular-nums">
-              {stat.value}
-            </div>
-            <div className="mt-2 text-[13px] leading-snug text-pretty text-ink-3">{stat.label}</div>
-          </motion.div>
-        ))}
-      </div>
-    </>
-  )
-}
-
-/** What the WhatsApp assistant solves on its own. */
-function SkillsStage({ step }: { step: DemoStep }) {
-  return (
-    <>
-      <h2 className="mt-3 font-display text-[clamp(24px,3.2vw,36px)] leading-tight font-semibold tracking-tight text-balance text-ink">
-        {step.title}
-      </h2>
-      <p className="mt-3 max-w-[64ch] text-[15.5px] leading-relaxed text-pretty text-ink-3">{step.lead}</p>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {DEMO_SKILLS.map((skill, i) => (
-          <motion.div
-            key={skill.title}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + i * 0.07, duration: 0.35 }}
-            className="rounded-xl border border-line bg-paper-2/60 p-4"
-          >
-            <span className="grid size-9 place-items-center rounded-lg bg-ember-soft text-ember-2">
-              <skill.icon className="size-4.5" />
-            </span>
-            <h3 className="mt-3 text-[15px] font-semibold text-ink">{skill.title}</h3>
-            <p className="mt-1 text-[13.5px] leading-relaxed text-pretty text-ink-3">{skill.text}</p>
-          </motion.div>
-        ))}
-      </div>
-    </>
-  )
-}
-
-/** Real chats, each played on a phone. */
-function CasesStage({ step }: { step: DemoStep }) {
-  const [caseId, setCaseId] = useState(DEMO_CASES[0].id)
-  const chat = DEMO_CASES.find(c => c.id === caseId) ?? DEMO_CASES[0]
-  return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_360px]">
-      <div className="min-w-0">
-        <h2 className="mt-3 font-display text-[clamp(24px,3.2vw,36px)] leading-tight font-semibold tracking-tight text-ink">
-          {step.title}
-        </h2>
-        <p className="mt-2 text-[14.5px] leading-relaxed text-pretty text-ink-3">{step.lead}</p>
-        <div className="mt-5 grid gap-2" role="tablist" aria-label="Casos">
-          {DEMO_CASES.map(c => {
-            const selected = c.id === chat.id
-            return (
-              <button
-                key={c.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setCaseId(c.id)}
-                className={cn(
-                  'rounded-xl border px-4 py-3 text-left transition-colors',
-                  selected ? 'border-ember bg-ember-soft' : 'border-line hover:border-line-strong hover:bg-paper-2/60',
-                )}
-              >
-                <span className={cn('block text-[14.5px] font-semibold', selected ? 'text-ember-2' : 'text-ink')}>
-                  {c.title}
-                </span>
-                <span className="mt-0.5 block text-[12.5px] text-faint">{c.when}</span>
-              </button>
-            )
-          })}
-        </div>
-        <motion.div
-          key={chat.id}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-[14px] leading-relaxed text-pretty text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300"
-        >
-          <span className="font-semibold">Resultado: </span>
-          {chat.outcome}
-        </motion.div>
-      </div>
-      <div className="h-[min(620px,calc(100svh-180px))] min-h-[420px]">
-        <DemoChat chat={chat} />
-      </div>
-    </div>
-  )
-}
-
-/** How a new office starts. */
-function CloseStage({ step }: { step: DemoStep }) {
-  return (
-    <>
-      <h2 className="mt-3 font-display text-[clamp(28px,4vw,44px)] leading-[1.05] font-semibold tracking-tight text-balance text-ink">
-        {step.title}
-      </h2>
-      <p className="mt-3 text-[16px] leading-relaxed text-ink-3">{step.lead}</p>
-      <ol className="mt-6 grid gap-3 sm:grid-cols-2">
-        {(step.points ?? []).map((point, i) => (
-          <motion.li
-            key={point}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 + i * 0.1, duration: 0.35 }}
-            className="flex gap-3 rounded-xl border border-line bg-paper-2/60 p-4"
-          >
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ember font-display text-[15px] font-semibold text-on-ember">
-              {i + 1}
-            </span>
-            <span className="text-[14.5px] leading-snug text-pretty text-ink-2">{point}</span>
-          </motion.li>
-        ))}
-      </ol>
-    </>
-  )
-}
-
-/** A step in the middle of a dimmed page: the welcome, the assistant, real chats or the close. */
+/** A step in the middle of a dimmed page: the deck's numbers, the assistant, real chats, the live demo or the close. */
 function Stage({ step, steps, index, onBack, onNext }: NavProps & { step: DemoStep; steps: DemoStep[] }) {
-  const wide = step.stage === 'cases'
+  const wide = !!step.stage && WIDE_STAGES.includes(step.stage)
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4">
       <div aria-hidden className="absolute inset-0 animate-in bg-black/55 backdrop-blur-sm fade-in-0 duration-300" />
@@ -458,10 +328,7 @@ function Stage({ step, steps, index, onBack, onNext }: NavProps & { step: DemoSt
           </button>
         </div>
 
-        {step.stage === 'intro' && <IntroStage step={step} />}
-        {step.stage === 'skills' && <SkillsStage step={step} />}
-        {step.stage === 'cases' && <CasesStage step={step} />}
-        {step.stage === 'close' && <CloseStage step={step} />}
+        <StageContent step={step} />
 
         <div className="mt-7 flex items-center gap-3">
           <span className="hidden text-[12px] text-faint md:inline">
