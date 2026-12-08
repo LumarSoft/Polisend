@@ -1,63 +1,56 @@
 'use client'
 
-import { Suspense, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import {
+  Suspense,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type ComponentType,
+  type ReactNode,
+  type SVGProps,
+} from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import {
-  Activity,
-  BanknoteX,
-  Bell,
-  ListTodo,
-  Building2,
-  ChevronRight,
-  ChevronsUpDown,
-  ClipboardList,
-  FileText,
-  FileWarning,
-  LayoutDashboard,
-  LifeBuoy,
-  LogOut,
-  Megaphone,
-  MessageSquare,
-  Network,
-  Palette,
-  Phone,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  ToggleRight,
-  TrendingUp,
-  UserCog,
-  UserRound,
-  Users,
-  Wallet,
-  type LucideIcon,
-  CreditCard,
-} from 'lucide-react'
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarFooter,
-  SidebarGroup,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  useSidebar,
-} from '@/components/ui/sidebar'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+  AdjustmentsHorizontalIcon,
+  ArrowPathIcon,
+  ArrowRightStartOnRectangleIcon,
+  ArrowTrendingUpIcon,
+  BellIcon,
+  BuildingOffice2Icon,
+  CalculatorIcon,
+  ChartBarIcon,
+  ChatBubbleLeftRightIcon,
+  CheckCircleIcon,
+  ChevronRightIcon,
+  ChevronUpDownIcon,
+  ClockIcon,
+  Cog6ToothIcon,
+  CreditCardIcon,
+  DocumentDuplicateIcon,
+  DocumentTextIcon,
+  ExclamationTriangleIcon,
+  GlobeAltIcon,
+  HomeIcon,
+  MapIcon,
+  MegaphoneIcon,
+  PhoneIcon,
+  ReceiptRefundIcon,
+  RectangleStackIcon,
+  ShieldCheckIcon,
+  SignalIcon,
+  SparklesIcon,
+  Squares2X2Icon,
+  SquaresPlusIcon,
+  SwatchIcon,
+  UserCircleIcon,
+  UserMinusIcon,
+  UsersIcon,
+  WalletIcon,
+} from '@heroicons/react/20/solid'
+import { Avatar, Menu, Tooltip, UnstyledButton } from '@mantine/core'
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, useSidebar } from '@/components/ui/sidebar'
+import { cn } from '@/lib/utils'
 import { useAuth } from '../context/auth-context'
 import { usePanelBrand } from '../hooks/use-panel-brand'
 import { OrgMark } from './org-mark'
@@ -81,11 +74,14 @@ import { OWNER_HIDDEN_PATHS, OWNER_NETWORK_PATHS, matchesPath } from '../lib/pan
 import { SidebarUsage } from './sidebar-usage'
 import { DemoTourButton } from '../demo-tour/demo-tour-button'
 
+/** Heroicons' 20 px solid set (MIT): drawn at 16 px in the menu. */
+type NavIcon = ComponentType<SVGProps<SVGSVGElement>>
+
 interface NavItem {
   label: string
   /** May carry a query (`?tab=`): the item is then active only on that tab. */
   href: string
-  icon: LucideIcon
+  icon: NavIcon
   /** Only for whoever manages the principal (SuperAdmin, or an Owner inside it). */
   manageOnly?: boolean
   /** With a `?tab=` href: the item is also active when the screen opens without a tab. */
@@ -96,7 +92,6 @@ interface NavItem {
 interface NavGroup {
   key: string
   label: string
-  icon: LucideIcon
   items: NavItem[]
 }
 
@@ -113,87 +108,94 @@ const isGroup = (entry: NavEntry): entry is NavGroup => 'items' in entry
 
 const USERS_HREF = '/admin/usuarios'
 
+/** The campaigns' icons in the menu, by the last part of their address. */
+const CAMPAIGN_ICONS: Record<string, NavIcon> = {
+  'mejora-de-coberturas': ArrowTrendingUpIcon,
+  'cotizaciones-sin-cerrar': ClockIcon,
+  renovaciones: ArrowPathIcon,
+  'bajas-y-anulaciones': UserMinusIcon,
+  'venta-cruzada': SquaresPlusIcon,
+}
+
 /** The office's menu: SuperAdmin, Admin, and an Owner inside its acting principal. What it uses every day goes first. */
 const PRINCIPAL_NAV: NavEntry[] = [
-  { label: 'Inicio', href: '/admin', icon: LayoutDashboard },
-  { label: 'Asuntos pendientes', href: '/admin/novedades', icon: Bell },
-  { label: 'Whatsapp', href: '/admin/inbox', icon: MessageSquare },
-  { label: 'Tareas', href: '/admin/tareas', icon: ListTodo },
+  { label: 'Inicio', href: '/admin', icon: HomeIcon },
+  { label: 'Asuntos pendientes', href: '/admin/novedades', icon: BellIcon },
+  { label: 'Whatsapp', href: '/admin/inbox', icon: ChatBubbleLeftRightIcon },
+  { label: 'Tareas', href: '/admin/tareas', icon: CheckCircleIcon },
   {
     key: 'cartera',
     label: 'Cartera',
-    icon: ShieldCheck,
     items: [
-      { label: 'Asegurados', href: '/admin/asegurados', icon: ShieldCheck },
-      { label: 'Solicitudes', href: '/admin/solicitudes', icon: ClipboardList },
-      { label: 'Siniestros', href: '/admin/siniestros', icon: FileWarning },
-      { label: 'Cobranzas', href: '/admin/cobranzas', icon: Wallet },
-      { label: 'Rechazos', href: '/admin/rechazos', icon: BanknoteX },
+      { label: 'Asegurados', href: '/admin/asegurados', icon: ShieldCheckIcon },
+      { label: 'Solicitudes', href: '/admin/solicitudes', icon: DocumentTextIcon },
+      { label: 'Siniestros', href: '/admin/siniestros', icon: ExclamationTriangleIcon },
+      { label: 'Cobranzas', href: '/admin/cobranzas', icon: WalletIcon },
+      { label: 'Rechazos', href: '/admin/rechazos', icon: ReceiptRefundIcon },
       // The principal's month-end numbers: never for an Admin.
-      { label: 'Balance mensual', href: '/admin/balance', icon: TrendingUp, manageOnly: true },
+      { label: 'Balance mensual', href: '/admin/balance', icon: ChartBarIcon, manageOnly: true },
     ],
   },
   // Each campaign has its own page.
   {
     key: 'campanas',
     label: 'Campañas',
-    icon: Megaphone,
-    items: CAMPAIGN_PAGES.map(page => ({ label: page.label, href: campaignHref(page), icon: page.icon })),
+    items: CAMPAIGN_PAGES.map(page => ({
+      label: page.label,
+      href: campaignHref(page),
+      icon: CAMPAIGN_ICONS[page.slug] ?? MegaphoneIcon,
+    })),
   },
   {
     key: 'administracion',
     label: 'Administración',
-    icon: Settings,
     items: [
       // Admins see each number's messages; managing numbers stays with the SuperAdmin.
-      { label: 'Números', href: '/admin/numeros', icon: Phone },
-      { label: 'Usuarios', href: USERS_HREF, icon: Users, manageOnly: true },
+      { label: 'Números', href: '/admin/numeros', icon: PhoneIcon },
+      { label: 'Usuarios', href: USERS_HREF, icon: UsersIcon, manageOnly: true },
       // Each number's plan and month, in messages.
-      { label: 'Facturación', href: '/admin/facturacion', icon: CreditCard },
-      { label: 'Configuración', href: '/admin/configuracion', icon: UserCog },
+      { label: 'Facturación', href: '/admin/facturacion', icon: CreditCardIcon },
+      { label: 'Configuración', href: '/admin/configuracion', icon: Cog6ToothIcon },
     ],
   },
   {
     key: 'ayuda',
     label: 'Ayuda',
-    icon: LifeBuoy,
     items: [
-      { label: 'Mejoras', href: '/admin/mejoras', icon: Sparkles },
+      { label: 'Mejoras', href: '/admin/mejoras', icon: SparklesIcon },
       // How Triunfo, InfoAuto and the WhatsApp numbers are answering.
-      { label: 'Status', href: '/admin/status', icon: Activity },
+      { label: 'Status', href: '/admin/status', icon: SignalIcon },
     ],
   },
 ]
 
 /** The Developer's menu: the platform, never a cartera (see DEVELOPER_PATHS). */
 const DEVELOPER_NAV: NavEntry[] = [
-  { label: 'Organizaciones', href: '/admin/organizaciones', icon: Building2 },
-  { label: 'Owners y zonas', href: '/admin/owners', icon: Network },
-  { label: 'Usuarios', href: USERS_HREF, icon: Users },
+  { label: 'Organizaciones', href: '/admin/organizaciones', icon: BuildingOffice2Icon },
+  { label: 'Owners y zonas', href: '/admin/owners', icon: MapIcon },
+  { label: 'Usuarios', href: USERS_HREF, icon: UsersIcon },
   {
     key: 'facturacion',
     label: 'Facturación',
-    icon: CreditCard,
     items: [
-      { label: 'Tablero', href: '/admin/facturacion?tab=tablero', icon: CreditCard, defaultTab: true },
-      { label: 'Liquidación', href: '/admin/facturacion?tab=liquidacion', icon: CreditCard },
-      { label: 'Planes', href: '/admin/facturacion?tab=planes', icon: CreditCard },
+      { label: 'Tablero', href: '/admin/facturacion?tab=tablero', icon: Squares2X2Icon, defaultTab: true },
+      { label: 'Liquidación', href: '/admin/facturacion?tab=liquidacion', icon: CalculatorIcon },
+      { label: 'Planes', href: '/admin/facturacion?tab=planes', icon: RectangleStackIcon },
     ],
   },
   // What each plan, and each role, can use.
-  { label: 'Funciones por plan', href: '/admin/funciones', icon: ToggleRight },
+  { label: 'Funciones por plan', href: '/admin/funciones', icon: AdjustmentsHorizontalIcon },
   // Every organization's Meta templates, account by account.
-  { label: 'Plantillas', href: '/admin/plantillas', icon: FileText },
+  { label: 'Plantillas', href: '/admin/plantillas', icon: DocumentDuplicateIcon },
   {
     key: 'ayuda',
     label: 'Ayuda',
-    icon: LifeBuoy,
     items: [
-      { label: 'Mejoras', href: '/admin/mejoras', icon: Sparkles },
-      { label: 'Status', href: '/admin/status', icon: Activity },
+      { label: 'Mejoras', href: '/admin/mejoras', icon: SparklesIcon },
+      { label: 'Status', href: '/admin/status', icon: SignalIcon },
     ],
   },
-  { label: 'Mi cuenta', href: '/admin/cuenta', icon: UserRound },
+  { label: 'Mi cuenta', href: '/admin/cuenta', icon: UserCircleIcon },
 ]
 
 /**
@@ -201,15 +203,14 @@ const DEVELOPER_NAV: NavEntry[] = [
  * every zone, principal and productor (what "Consumo de la red" showed), and its Configuración is global.
  */
 const OWNER_NETWORK_NAV: NavEntry[] = [
-  { label: 'Mi red', href: '/admin/red', icon: Network },
-  { label: 'Usuarios', href: USERS_HREF, icon: Users },
+  { label: 'Mi red', href: '/admin/red', icon: GlobeAltIcon },
+  { label: 'Usuarios', href: USERS_HREF, icon: UsersIcon },
   {
     key: 'administracion-red',
     label: 'Administración',
-    icon: Settings,
     items: [
-      { label: 'Facturación', href: '/admin/facturacion', icon: CreditCard },
-      { label: 'Configuración', href: '/admin/configuracion', icon: UserCog },
+      { label: 'Facturación', href: '/admin/facturacion', icon: CreditCardIcon },
+      { label: 'Configuración', href: '/admin/configuracion', icon: Cog6ToothIcon },
     ],
   },
 ]
@@ -262,10 +263,6 @@ function saveOpenGroups(groups: Record<string, boolean>) {
   window.dispatchEvent(new Event(GROUPS_EVENT))
 }
 
-const activeClasses =
-  'data-[active=true]:bg-ember-soft data-[active=true]:text-ember-2 data-[active=true]:font-semibold ' +
-  'data-[active=true]:hover:bg-ember-soft data-[active=true]:hover:text-ember-2'
-
 /** The path of an href, without its query. */
 function pathOf(href: string): string {
   return href.split('?')[0]
@@ -317,49 +314,62 @@ function ActiveState({
   )
 }
 
-/** Pulsing count badge (expanded): the ping ring draws the eye from any section so a pending item isn't missed. */
-function CountBadge({ count, small = false }: { count: number; small?: boolean }) {
+/** A pending count: violet and in the mono numbers, quiet next to the label instead of pulsing. */
+function Count({ value }: { value: number }) {
   return (
-    <span className="relative ml-auto flex items-center justify-center group-data-[collapsible=icon]:hidden">
-      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ember-2 opacity-60" />
-      <span
-        className={`relative flex items-center justify-center rounded-full bg-ember font-semibold text-on-ember ${
-          small ? 'h-4 min-w-4 px-1 text-[9.5px]' : 'h-5 min-w-5 px-1.5 text-[10.5px]'
-        }`}
-      >
-        {count}
-      </span>
+    <span className="ml-auto rounded-[4px] bg-ember-soft px-1.5 font-mono text-[11px] leading-[18px] font-medium text-ember-2 tabular-nums">
+      {value}
     </span>
   )
 }
 
-/** A top-level entry (or every entry, when the sidebar is down to icons). */
-function NavLink({ item, active, count }: { item: NavItem; active: boolean; count: number }) {
+/**
+ * One row of the menu: a 16 px icon and its label; the page you are on gets a lighter surface, a violet icon and a
+ * thin violet bar at the edge. Down to icons, the label moves to a tooltip and a pending count to a dot.
+ */
+function NavRow({
+  item,
+  active,
+  count,
+  iconsOnly,
+}: {
+  item: NavItem
+  active: boolean
+  count: number
+  iconsOnly: boolean
+}) {
+  const { isMobile, setOpenMobile } = useSidebar()
+  const Icon = item.icon
   return (
-    <SidebarMenuItem className="relative">
-      <SidebarMenuButton
-        asChild
-        isActive={active}
-        tooltip={item.label}
-        className={`h-9 gap-2.5 rounded-lg transition-colors ${activeClasses}`}
+    <Tooltip label={item.label} position="right" offset={10} disabled={!iconsOnly} openDelay={150}>
+      <Link
+        href={item.href}
+        data-active={active}
+        aria-current={active ? 'page' : undefined}
+        aria-label={iconsOnly ? item.label : undefined}
+        // On a phone the menu covers the page it opens.
+        onClick={() => isMobile && setOpenMobile(false)}
+        className={cn(
+          'group/row relative flex h-[30px] items-center gap-2.5 rounded-md text-[13px] text-sidebar-foreground/70 transition-colors outline-none',
+          'hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ember-ring',
+          'data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground',
+          'before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:hidden before:w-[3px] before:rounded-r-full before:bg-ember data-[active=true]:before:block',
+          iconsOnly ? 'mx-auto w-8 justify-center' : 'px-2',
+        )}
       >
-        <Link href={item.href}>
-          <item.icon />
-          <span>{item.label}</span>
-          {count > 0 && <CountBadge count={count} />}
-        </Link>
-      </SidebarMenuButton>
-      {count > 0 && (
-        // Pulsing dot for the collapsed (icon-only) sidebar.
-        <span className="pointer-events-none absolute right-1 top-1 hidden size-2 group-data-[collapsible=icon]:flex">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ember-2 opacity-75" />
-          <span className="relative inline-flex size-2 rounded-full bg-ember-2" />
-        </span>
-      )}
-    </SidebarMenuItem>
+        <Icon
+          aria-hidden
+          className="size-4 shrink-0 text-faint transition-colors group-hover/row:text-sidebar-foreground/80 group-data-[active=true]/row:text-ember-2"
+        />
+        {!iconsOnly && <span className="truncate">{item.label}</span>}
+        {!iconsOnly && count > 0 && <Count value={count} />}
+        {iconsOnly && count > 0 && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-ember-2" />}
+      </Link>
+    </Tooltip>
   )
 }
 
+/** A block of the menu (Cartera, Campañas…): a quiet heading that folds its rows, with their pending count while closed. */
 function NavGroupBlock({
   group,
   open,
@@ -376,109 +386,116 @@ function NavGroupBlock({
   const total = group.items.reduce((sum, item) => sum + alertCount(pathOf(item.href)), 0)
   const containsActive = group.items.some(item => isActive(pathname, item.href))
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
+    <div className="mt-3">
+      <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        tooltip={group.label}
-        className={`h-9 gap-2.5 rounded-lg transition-colors ${containsActive && !open ? 'text-ember-2' : ''}`}
+        className={cn(
+          'group/head flex h-7 w-full items-center gap-1 rounded-md px-2 text-[11.5px] font-medium tracking-[0.01em] text-faint transition-colors outline-none',
+          'hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ember-ring',
+          containsActive && !open && 'text-ember-2',
+        )}
       >
-        <group.icon />
-        <span>{group.label}</span>
-        {/* The arrow always shows the block unfolds; closed, its pending count goes before it. */}
-        <span className="ml-auto flex items-center gap-1.5">
-          {!open && total > 0 && <CountBadge count={total} />}
-          <ChevronRight
-            aria-hidden
-            className={`size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none ${open ? 'rotate-90' : ''}`}
-          />
-        </span>
-      </SidebarMenuButton>
-      {/* Always rendered so it can unfold and fold: the grid row goes from 0fr to 1fr. Closed, it is
-          hidden from screen readers and out of the tab order. */}
+        <span className="truncate">{group.label}</span>
+        <ChevronRightIcon
+          aria-hidden
+          className={cn(
+            'size-3.5 shrink-0 opacity-60 transition-transform duration-200 ease-out group-hover/head:opacity-100 motion-reduce:transition-none',
+            open && 'rotate-90',
+          )}
+        />
+        {!open && total > 0 && <Count value={total} />}
+      </button>
+      {/* Always rendered so it can unfold and fold (and the tours can find its links): the grid row goes from 0fr
+          to 1fr. Closed, it is hidden from screen readers and out of the tab order. */}
       <div
         aria-hidden={!open}
         inert={!open}
-        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
-          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
-        }`}
+        className={cn(
+          'grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none',
+          open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+        )}
       >
-        <div className="min-h-0 overflow-hidden">
-          <SidebarMenuSub>
-            {group.items.map(item => {
-              const count = alertCount(pathOf(item.href))
-              return (
-                <SidebarMenuSubItem key={item.href}>
-                  <ActiveState item={item} pathname={pathname}>
-                    {active => (
-                      <SidebarMenuSubButton asChild isActive={active} className={activeClasses}>
-                        <Link href={item.href}>
-                          <span>{item.label}</span>
-                          {count > 0 && <CountBadge count={count} small />}
-                        </Link>
-                      </SidebarMenuSubButton>
-                    )}
-                  </ActiveState>
-                </SidebarMenuSubItem>
-              )
-            })}
-          </SidebarMenuSub>
+        {/* Reaches the sidebar's edge so the active row's violet bar is not clipped. */}
+        <div className="-ml-2.5 flex min-h-0 flex-col gap-px overflow-hidden pl-2.5">
+          {group.items.map(item => (
+            <ActiveState key={item.href} item={item} pathname={pathname}>
+              {active => <NavRow item={item} active={active} count={alertCount(pathOf(item.href))} iconsOnly={false} />}
+            </ActiveState>
+          ))}
         </div>
       </div>
-    </SidebarMenuItem>
+    </div>
   )
 }
 
-/** One labelled part of the menu, its groups opening as the user left them. */
+/** One part of the menu. Only the Owner has two, so only its parts carry a heading. */
 function NavSectionBlock({
   section,
+  labelled,
   pathname,
   alertCount,
   isGroupOpen,
   toggleGroup,
 }: {
   section: NavSection
+  labelled: boolean
   pathname: string
   alertCount: (href: string) => number
   isGroupOpen: (key: string) => boolean
   toggleGroup: (key: string) => void
 }) {
   const { state, isMobile } = useSidebar()
-  // Down to icons, groups can't open: every entry shows as its own icon.
+  // Down to icons, groups can't open: every entry shows as its own icon, a short line between the blocks.
   const iconsOnly = state === 'collapsed' && !isMobile
-  const leaves = section.entries.flatMap(entry => (isGroup(entry) ? entry.items : [entry]))
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel className="truncate text-[10.5px] tracking-[0.14em] uppercase">
-        {section.label}
-      </SidebarGroupLabel>
-      <SidebarMenu className="gap-1">
-        {iconsOnly
-          ? leaves.map(item => (
-              <ActiveState key={item.href} item={item} pathname={pathname}>
-                {active => <NavLink item={item} active={active} count={alertCount(pathOf(item.href))} />}
+    <nav
+      aria-label={section.label}
+      className="flex flex-col gap-px [&+&]:mt-4 [&+&]:border-t [&+&]:border-sidebar-border [&+&]:pt-3"
+    >
+      {labelled && !iconsOnly && (
+        <p className="mb-1 truncate px-2 text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+          {section.label}
+        </p>
+      )}
+      {iconsOnly
+        ? section.entries.map((entry, index) =>
+            isGroup(entry) ? (
+              <div key={entry.key} className="flex flex-col gap-px">
+                {index > 0 && <span aria-hidden className="mx-auto my-1.5 h-px w-4 bg-sidebar-border" />}
+                {entry.items.map(item => (
+                  <ActiveState key={item.href} item={item} pathname={pathname}>
+                    {active => <NavRow item={item} active={active} count={alertCount(pathOf(item.href))} iconsOnly />}
+                  </ActiveState>
+                ))}
+              </div>
+            ) : (
+              <ActiveState key={entry.href} item={entry} pathname={pathname}>
+                {active => <NavRow item={entry} active={active} count={alertCount(pathOf(entry.href))} iconsOnly />}
               </ActiveState>
-            ))
-          : section.entries.map(entry =>
-              isGroup(entry) ? (
-                <NavGroupBlock
-                  key={entry.key}
-                  group={entry}
-                  open={isGroupOpen(entry.key)}
-                  onToggle={() => toggleGroup(entry.key)}
-                  pathname={pathname}
-                  alertCount={alertCount}
-                />
-              ) : (
-                <ActiveState key={entry.href} item={entry} pathname={pathname}>
-                  {active => <NavLink item={entry} active={active} count={alertCount(pathOf(entry.href))} />}
-                </ActiveState>
-              ),
-            )}
-      </SidebarMenu>
-    </SidebarGroup>
+            ),
+          )
+        : section.entries.map(entry =>
+            isGroup(entry) ? (
+              <NavGroupBlock
+                key={entry.key}
+                group={entry}
+                open={isGroupOpen(entry.key)}
+                onToggle={() => toggleGroup(entry.key)}
+                pathname={pathname}
+                alertCount={alertCount}
+              />
+            ) : (
+              <ActiveState key={entry.href} item={entry} pathname={pathname}>
+                {active => (
+                  <NavRow item={entry} active={active} count={alertCount(pathOf(entry.href))} iconsOnly={false} />
+                )}
+              </ActiveState>
+            ),
+          )}
+    </nav>
   )
 }
 
@@ -581,25 +598,39 @@ export function AppSidebar() {
     saveOpenGroups({ ...openGroups, [key]: !openGroups[key] })
   }
 
+  const { state, isMobile } = useSidebar()
+  const iconsOnly = state === 'collapsed' && !isMobile
+
   return (
-    <Sidebar collapsible="icon" variant="inset">
-      <SidebarHeader>
-        <div className="flex items-center gap-2.5 px-1 py-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <OrgMark brand={brand} size={32} className="rounded-lg shadow-sm" />
-          <div className="grid flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-            <span className="truncate font-display text-[13.5px] text-sidebar-foreground">{brand.name}</span>
-            <span className="truncate text-[11px] text-muted-foreground">{caption}</span>
-          </div>
+    <Sidebar collapsible="icon" variant="sidebar" className="border-sidebar-border">
+      {/* As tall as the top bar, so their bottom lines meet. */}
+      <SidebarHeader className="gap-0 p-0">
+        <div
+          className={cn(
+            'flex h-14 items-center gap-2.5 border-b border-sidebar-border',
+            iconsOnly ? 'justify-center px-0' : 'px-3.5',
+          )}
+        >
+          <OrgMark brand={brand} size={iconsOnly ? 24 : 26} className="shrink-0 rounded-md" />
+          {!iconsOnly && (
+            <div className="grid min-w-0 flex-1 leading-tight">
+              <span className="truncate text-[13px] font-semibold text-sidebar-foreground">{brand.name}</span>
+              <span className="truncate text-[11px] text-faint">{caption}</span>
+            </div>
+          )}
         </div>
         {/* Temporary: the presentation tour for meetings with productores. */}
-        <DemoTourButton />
+        <div className={cn('pt-2.5', iconsOnly ? 'flex justify-center px-0' : 'px-2.5')}>
+          <DemoTourButton />
+        </div>
       </SidebarHeader>
 
-      <SidebarContent>
+      <SidebarContent className={cn('gap-0 py-2.5', iconsOnly ? 'px-1.5' : 'px-2.5')}>
         {sections.map(section => (
           <NavSectionBlock
             key={section.key}
             section={section}
+            labelled={sections.length > 1}
             pathname={pathname}
             alertCount={alertCount}
             isGroupOpen={isGroupOpen}
@@ -608,64 +639,59 @@ export function AppSidebar() {
         ))}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className={cn('gap-1.5 border-t border-sidebar-border', iconsOnly ? 'px-1.5 py-2' : 'p-2.5')}>
         {/* The month of the principal's numbers; the Developer's month is the platform's, in Facturación. */}
         <SidebarUsage enabled={tenant && !isDeveloper} />
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  size="lg"
-                  data-help="usuario-menu"
-                  className="rounded-lg data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                >
-                  <Avatar className="size-8 rounded-lg">
-                    <AvatarFallback className="rounded-lg bg-ember-soft text-[12px] font-semibold text-ember-2">
-                      {initials}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="grid flex-1 text-left leading-tight">
-                    <span className="truncate text-[13px] font-medium text-sidebar-foreground">
+        <Menu position={iconsOnly ? 'right-end' : 'top-start'} offset={8} width={248} withinPortal>
+          <Menu.Target>
+            <UnstyledButton
+              data-help="usuario-menu"
+              aria-label={iconsOnly ? `Tu cuenta: ${profile?.email ?? ''}` : undefined}
+              className={cn(
+                'flex w-full items-center gap-2.5 rounded-md p-1.5 transition-colors hover:bg-sidebar-accent/60 data-expanded:bg-sidebar-accent',
+                iconsOnly && 'justify-center',
+              )}
+            >
+              <Avatar size={28} radius="sm" color="violet" variant="light" className="shrink-0">
+                <span className="text-[11.5px] font-semibold">{initials}</span>
+              </Avatar>
+              {!iconsOnly && (
+                <>
+                  <span className="grid min-w-0 flex-1 text-left leading-tight">
+                    <span className="truncate text-[12.5px] font-medium text-sidebar-foreground">
                       {profile?.email ?? 'Cargando…'}
                     </span>
-                    <span className="truncate text-[11px] text-muted-foreground">{label}</span>
-                  </div>
-                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                side="top"
-                align="end"
-                sideOffset={10}
-                className="w-(--radix-dropdown-menu-trigger-width) min-w-60"
-              >
-                <DropdownMenuLabel className="font-normal">
-                  <div className="grid leading-tight">
-                    <span className="truncate text-[13px] font-medium">{profile?.email}</span>
-                    <span className="truncate text-[11px] text-muted-foreground">{label}</span>
-                  </div>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/admin/cuenta">
-                    <UserRound />
-                    Mi cuenta
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem data-help="usuario-apariencia" onSelect={() => setAppearanceOpen(true)}>
-                  <Palette />
-                  Apariencia
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem variant="destructive" onClick={logout}>
-                  <LogOut />
-                  Cerrar sesión
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </SidebarMenuItem>
-        </SidebarMenu>
+                    <span className="truncate text-[11px] text-faint">{label}</span>
+                  </span>
+                  <ChevronUpDownIcon aria-hidden className="size-4 shrink-0 text-faint" />
+                </>
+              )}
+            </UnstyledButton>
+          </Menu.Target>
+          <Menu.Dropdown>
+            <Menu.Label>
+              <span className="block truncate text-[12.5px] font-medium text-sidebar-foreground normal-case">
+                {profile?.email}
+              </span>
+              <span className="block truncate text-[11px] normal-case">{label}</span>
+            </Menu.Label>
+            <Menu.Divider />
+            <Menu.Item component={Link} href="/admin/cuenta" leftSection={<UserCircleIcon className="size-4" />}>
+              Mi cuenta
+            </Menu.Item>
+            <Menu.Item
+              data-help="usuario-apariencia"
+              onClick={() => setAppearanceOpen(true)}
+              leftSection={<SwatchIcon className="size-4" />}
+            >
+              Apariencia
+            </Menu.Item>
+            <Menu.Divider />
+            <Menu.Item color="red" onClick={logout} leftSection={<ArrowRightStartOnRectangleIcon className="size-4" />}>
+              Cerrar sesión
+            </Menu.Item>
+          </Menu.Dropdown>
+        </Menu>
         <AppearanceDialog open={appearanceOpen} onOpenChange={setAppearanceOpen} />
       </SidebarFooter>
     </Sidebar>

@@ -1,9 +1,8 @@
 'use client'
 
 import { Coins } from 'lucide-react'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Paper, Text, TextInput } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import { TOKENS_HINT } from '../lib/tokens'
 
 export const int = (n: number) => n.toLocaleString('es-AR')
@@ -26,8 +25,14 @@ export const thisMonth = (now = new Date()) => {
   return `${part('year')}-${part('month')}`
 }
 
-/** The class of a table header cell in Facturación. */
+/** The class of a table header cell in the shadcn tables that still use it (Funciones por plan, Plantillas). */
 export const HEAD = 'text-[11px] uppercase tracking-[0.12em] text-faint'
+
+/** The header row of a Mantine table in Facturación (the compact look, as in Rechazos). */
+export const HEAD_ROW = 'text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium'
+
+/** Amounts, counts and tokens in a table cell. */
+export const NUM = 'font-mono whitespace-nowrap tabular-nums'
 
 export function MonthPicker({
   value,
@@ -39,19 +44,19 @@ export function MonthPicker({
   id?: string
 }) {
   return (
-    <div>
-      <Label htmlFor={id}>Mes</Label>
-      <Input
-        id={id}
-        type="month"
-        value={value}
-        max={thisMonth()}
-        onChange={event => {
-          if (event.target.value) onChange(event.target.value)
-        }}
-        className="mt-1 w-48"
-      />
-    </div>
+    <TextInput
+      id={id}
+      label="Mes"
+      type="month"
+      size="sm"
+      w={192}
+      value={value}
+      max={thisMonth()}
+      classNames={{ input: 'font-mono tabular-nums' }}
+      onChange={event => {
+        if (event.currentTarget.value) onChange(event.currentTarget.value)
+      }}
+    />
   )
 }
 
@@ -66,23 +71,35 @@ export function Kpi({
   hint: string
   tone?: 'good' | 'bad'
 }) {
-  const color =
-    tone === 'good' ? 'text-emerald-700 dark:text-emerald-400' : tone === 'bad' ? 'text-destructive' : 'text-ink'
   return (
-    <Card className="flex flex-col gap-1 border-line-2 p-4 shadow-sm">
-      <span className="text-[11px] uppercase tracking-[0.12em] text-faint">{label}</span>
-      <span className={`font-display text-[24px] tracking-[-0.02em] ${color}`}>{value}</span>
-      <span className="text-[12px] text-muted-foreground">{hint}</span>
-    </Card>
+    <Paper withBorder radius="md" px="md" py={14}>
+      <Text size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em">
+        {label}
+      </Text>
+      <Text
+        ff="monospace"
+        fz={24}
+        fw={600}
+        lh={1.1}
+        mt={10}
+        c={tone === 'good' ? 'green' : tone === 'bad' ? 'red' : undefined}
+        className="tabular-nums tracking-[-0.02em]"
+      >
+        {value}
+      </Text>
+      <Text size="xs" c="dimmed" mt={4}>
+        {hint}
+      </Text>
+    </Paper>
   )
 }
 
 /** «1 mensaje = 1 token · un mensaje de campaña = 2 tokens», next to every consumption view. */
 export function TokensHint({ className = '' }: { className?: string }) {
   return (
-    <p className={`flex items-center gap-1.5 text-[12.5px] text-muted-foreground ${className}`}>
+    <Text component="p" size="xs" c="dimmed" className={cn('flex items-center gap-1.5', className)}>
       <Coins className="size-3.5 shrink-0 text-ember-2" />
       {TOKENS_HINT}
-    </p>
+    </Text>
   )
 }

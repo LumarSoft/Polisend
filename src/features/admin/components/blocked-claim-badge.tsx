@@ -1,4 +1,5 @@
 import { ShieldAlert } from 'lucide-react'
+import { Badge } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { BLOCKED_CLAIM_LABELS, type BlockedClaimReason } from '@/types/api/novedades'
 
@@ -18,15 +19,18 @@ export function BlockedClaimBadge({
 }) {
   const label = BLOCKED_CLAIM_LABELS[reason]
   return (
-    <span
+    <Badge
       title={label}
-      className={cn(
-        'inline-flex shrink-0 items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-[11px] font-medium leading-4 text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300',
-        className,
-      )}
+      variant="light"
+      color="red"
+      size="sm"
+      radius="sm"
+      tt="none"
+      fw={500}
+      leftSection={<ShieldAlert className="size-3 shrink-0" aria-hidden />}
+      className={cn('shrink-0', className)}
     >
-      <ShieldAlert className="size-3 shrink-0" aria-hidden />
       {compact ? 'Denuncia frenada' : label}
-    </span>
+    </Badge>
   )
 }

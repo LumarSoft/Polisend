@@ -1,8 +1,8 @@
 'use client'
 
-import { Loader2, PauseCircle } from 'lucide-react'
+import { PauseCircle } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { Alert, Button, Group, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { BillingNumber } from '@/types/api/billing'
 import { useResolveLimit } from '../hooks/use-billing'
@@ -38,32 +38,47 @@ export function PlanLimitActions({ row, showNumber = false }: { row: BillingNumb
     )
 
   return (
-    <div className="rounded-lg border border-amber/40 bg-amber/10 p-3.5">
-      <p className="flex items-center gap-1.5 text-[13.5px] font-semibold text-ink">
-        <PauseCircle className="size-4 shrink-0 text-amber" />
-        {showNumber ? `El asistente del ${numberLabel(row)} está en pausa` : 'El asistente está en pausa'}
-      </p>
-      <p className="mt-1 text-[12.5px] leading-relaxed text-ink-3">
-        Llegó a los {int(row.includedMessages)} tokens de su plan {row.plan.name} este mes. Los mensajes se siguen
-        guardando y podés contestar desde Whatsapp.{' '}
+    <Alert
+      variant="light"
+      color="yellow"
+      radius="md"
+      icon={<PauseCircle className="size-4" />}
+      title={
+        <Text fz={13.5} fw={600} c="var(--mantine-color-text)">
+          {showNumber ? `El asistente del ${numberLabel(row)} está en pausa` : 'El asistente está en pausa'}
+        </Text>
+      }
+    >
+      <Text size="xs" c="dimmed" lh={1.6}>
+        Llegó a los <span className="font-mono tabular-nums">{int(row.includedMessages)}</span> tokens de su plan{' '}
+        {row.plan.name} este mes. Los mensajes se siguen guardando y podés contestar desde Whatsapp.{' '}
         {limit.confirmed
           ? `Vuelve a responder solo el ${resumeDay(row)}.`
           : '¿Querés pasarlo al plan siguiente o dejarlo en pausa hasta el mes que viene?'}
-      </p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
+      </Text>
+      <Group gap="xs" mt="sm">
         {row.nextPlan && (
-          <Button size="sm" disabled={resolve.isPending} onClick={() => choose('continue')}>
-            {resolve.isPending && resolve.variables?.choice === 'continue' && <Loader2 className="animate-spin" />}
+          <Button
+            size="xs"
+            disabled={resolve.isPending}
+            loading={resolve.isPending && resolve.variables?.choice === 'continue'}
+            onClick={() => choose('continue')}
+          >
             Pasar a {row.nextPlan.name} · {int(row.nextPlan.messages)} tokens por mes
           </Button>
         )}
         {!limit.confirmed && (
-          <Button size="sm" variant="outline" disabled={resolve.isPending} onClick={() => choose('pause')}>
-            {resolve.isPending && resolve.variables?.choice === 'pause' && <Loader2 className="animate-spin" />}
+          <Button
+            size="xs"
+            variant="default"
+            disabled={resolve.isPending}
+            loading={resolve.isPending && resolve.variables?.choice === 'pause'}
+            onClick={() => choose('pause')}
+          >
             Dejarlo en pausa hasta el {resumeDay(row)}
           </Button>
         )}
-      </div>
-    </div>
+      </Group>
+    </Alert>
   )
 }

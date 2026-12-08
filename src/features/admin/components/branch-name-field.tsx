@@ -2,8 +2,7 @@
 
 import type { Ref } from 'react'
 import { MapPin } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { TextInput } from '@mantine/core'
 import { numberLabel } from '../lib/number-label'
 
 interface Props {
@@ -21,35 +20,33 @@ interface Props {
 export function BranchNameField({ id, value, onChange, number, required, error, inputRef }: Props) {
   const name = value.trim()
   return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>Nombre de la sucursal</Label>
-      <div className="relative">
-        <MapPin className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          id={id}
-          ref={inputRef}
-          required={required}
-          maxLength={60}
-          placeholder="Ej: 27 de Febrero, Pueblo Esther"
-          className="h-10 pl-9"
-          aria-invalid={error ? true : undefined}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-        />
-      </div>
-      <p className="text-[12.5px] text-muted-foreground">
-        Es el nombre con el que se va a ver este número en todo el panel: filtros, listados, Facturación y Status. Usá
-        el que conocen en la oficina, como la calle o la localidad.
-      </p>
-      {name && (
-        <p className="text-[12.5px] text-muted-foreground">
-          Se va a ver así:{' '}
-          <span className="font-medium text-ink">
-            {numberLabel({ number: number?.trim() || '+54 9 …', branchName: name })}
-          </span>
-        </p>
-      )}
-      {error && <p className="text-[12.5px] text-destructive">{error}</p>}
-    </div>
+    <TextInput
+      id={id}
+      ref={inputRef}
+      label="Nombre de la sucursal"
+      required={required}
+      withAsterisk={false}
+      maxLength={60}
+      placeholder="Ej: 27 de Febrero, Pueblo Esther"
+      leftSection={<MapPin className="size-4" />}
+      error={error || undefined}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      inputWrapperOrder={['label', 'input', 'description', 'error']}
+      description={
+        <>
+          Es el nombre con el que se va a ver este número en todo el panel: filtros, listados, Facturación y Status. Usá
+          el que conocen en la oficina, como la calle o la localidad.
+          {name && (
+            <span className="mt-1 block">
+              Se va a ver así:{' '}
+              <span className="font-medium text-ink">
+                {numberLabel({ number: number?.trim() || '+54 9 …', branchName: name })}
+              </span>
+            </span>
+          )}
+        </>
+      }
+    />
   )
 }

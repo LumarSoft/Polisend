@@ -1,17 +1,8 @@
 'use client'
 
-import { Loader2, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
+import { Badge, Button, Group, Modal, Text } from '@mantine/core'
 import {
   useAccountAccess,
   type AccountAccessAction,
@@ -76,41 +67,43 @@ export function AccountAccessDialog({ scope, action, account, onClose }: Account
     })
   }
 
+  const busy = mutation.isPending
+
   return (
-    <AlertDialog open={account !== null} onOpenChange={open => !open && !mutation.isPending && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{TITLES[action]}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {account &&
-              (action === 'password-setup' ? (
-                <>
-                  Le mandamos a <span className="font-medium text-foreground">{account.email}</span> un enlace para que
-                  elija una contraseña nueva. Vence en 72 horas y sirve una sola vez; hasta que la cambie, su contraseña
-                  actual sigue funcionando. Si nunca usó su invitación, le llega una invitación nueva.{notice}
-                </>
-              ) : (
-                <>
-                  <span className="font-medium text-foreground">{whoOf(account)}</span> va a entrar solo con su
-                  contraseña hasta que vuelva a activar la verificación desde Mi cuenta. Hacelo si perdió el teléfono y
-                  no tiene sus códigos de recuperación. Le avisamos por correo.{notice}
-                </>
-              ))}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={mutation.isPending}>Cancelar</AlertDialogCancel>
-          <Button
-            variant={action === 'reset-two-factor' ? 'destructive' : 'default'}
-            onClick={confirm}
-            disabled={mutation.isPending}
-          >
-            {mutation.isPending && <Loader2 className="size-4 animate-spin" />}
-            {action === 'password-setup' ? 'Mandar enlace' : 'Reiniciar'}
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Modal
+      opened={account !== null}
+      onClose={() => !busy && onClose()}
+      closeOnClickOutside={!busy}
+      closeOnEscape={!busy}
+      withCloseButton={false}
+      centered
+      title={<Text fw={600}>{TITLES[action]}</Text>}
+    >
+      <Text size="sm" c="dimmed">
+        {account &&
+          (action === 'password-setup' ? (
+            <>
+              Le mandamos a <span className="font-medium text-foreground">{account.email}</span> un enlace para que
+              elija una contraseña nueva. Vence en 72 horas y sirve una sola vez; hasta que la cambie, su contraseña
+              actual sigue funcionando. Si nunca usó su invitación, le llega una invitación nueva.{notice}
+            </>
+          ) : (
+            <>
+              <span className="font-medium text-foreground">{whoOf(account)}</span> va a entrar solo con su contraseña
+              hasta que vuelva a activar la verificación desde Mi cuenta. Hacelo si perdió el teléfono y no tiene sus
+              códigos de recuperación. Le avisamos por correo.{notice}
+            </>
+          ))}
+      </Text>
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={onClose} disabled={busy}>
+          Cancelar
+        </Button>
+        <Button color={action === 'reset-two-factor' ? 'red' : undefined} onClick={confirm} loading={busy}>
+          {action === 'password-setup' ? 'Mandar enlace' : 'Reiniciar'}
+        </Button>
+      </Group>
+    </Modal>
   )
 }
 
@@ -118,11 +111,15 @@ export function AccountAccessDialog({ scope, action, account, onClose }: Account
 export function TwoFactorBadge({ enabled }: { enabled: boolean | undefined }) {
   if (!enabled) return null
   return (
-    <span
+    <Badge
       title="Tiene la verificación en dos pasos activa"
-      className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+      variant="light"
+      color="green"
+      size="xs"
+      radius="sm"
+      leftSection={<ShieldCheck className="size-3" />}
     >
-      <ShieldCheck className="size-3" /> 2 pasos
-    </span>
+      2 pasos
+    </Badge>
   )
 }

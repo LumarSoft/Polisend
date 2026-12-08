@@ -2,13 +2,12 @@
 
 import { Eye, EyeOff } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ActionIcon, Badge, Group, Paper, Stack, Text } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import type { MotoCoverage } from '@/types/api/coverage-settings'
 import { useMotoCoverages, useUpdateMotoCoverage } from '../hooks/use-coverage-settings'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
+import { PanelState } from './panel-ui'
 
 /**
  * The motorcycle catalog: four coverages with Triunfo's own names and texts,
@@ -30,66 +29,71 @@ export function MotoCoverageSettingsSection({ canEdit }: { canEdit: boolean }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Coberturas de motos</CardTitle>
-        <CardDescription>
-          Las motos se cotizan con estas cuatro coberturas, con los nombres y textos de Triunfo. Acá solo se elige
-          cuáles ve el cliente, aparte de las de automotor: ocultar una acá no cambia la del auto que lleva la misma
-          letra.
-        </CardDescription>
-      </CardHeader>
+    <Paper withBorder radius="md" p="md">
+      <Text component="h2" fz={14} fw={600}>
+        Coberturas de motos
+      </Text>
+      <Text fz={13} c="dimmed" mt={4}>
+        Las motos se cotizan con estas cuatro coberturas, con los nombres y textos de Triunfo. Acá solo se elige cuáles
+        ve el cliente, aparte de las de automotor: ocultar una acá no cambia la del auto que lleva la misma letra.
+      </Text>
 
-      <CardContent className="flex flex-col gap-2">
+      <Stack gap="xs" mt="md">
         {!canEdit && <SuperAdminOnlyNote />}
         <fieldset disabled={!canEdit} className="contents">
-          {isLoading && (
-            <>
-              <Skeleton className="h-14 w-full" />
-              <Skeleton className="h-14 w-full" />
-            </>
+          {isLoading && <PanelState kind="loading" bare />}
+
+          {isError && <PanelState kind="error" title="No se pudieron cargar las coberturas de motos." bare />}
+
+          {coverages && coverages.length > 0 && (
+            <ul className="divide-y divide-line-2 overflow-hidden rounded-md border border-line-2">
+              {coverages.map(coverage => (
+                <li
+                  key={coverage.code}
+                  className={cn('flex items-center gap-3 px-3 py-2', !coverage.isActive && 'bg-muted/40 opacity-70')}
+                >
+                  <Badge variant="light" color="gray" size="sm" radius="sm" ff="monospace" tt="none">
+                    {coverage.code}
+                  </Badge>
+
+                  <div className="min-w-0 flex-1">
+                    <Group gap={6} wrap="wrap">
+                      <Text size="sm" fw={500} truncate>
+                        {coverage.name}
+                      </Text>
+                      {!coverage.isActive && (
+                        <Badge variant="light" color="gray" size="sm" radius="sm">
+                          Oculta
+                        </Badge>
+                      )}
+                    </Group>
+                    {coverage.tagline && (
+                      <Text size="xs" c="dimmed" truncate>
+                        {coverage.tagline}
+                      </Text>
+                    )}
+                  </div>
+
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    onClick={() => toggle(coverage)}
+                    disabled={update.isPending}
+                    aria-label={
+                      coverage.isActive ? `Ocultar ${coverage.name} en motos` : `Mostrar ${coverage.name} en motos`
+                    }
+                    title={
+                      coverage.isActive ? `Ocultar ${coverage.name} en motos` : `Mostrar ${coverage.name} en motos`
+                    }
+                  >
+                    {coverage.isActive ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                  </ActionIcon>
+                </li>
+              ))}
+            </ul>
           )}
-
-          {isError && (
-            <p className="text-muted-foreground py-6 text-center text-sm">
-              No se pudieron cargar las coberturas de motos.
-            </p>
-          )}
-
-          {coverages?.map(coverage => (
-            <div
-              key={coverage.code}
-              className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 ${
-                coverage.isActive ? 'bg-card' : 'bg-muted/40 opacity-70'
-              }`}
-            >
-              <Badge variant="outline" className="font-mono">
-                {coverage.code}
-              </Badge>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-sm font-medium">{coverage.name}</span>
-                  {!coverage.isActive && <Badge variant="outline">Oculta</Badge>}
-                </div>
-                {coverage.tagline && <p className="text-muted-foreground truncate text-xs">{coverage.tagline}</p>}
-              </div>
-
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => toggle(coverage)}
-                disabled={update.isPending}
-                aria-label={
-                  coverage.isActive ? `Ocultar ${coverage.name} en motos` : `Mostrar ${coverage.name} en motos`
-                }
-              >
-                {coverage.isActive ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-              </Button>
-            </div>
-          ))}
         </fieldset>
-      </CardContent>
-    </Card>
+      </Stack>
+    </Paper>
   )
 }

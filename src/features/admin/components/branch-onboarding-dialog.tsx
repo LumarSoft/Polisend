@@ -2,12 +2,10 @@
 
 import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { Bot, Check, CheckCircle2, CreditCard, Loader2, MessageSquare, UserPlus } from 'lucide-react'
+import { Bot, Check, CheckCircle2, CreditCard, MessageSquare, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Button, Group, Loader, Modal, Paper, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import { QUERY_KEYS } from '@/lib/query-keys'
 import type { PrincipalCode } from '@/types/api/hierarchy'
 import type { OnboardWhatsappResponse } from '@/types/api/whatsapp-onboarding'
@@ -50,17 +48,20 @@ function Stepper({ current }: { current: Step }) {
         return (
           <li key={step.key} className="flex items-center gap-1.5">
             <span
-              className={`flex size-5 items-center justify-center rounded-full border text-[10.5px] font-semibold ${
+              className={cn(
+                'flex size-5 items-center justify-center rounded-full border font-mono text-[10.5px] font-semibold tabular-nums',
                 state === 'done'
                   ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400'
                   : state === 'current'
                     ? 'border-ember bg-ember text-on-ember'
-                    : 'border-line-2 text-muted-foreground'
-              }`}
+                    : 'border-line-2 text-muted-foreground',
+              )}
             >
               {state === 'done' ? <Check className="size-3" /> : i + 1}
             </span>
-            <span className={state === 'current' ? 'font-medium text-ink' : 'text-muted-foreground'}>{step.label}</span>
+            <span className={state === 'current' ? 'font-medium text-foreground' : 'text-muted-foreground'}>
+              {step.label}
+            </span>
             {i < STEPS.length - 1 && <span className="mx-0.5 h-px w-4 bg-line-2" />}
           </li>
         )
@@ -97,42 +98,43 @@ function CodeStep({
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">
+      <Text size="sm" c="dimmed">
         Cada productor es un código de Triunfo de {principal.name}. Su cartera, su número y su Admin quedan atados a ese
         código y separados del resto. Si el código ya existía y estaba borrado, vuelve.
-      </p>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="onboarding-code">Código de productor (Triunfo)</Label>
-        <Input
-          id="onboarding-code"
-          required
-          maxLength={20}
-          placeholder="14831"
-          className="h-10"
-          value={code}
-          onChange={e => setCode(e.target.value)}
-        />
-        <p className="text-[12px] text-muted-foreground">{CODE_HINT}</p>
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="onboarding-holder">
-          Titular <span className="text-muted-foreground">(como figura en Triunfo)</span>
-        </Label>
-        <Input
-          id="onboarding-holder"
-          maxLength={120}
-          placeholder="Productor Pueblo Esther"
-          className="h-10"
-          value={holderName}
-          onChange={e => setHolderName(e.target.value)}
-        />
-      </div>
-      <div className="flex justify-end">
-        <Button type="submit" disabled={createCode.isPending || !code.trim()}>
-          {createCode.isPending && <Loader2 className="size-4 animate-spin" />}
+      </Text>
+      <TextInput
+        id="onboarding-code"
+        label="Código de productor (Triunfo)"
+        description={CODE_HINT}
+        inputWrapperOrder={['label', 'input', 'description', 'error']}
+        required
+        withAsterisk={false}
+        maxLength={20}
+        placeholder="14831"
+        classNames={{ input: 'font-mono tabular-nums' }}
+        value={code}
+        onChange={e => setCode(e.target.value)}
+      />
+      <TextInput
+        id="onboarding-holder"
+        label={
+          <>
+            Titular{' '}
+            <Text span c="dimmed" inherit fw={400}>
+              (como figura en Triunfo)
+            </Text>
+          </>
+        }
+        maxLength={120}
+        placeholder="Productor Pueblo Esther"
+        value={holderName}
+        onChange={e => setHolderName(e.target.value)}
+      />
+      <Group justify="flex-end">
+        <Button type="submit" disabled={!code.trim()} loading={createCode.isPending}>
           Crear productor
         </Button>
-      </div>
+      </Group>
     </form>
   )
 }
@@ -178,10 +180,10 @@ function UserStep({
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">
-        El Admin de <span className="font-medium text-ink">{code.holderName ?? code.code}</span>. Solo ve los
-        asegurados, chats y números del código {code.code}.
-      </p>
+      <Text size="sm" c="dimmed">
+        El Admin de <span className="font-medium text-foreground">{code.holderName ?? code.code}</span>. Solo ve los
+        asegurados, chats y números del código <span className="font-mono tabular-nums">{code.code}</span>.
+      </Text>
       <UserDataFields
         idPrefix="onboarding-user"
         name={name}
@@ -192,12 +194,11 @@ function UserStep({
         onPasswordChange={setPassword}
         passwordMode="optional"
       />
-      <div className="flex justify-end">
-        <Button type="submit" disabled={createUser.isPending}>
-          {createUser.isPending && <Loader2 className="size-4 animate-spin" />}
+      <Group justify="flex-end">
+        <Button type="submit" loading={createUser.isPending}>
           Crear usuario
         </Button>
-      </div>
+      </Group>
     </form>
   )
 }
@@ -213,50 +214,63 @@ function NumberStep({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">
-        El número de WhatsApp del productor, facturado al código {code.code}. Antes de conectarlo, completá el nombre
-        con el que se va a ver en el panel y cómo atiende el bot: su nombre, de quién se presenta como asistente, el
-        alias para transferencias, las personas de la oficina y el horario. Son obligatorios: sin ellos el número saluda
-        como la casa central. El número tiene que estar activo en la app WhatsApp Business del celular; Meta pide
-        confirmarlo desde ahí.
-      </p>
-      <div className="rounded-lg border border-line-2 bg-secondary/40 p-4">
+      <Text size="sm" c="dimmed">
+        El número de WhatsApp del productor, facturado al código{' '}
+        <span className="font-mono tabular-nums">{code.code}</span>. Antes de conectarlo, completá el nombre con el que
+        se va a ver en el panel y cómo atiende el bot: su nombre, de quién se presenta como asistente, el alias para
+        transferencias, las personas de la oficina y el horario. Son obligatorios: sin ellos el número saluda como la
+        casa central. El número tiene que estar activo en la app WhatsApp Business del celular; Meta pide confirmarlo
+        desde ahí.
+      </Text>
+      <Paper withBorder radius="md" p="md" className="bg-secondary/40">
         <ConectarWhatsapp
           responsibleProducerCodeId={code.id}
           onConnected={onConnected}
           label="Conectar número de WhatsApp"
         />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[12px] text-muted-foreground">
+      </Paper>
+      <Group justify="space-between" gap="sm" wrap="nowrap">
+        <Text size="xs" c="dimmed">
           Sin número, el productor queda creado igual: se conecta después desde Números.
-        </span>
-        <Button type="button" variant="outline" onClick={onLater} className="border-line-2">
+        </Text>
+        <Button type="button" variant="default" onClick={onLater} className="shrink-0">
           Conectar más tarde
         </Button>
-      </div>
+      </Group>
     </div>
   )
 }
 
-function AssistantStep({ numberId, onNext }: { numberId: number; onNext: () => void }) {
+function AssistantStep({
+  numberId,
+  onNext,
+  onSheetChange,
+}: {
+  numberId: number
+  onNext: () => void
+  /** The assistant's drawer opens over the dialog: while it is open, Esc closes only the drawer. */
+  onSheetChange: (open: boolean) => void
+}) {
   const [open, setOpen] = useState(false)
   const [configured, setConfigured] = useState(false)
+  const changeOpen = (next: boolean) => {
+    setOpen(next)
+    onSheetChange(next)
+  }
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">
+      <Text size="sm" c="dimmed">
         El nombre del bot, de quién es asistente, el alias, las personas y el horario ya quedaron guardados con el
         número. Acá podés completar el resto: los feriados, el CBU, titular y banco de la cuenta, los datos que da
         (grúa, denuncias, dónde pagar) y qué coberturas ofrece. Lo que no completes toma lo de la organización.
-      </p>
-      <div className="flex flex-wrap items-center gap-3">
+      </Text>
+      <Group gap="sm">
         <Button
           type="button"
-          onClick={() => setOpen(true)}
-          variant={configured ? 'outline' : 'default'}
-          className={configured ? 'border-line-2' : ''}
+          onClick={() => changeOpen(true)}
+          variant={configured ? 'default' : 'filled'}
+          leftSection={<Bot className="size-4" />}
         >
-          <Bot className="size-4" />
           {configured ? 'Volver a editar' : 'Configurar el asistente'}
         </Button>
         {configured && (
@@ -264,22 +278,17 @@ function AssistantStep({ numberId, onNext }: { numberId: number; onNext: () => v
             <CheckCircle2 className="size-4" /> Asistente configurado
           </span>
         )}
-      </div>
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          onClick={onNext}
-          variant={configured ? 'default' : 'outline'}
-          className={configured ? '' : 'border-line-2'}
-        >
+      </Group>
+      <Group justify="flex-end">
+        <Button type="button" onClick={onNext} variant={configured ? 'filled' : 'default'}>
           {configured ? 'Continuar' : 'Continuar sin más cambios'}
         </Button>
-      </div>
+      </Group>
       <NumberAssistantSheet
         numberId={numberId}
         open={open}
         onOpenChange={o => {
-          setOpen(o)
+          changeOpen(o)
           if (!o) setConfigured(true)
         }}
       />
@@ -308,43 +317,45 @@ function PlanStep({ numberId, onDone }: { numberId: number; onDone: (planName: s
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">
+      <Text size="sm" c="dimmed">
         Cuántos tokens por mes incluye el número: cada mensaje que envía cuenta 1 token, y cada mensaje de campaña, 2.
         Al llegar a ese límite, el asistente se pausa y te avisamos para que elijas si pasa al plan siguiente.
         {hasTrial &&
           ' Una cuenta nueva arranca con el plan de prueba su primer mes; si elegís un plan ahora, cuenta desde ya.'}
-      </p>
+      </Text>
       <div className="flex flex-col gap-2" role="radiogroup" aria-label="Plan del número">
-        {isLoading && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
+        {isLoading && <Loader size="xs" />}
         {plans.map(plan => (
-          <button
+          <UnstyledButton
             key={plan.id}
             type="button"
             role="radio"
             aria-checked={selected === plan.id}
             onClick={() => setSelected(plan.id)}
-            className={`flex items-center justify-between rounded-lg border px-4 py-3 text-left transition-colors ${
-              selected === plan.id ? 'border-ember bg-ember-soft' : 'border-line-2 hover:bg-secondary/50'
-            }`}
+            className={cn(
+              'flex items-center justify-between rounded-md border px-3 py-2.5 text-left transition-colors',
+              selected === plan.id ? 'border-ember-ring bg-ember-soft' : 'border-line-2 bg-card hover:bg-secondary/60',
+            )}
           >
             <span>
-              <span className="block text-[14px] font-medium text-ink">{plan.name}</span>
-              <span className="text-[12px] text-muted-foreground">
-                {plan.messages.toLocaleString('es-AR')} tokens por mes
-              </span>
+              <Text component="span" size="sm" fw={500} display="block">
+                {plan.name}
+              </Text>
+              <Text component="span" size="xs" c="dimmed">
+                <span className="font-mono tabular-nums">{plan.messages.toLocaleString('es-AR')}</span> tokens por mes
+              </Text>
             </span>
-          </button>
+          </UnstyledButton>
         ))}
       </div>
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" onClick={() => onDone(null)} className="border-line-2">
+      <Group justify="flex-end" gap="xs">
+        <Button type="button" variant="default" onClick={() => onDone(null)}>
           Elegir después
         </Button>
-        <Button type="button" onClick={save} disabled={!chosen || assign.isPending}>
-          {assign.isPending && <Loader2 className="size-4 animate-spin" />}
+        <Button type="button" onClick={save} disabled={!chosen} loading={assign.isPending}>
           Asignar plan
         </Button>
-      </div>
+      </Group>
     </div>
   )
 }
@@ -380,6 +391,9 @@ export function BranchOnboardingDialog({
   const [step, setStep] = useState<Step>('code')
   const [summary, setSummary] = useState<Summary>(EMPTY_SUMMARY)
   const [wasOpen, setWasOpen] = useState(open)
+  // The assistant's drawer (NumberAssistantSheet, a Mantine Drawer) opens over this dialog and on top of it (same
+  // z-index, mounted later): while it is open, Esc and a click outside close only the drawer.
+  const [sheetOpen, setSheetOpen] = useState(false)
 
   // Starts over each time it opens (not when it closes, so the last step stays while the dialog fades out).
   if (open !== wasOpen) {
@@ -387,6 +401,7 @@ export function BranchOnboardingDialog({
     if (open) {
       setStep('code')
       setSummary(EMPTY_SUMMARY)
+      setSheetOpen(false)
     }
   }
 
@@ -406,96 +421,107 @@ export function BranchOnboardingDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={o => (o ? onOpenChange(true) : close())}>
-      <DialogContent className="sm:max-w-[560px]">
-        <DialogHeader>
-          <DialogTitle className="font-display text-[20px]">{titles[step]}</DialogTitle>
-          <DialogDescription asChild>
-            <div className="pt-1">
-              <Stepper current={step} />
-            </div>
-          </DialogDescription>
-        </DialogHeader>
+    <Modal
+      opened={open}
+      onClose={close}
+      closeOnEscape={!sheetOpen}
+      closeOnClickOutside={!sheetOpen}
+      centered
+      size={560}
+      title={<Text fw={600}>{titles[step]}</Text>}
+    >
+      <div className="mb-4">
+        <Stepper current={step} />
+      </div>
 
-        {open && principal && step === 'code' && (
-          <CodeStep
-            principal={principal}
-            onCreated={code => {
-              setSummary(s => ({ ...s, code }))
-              setStep('user')
-            }}
-          />
-        )}
-        {open && principal && step === 'user' && summary.code && (
-          <UserStep
-            principal={principal}
-            code={summary.code}
-            onCreated={user => {
-              setSummary(s => ({ ...s, user }))
-              setStep('number')
-            }}
-          />
-        )}
-        {open && step === 'number' && summary.code && (
-          <NumberStep
-            code={summary.code}
-            onConnected={number => {
-              setSummary(s => ({ ...s, number }))
-              setStep('assistant')
-            }}
-            onLater={() => setStep('done')}
-          />
-        )}
-        {open && step === 'assistant' && summary.number && (
-          <AssistantStep numberId={summary.number.phoneNumberId} onNext={() => setStep('plan')} />
-        )}
-        {open && step === 'plan' && summary.number && (
-          <PlanStep
-            numberId={summary.number.phoneNumberId}
-            onDone={plan => {
-              setSummary(s => ({ ...s, plan }))
-              setStep('done')
-            }}
-          />
-        )}
-        {open && step === 'done' && (
-          <div className="flex flex-col gap-4">
-            <ul className="flex flex-col gap-2 text-[13px]">
-              <li className="flex items-center gap-2 text-ink">
-                <CheckCircle2 className="size-4 text-emerald-700 dark:text-emerald-400" />
-                Productor <span className="font-medium">
-                  {summary.code?.holderName ?? summary.code?.code}
-                </span> (código {summary.code?.code}) en {principal?.name}
-              </li>
-              <li className="flex items-center gap-2 text-ink">
-                <UserPlus className="size-4 text-emerald-700 dark:text-emerald-400" />
+      {open && principal && step === 'code' && (
+        <CodeStep
+          principal={principal}
+          onCreated={code => {
+            setSummary(s => ({ ...s, code }))
+            setStep('user')
+          }}
+        />
+      )}
+      {open && principal && step === 'user' && summary.code && (
+        <UserStep
+          principal={principal}
+          code={summary.code}
+          onCreated={user => {
+            setSummary(s => ({ ...s, user }))
+            setStep('number')
+          }}
+        />
+      )}
+      {open && step === 'number' && summary.code && (
+        <NumberStep
+          code={summary.code}
+          onConnected={number => {
+            setSummary(s => ({ ...s, number }))
+            setStep('assistant')
+          }}
+          onLater={() => setStep('done')}
+        />
+      )}
+      {open && step === 'assistant' && summary.number && (
+        <AssistantStep
+          numberId={summary.number.phoneNumberId}
+          onNext={() => setStep('plan')}
+          onSheetChange={setSheetOpen}
+        />
+      )}
+      {open && step === 'plan' && summary.number && (
+        <PlanStep
+          numberId={summary.number.phoneNumberId}
+          onDone={plan => {
+            setSummary(s => ({ ...s, plan }))
+            setStep('done')
+          }}
+        />
+      )}
+      {open && step === 'done' && (
+        <div className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-2 text-[13px]">
+            <li className="flex items-center gap-2">
+              <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span>
+                Productor <span className="font-medium">{summary.code?.holderName ?? summary.code?.code}</span> (código{' '}
+                <span className="font-mono tabular-nums">{summary.code?.code}</span>) en {principal?.name}
+              </span>
+            </li>
+            <li className="flex items-center gap-2">
+              <UserPlus className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+              <span>
                 Admin <span className="font-medium">{summary.user?.email}</span>
-                {summary.user?.invited && <span className="text-muted-foreground">(le llegó el enlace)</span>}
+                {summary.user?.invited && <span className="text-muted-foreground"> (le llegó el enlace)</span>}
+              </span>
+            </li>
+            <li className="flex items-center gap-2">
+              <MessageSquare
+                className={cn(
+                  'size-4 shrink-0',
+                  summary.number ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
+                )}
+              />
+              {summary.number ? 'Número de WhatsApp conectado' : 'Número de WhatsApp: pendiente (Números → Conectar)'}
+            </li>
+            {summary.number && (
+              <li className="flex items-center gap-2">
+                <CreditCard className="size-4 shrink-0 text-muted-foreground" />
+                {summary.plan ? `Plan ${summary.plan}` : 'Plan: el más chico (se cambia en Facturación)'}
               </li>
-              <li className="flex items-center gap-2 text-ink">
-                <MessageSquare
-                  className={`size-4 ${summary.number ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground'}`}
-                />
-                {summary.number ? 'Número de WhatsApp conectado' : 'Número de WhatsApp: pendiente (Números → Conectar)'}
-              </li>
-              {summary.number && (
-                <li className="flex items-center gap-2 text-ink">
-                  <CreditCard className="size-4 text-muted-foreground" />
-                  {summary.plan ? `Plan ${summary.plan}` : 'Plan: el más chico (se cambia en Facturación)'}
-                </li>
-              )}
-            </ul>
-            <p className="text-[12.5px] text-muted-foreground">
-              Todo se puede ajustar después desde Usuarios, Números y Facturación.
-            </p>
-            <div className="flex justify-end">
-              <Button type="button" onClick={close}>
-                Listo
-              </Button>
-            </div>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+            )}
+          </ul>
+          <Text size="xs" c="dimmed">
+            Todo se puede ajustar después desde Usuarios, Números y Facturación.
+          </Text>
+          <Group justify="flex-end">
+            <Button type="button" onClick={close}>
+              Listo
+            </Button>
+          </Group>
+        </div>
+      )}
+    </Modal>
   )
 }

@@ -247,7 +247,8 @@ export type PagoEstadoKey = 'al_dia' | 'pendiente' | 'vencida' | 'rechazado' | '
 export interface PagoEstadoStyle {
   key: PagoEstadoKey
   label: string
-  badge: string
+  /** The Mantine colour of its badge. */
+  color: 'gray' | 'red' | 'yellow' | 'green'
   dot: string
 }
 
@@ -258,34 +259,32 @@ export function cuotaPaymentStatus(stats: {
   paid: number
 }): PagoEstadoStyle {
   const total = stats.pending + stats.overdue + stats.rejected + stats.paid
-  if (total === 0)
-    return { key: 'sin_cuotas', label: 'Sin cuotas', badge: 'bg-secondary text-muted-foreground', dot: 'bg-faint-2' }
+  if (total === 0) return { key: 'sin_cuotas', label: 'Sin cuotas', color: 'gray', dot: 'bg-faint-2' }
   if (stats.rejected > 0)
     return {
       key: 'rechazado',
       label: 'Rechazado',
-      badge: 'bg-destructive/10 text-destructive border border-destructive/25',
+      color: 'red',
       dot: 'bg-destructive',
     }
   if (stats.overdue > 0)
     return {
       key: 'vencida',
       label: 'Vencida',
-      badge: 'bg-destructive/10 text-destructive border border-destructive/25',
+      color: 'red',
       dot: 'bg-destructive',
     }
   if (stats.pending > 0)
     return {
       key: 'pendiente',
       label: 'Pendiente',
-      badge: 'bg-amber/10 text-amber-700 border border-amber/30 dark:text-amber',
+      color: 'yellow',
       dot: 'bg-amber-2',
     }
   return {
     key: 'al_dia',
     label: 'Al día',
-    badge:
-      'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/20 dark:text-emerald-400 dark:border-emerald-900/40',
+    color: 'green',
     dot: 'bg-emerald-500',
   }
 }

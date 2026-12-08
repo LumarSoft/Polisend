@@ -1,7 +1,7 @@
 'use client'
-import Link from 'next/link'
 
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import {
   Check,
   ChevronDown,
@@ -12,7 +12,6 @@ import {
   GripVertical,
   LogIn,
   Merge,
-  Loader2,
   Pencil,
   Plus,
   Search,
@@ -20,18 +19,17 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Combobox } from '@/components/ui/combobox'
-import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ActionIcon, Badge, Button, Group, Paper, Select, Table, Text, TextInput, UnstyledButton } from '@mantine/core'
 import type { CodeGroup, NetworkTreeCode } from '@/types/api/hierarchy'
 import { usePrincipalCodeActions } from '../hooks/use-hierarchy'
 import { isHiddenCode, useShowHiddenCodes, visibleCodes } from '../hooks/use-hidden-codes'
 import { apiErrorMessage } from '../lib/api-error-message'
 import { CODE_HINT, isValidCode } from '../lib/producer-code'
 
-const HEAD = 'text-[11px] uppercase tracking-[0.12em] text-faint'
+const HEAD_ROW = 'text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium'
+
+/** «Sin grupo» in a code's group selector (a Mantine option needs a non-empty value). */
+const NO_GROUP = 'none'
 
 export interface PrincipalCodesBlockProps {
   /** The principal whose codes these are. */
@@ -98,19 +96,17 @@ export function PrincipalCodesBlock({
   return (
     <div className="flex flex-col gap-3">
       {grouped && (
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              aria-label="Buscar código o titular"
-              value={search}
-              onChange={event => setSearch(event.target.value)}
-              placeholder="Buscar código o titular"
-              className="h-9 w-64 pl-8 text-[13px]"
-            />
-          </div>
+        <Group gap="xs">
+          <TextInput
+            aria-label="Buscar código o titular"
+            value={search}
+            onChange={event => setSearch(event.currentTarget.value)}
+            placeholder="Buscar código o titular"
+            leftSection={<Search className="size-3.5" />}
+            w={256}
+          />
           {onlyGroupId === null && <NewGroupForm principalId={principalId} />}
-        </div>
+        </Group>
       )}
       {grouped ? (
         <div className="flex flex-col gap-2">
@@ -153,14 +149,14 @@ export function PrincipalCodesBlock({
         />
       )}
       {hidden > 0 && (
-        <p className="text-[12.5px] text-muted-foreground">
+        <Text size="xs" c="dimmed">
           {hidden === 1 ? 'Hay 1 código inactivo o bloqueado' : `Hay ${hidden} códigos inactivos o bloqueados`} que no
           se muestran. Para verlos, activá «Mostrar códigos inactivos y bloqueados» en{' '}
           <Link href="/admin/configuracion" className="font-medium text-ember-2 underline-offset-2 hover:underline">
             Configuración › Cuenta
           </Link>
           .
-        </p>
+        </Text>
       )}
       {onlyCodeId === null && onlyGroupId === null && <NewCodeForm principalId={principalId} />}
     </div>
@@ -270,8 +266,10 @@ function GroupSection({
   }
 
   return (
-    <div
-      className={`rounded-lg border transition-colors ${over ? 'border-ember-ring bg-ember-soft' : 'border-line-2'}`}
+    <Paper
+      withBorder
+      radius="md"
+      className={`transition-colors ${over ? 'border-ember-ring bg-ember-soft' : ''}`}
       onDragOver={event => {
         if (!event.dataTransfer.types.includes(DRAG_TYPE)) return
         event.preventDefault()
@@ -287,9 +285,8 @@ function GroupSection({
         move(codeId, group)
       }}
     >
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <button
-          type="button"
+      <Group gap={8} px="sm" py={8}>
+        <UnstyledButton
           onClick={() => setOpen(!open)}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
           aria-expanded={expanded}
@@ -301,111 +298,144 @@ function GroupSection({
             <Folder className="size-4 shrink-0 text-muted-foreground" />
           )}
           {renaming ? null : (
-            <span className="truncate text-[13.5px] font-medium text-ink">
+            <Text size="sm" fw={500} truncate>
               {group ? group.name : asPrincipal ? 'Sin clasificar' : 'Sin grupo'}
-            </span>
+            </Text>
           )}
           {!renaming && (
-            <span className="shrink-0 text-[12px] text-muted-foreground">
-              {asPrincipal && group
-                ? codes.length === 1
-                  ? 'Productor independiente'
-                  : `${codes.length} productores`
-                : codes.length === 1
-                  ? '1 código'
-                  : `${codes.length} códigos`}
-              {group?.organizerCode ? ` · organizador ${group.organizerCode}` : ''}
-            </span>
+            <Text size="xs" c="dimmed" className="shrink-0">
+              {asPrincipal && group ? (
+                codes.length === 1 ? (
+                  'Productor independiente'
+                ) : (
+                  <>
+                    <span className="font-mono tabular-nums">{codes.length}</span> productores
+                  </>
+                )
+              ) : codes.length === 1 ? (
+                <>
+                  <span className="font-mono tabular-nums">1</span> código
+                </>
+              ) : (
+                <>
+                  <span className="font-mono tabular-nums">{codes.length}</span> códigos
+                </>
+              )}
+              {group?.organizerCode ? (
+                <>
+                  {' '}
+                  · organizador <span className="font-mono tabular-nums">{group.organizerCode}</span>
+                </>
+              ) : (
+                ''
+              )}
+            </Text>
           )}
-        </button>
+        </UnstyledButton>
         {renaming && group && (
-          <form onSubmit={rename} className="flex items-center gap-1">
-            <Input
-              aria-label="Nombre del grupo"
-              value={name}
-              maxLength={120}
-              onChange={event => setName(event.target.value)}
-              className="h-8 w-64 text-[13px]"
-              autoFocus
-            />
-            <Button type="submit" size="icon" variant="ghost" className="size-8" disabled={renameGroup.isPending}>
-              <Check className="size-4" />
-              <span className="sr-only">Guardar nombre</span>
-            </Button>
-            <Button type="button" size="icon" variant="ghost" className="size-8" onClick={() => setRenaming(false)}>
-              <X className="size-4" />
-              <span className="sr-only">Cancelar</span>
-            </Button>
+          <form onSubmit={rename}>
+            <Group gap={4} wrap="nowrap">
+              <TextInput
+                aria-label="Nombre del grupo"
+                value={name}
+                maxLength={120}
+                onChange={event => setName(event.currentTarget.value)}
+                size="xs"
+                w={256}
+                autoFocus
+              />
+              <ActionIcon
+                type="submit"
+                variant="subtle"
+                color="gray"
+                disabled={renameGroup.isPending}
+                aria-label="Guardar nombre"
+              >
+                <Check className="size-4" />
+              </ActionIcon>
+              <ActionIcon
+                type="button"
+                variant="subtle"
+                color="gray"
+                onClick={() => setRenaming(false)}
+                aria-label="Cancelar"
+              >
+                <X className="size-4" />
+              </ActionIcon>
+            </Group>
           </form>
         )}
         {group && merging && (
-          <div className="flex items-center gap-1">
-            <Combobox
-              label="Fusionar en"
+          <Group gap={4} wrap="nowrap">
+            <Select
+              aria-label="Fusionar en"
               placeholder={asPrincipal ? 'Elegí el principal' : 'Elegí el grupo'}
+              searchable
+              nothingFoundMessage="Sin resultados"
+              size="xs"
+              w={256}
               value={null}
-              options={groups
+              data={groups
                 .filter(other => other.id !== group.id)
                 .map(other => ({ value: String(other.id), label: other.name }))}
-              onChange={raw => merge(Number(raw))}
+              onChange={raw => raw !== null && merge(Number(raw))}
               disabled={mergeGroup.isPending}
-              className="w-64"
             />
-            <Button type="button" size="icon" variant="ghost" className="size-8" onClick={() => setMerging(false)}>
+            <ActionIcon
+              type="button"
+              variant="subtle"
+              color="gray"
+              onClick={() => setMerging(false)}
+              aria-label="Cancelar"
+            >
               <X className="size-4" />
-              <span className="sr-only">Cancelar</span>
-            </Button>
-          </div>
+            </ActionIcon>
+          </Group>
         )}
         {group && !renaming && !merging && (
-          <div className="flex shrink-0 gap-1">
+          <Group gap={4} wrap="nowrap" className="shrink-0">
             {onEnter && (
-              <Button type="button" size="sm" className="h-8" onClick={onEnter}>
-                <LogIn className="size-3.5" /> Entrar
+              <Button type="button" size="xs" onClick={onEnter} leftSection={<LogIn className="size-3.5" />}>
+                Entrar
               </Button>
             )}
-            <Button
+            <ActionIcon
               type="button"
-              size="icon"
-              variant="ghost"
-              className="size-8"
+              variant="subtle"
+              color="gray"
               onClick={() => {
                 setName(group.name)
                 setRenaming(true)
               }}
+              aria-label="Renombrar grupo"
             >
               <Pencil className="size-3.5" />
-              <span className="sr-only">Renombrar grupo</span>
-            </Button>
+            </ActionIcon>
             {groups.length > 1 && (
-              <Button
+              <ActionIcon
                 type="button"
-                size="icon"
-                variant="ghost"
-                className="size-8"
+                variant="subtle"
+                color="gray"
                 onClick={() => setMerging(true)}
                 title={asPrincipal ? 'Fusionar con otro principal' : 'Fusionar con otro grupo'}
+                aria-label={asPrincipal ? 'Fusionar con otro principal' : 'Fusionar con otro grupo'}
               >
                 <Merge className="size-3.5" />
-                <span className="sr-only">
-                  {asPrincipal ? 'Fusionar con otro principal' : 'Fusionar con otro grupo'}
-                </span>
-              </Button>
+              </ActionIcon>
             )}
-            <Button
+            <ActionIcon
               type="button"
-              size="icon"
-              variant="ghost"
-              className="size-8"
+              variant="subtle"
+              color="gray"
               onClick={remove}
               disabled={removeGroup.isPending}
+              aria-label="Borrar grupo"
             >
               <Trash2 className="size-3.5" />
-              <span className="sr-only">Borrar grupo</span>
-            </Button>
-          </div>
+            </ActionIcon>
+          </Group>
         )}
-      </div>
+      </Group>
       {expanded && (
         <div className="border-t border-line-2">
           <CodesTable
@@ -418,7 +448,7 @@ function GroupSection({
           />
         </div>
       )}
-    </div>
+    </Paper>
   )
 }
 
@@ -438,31 +468,37 @@ function CodesTable({
   empty: string
   bare?: boolean
 }) {
-  return (
-    <div className={bare ? 'overflow-x-auto' : 'overflow-x-auto rounded-lg border border-line-2'}>
-      <Table className="min-w-[620px]">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            <TableHead className={`pl-4 ${HEAD}`}>Código</TableHead>
-            <TableHead className={HEAD}>Titular</TableHead>
-            <TableHead className={HEAD}>Lo ven</TableHead>
-            <TableHead className="w-0 pr-4" />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+  const table = (
+    <Table.ScrollContainer minWidth={620}>
+      <Table fz={13} verticalSpacing={8} highlightOnHover>
+        <Table.Thead className="bg-secondary/40">
+          <Table.Tr className={HEAD_ROW}>
+            <Table.Th pl="md">Código</Table.Th>
+            <Table.Th>Titular</Table.Th>
+            <Table.Th>Lo ven</Table.Th>
+            <Table.Th w={0} pr="md" />
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {codes.map(code => (
             <CodeRow key={code.id} principalId={principalId} code={code} groups={groups} canSetMaster={canSetMaster} />
           ))}
           {codes.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={4} className="py-5 text-center text-[13px] text-muted-foreground">
+            <Table.Tr>
+              <Table.Td colSpan={4} ta="center" py="md" c="dimmed">
                 {empty}
-              </TableCell>
-            </TableRow>
+              </Table.Td>
+            </Table.Tr>
           )}
-        </TableBody>
+        </Table.Tbody>
       </Table>
-    </div>
+    </Table.ScrollContainer>
+  )
+  if (bare) return table
+  return (
+    <Paper withBorder radius="md" className="overflow-hidden">
+      {table}
+    </Paper>
   )
 }
 
@@ -490,30 +526,43 @@ function NewGroupForm({ principalId }: { principalId: number }) {
 
   if (!adding) {
     return (
-      <Button type="button" variant="outline" size="sm" className="h-9 gap-1.5" onClick={() => setAdding(true)}>
-        <FolderPlus className="size-4" />
+      <Button
+        type="button"
+        variant="default"
+        size="sm"
+        onClick={() => setAdding(true)}
+        leftSection={<FolderPlus className="size-4" />}
+      >
         Nuevo grupo
       </Button>
     )
   }
   return (
-    <form onSubmit={submit} className="flex items-center gap-1">
-      <Input
-        aria-label="Nombre del grupo nuevo"
-        value={name}
-        maxLength={120}
-        onChange={event => setName(event.target.value)}
-        placeholder="Nombre del grupo"
-        className="h-9 w-56 text-[13px]"
-        autoFocus
-      />
-      <Button type="submit" size="sm" className="h-9" disabled={createGroup.isPending || !name.trim()}>
-        {createGroup.isPending ? <Loader2 className="size-4 animate-spin" /> : 'Crear'}
-      </Button>
-      <Button type="button" size="icon" variant="ghost" className="size-9" onClick={() => setAdding(false)}>
-        <X className="size-4" />
-        <span className="sr-only">Cancelar</span>
-      </Button>
+    <form onSubmit={submit}>
+      <Group gap={4} wrap="nowrap">
+        <TextInput
+          aria-label="Nombre del grupo nuevo"
+          value={name}
+          maxLength={120}
+          onChange={event => setName(event.currentTarget.value)}
+          placeholder="Nombre del grupo"
+          w={224}
+          autoFocus
+        />
+        <Button type="submit" size="sm" loading={createGroup.isPending} disabled={!name.trim()}>
+          Crear
+        </Button>
+        <ActionIcon
+          type="button"
+          variant="subtle"
+          color="gray"
+          size="lg"
+          onClick={() => setAdding(false)}
+          aria-label="Cancelar"
+        >
+          <X className="size-4" />
+        </ActionIcon>
+      </Group>
     </form>
   )
 }
@@ -552,109 +601,126 @@ function CodeRow({
   }
 
   return (
-    <TableRow
-      className={`${code.isActive ? '' : 'opacity-70'} ${groups.length > 0 ? 'cursor-grab active:cursor-grabbing' : ''}`}
+    <Table.Tr
+      className={`align-top ${code.isActive ? '' : 'opacity-70'} ${groups.length > 0 ? 'cursor-grab active:cursor-grabbing' : ''}`}
       draggable={groups.length > 0}
       onDragStart={event => {
         event.dataTransfer.setData(DRAG_TYPE, String(code.id))
         event.dataTransfer.effectAllowed = 'move'
       }}
     >
-      <TableCell className="pl-4 align-top">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <Table.Td pl="md">
+        <Group gap={6}>
           {groups.length > 0 && <GripVertical className="size-3.5 shrink-0 text-muted-foreground" />}
-          <span className="font-mono text-[13px] font-medium text-ink">{code.code}</span>
+          <Text size="sm" fw={500} className="font-mono tabular-nums">
+            {code.code}
+          </Text>
           {code.isMaster && (
-            <Badge variant="secondary" className="text-[10px]">
+            <Badge variant="light" color="gray" size="sm" radius="sm">
               master
             </Badge>
           )}
           {!code.isActive && (
-            <Badge variant="outline" className="border-line-2 text-[10px] text-muted-foreground">
+            <Badge variant="outline" color="gray" size="sm" radius="sm">
               inactivo
             </Badge>
           )}
           {code.triunfoBlocked && (
-            <Badge variant="outline" className="border-line-2 text-[10px] text-muted-foreground">
+            <Badge variant="outline" color="gray" size="sm" radius="sm">
               bloqueado en Triunfo
             </Badge>
           )}
-        </div>
-      </TableCell>
-      <TableCell className="align-top">
+        </Group>
+      </Table.Td>
+      <Table.Td>
         {editing ? (
-          <form onSubmit={saveHolder} className="flex items-center gap-1">
-            <Input
-              aria-label={`Titular del código ${code.code}`}
-              value={holder}
-              maxLength={120}
-              onChange={event => setHolder(event.target.value)}
-              className="h-8 w-56 text-[13px]"
-              autoFocus
-              onFocus={event => event.target.select()}
-            />
-            <Button type="submit" size="icon" variant="ghost" className="size-8" disabled={updateCode.isPending}>
-              {updateCode.isPending ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-              <span className="sr-only">Guardar titular</span>
-            </Button>
-            <Button type="button" size="icon" variant="ghost" className="size-8" onClick={() => setEditing(false)}>
-              <X className="size-4" />
-              <span className="sr-only">Cancelar</span>
-            </Button>
+          <form onSubmit={saveHolder}>
+            <Group gap={4} wrap="nowrap">
+              <TextInput
+                aria-label={`Titular del código ${code.code}`}
+                value={holder}
+                maxLength={120}
+                onChange={event => setHolder(event.currentTarget.value)}
+                size="xs"
+                w={224}
+                autoFocus
+                onFocus={event => event.currentTarget.select()}
+              />
+              <ActionIcon
+                type="submit"
+                variant="subtle"
+                color="gray"
+                loading={updateCode.isPending}
+                aria-label="Guardar titular"
+              >
+                <Check className="size-4" />
+              </ActionIcon>
+              <ActionIcon
+                type="button"
+                variant="subtle"
+                color="gray"
+                onClick={() => setEditing(false)}
+                aria-label="Cancelar"
+              >
+                <X className="size-4" />
+              </ActionIcon>
+            </Group>
           </form>
         ) : (
-          <button
-            type="button"
+          <UnstyledButton
             onClick={() => {
               setHolder(code.holderName ?? '')
               setEditing(true)
             }}
-            className="group flex items-center gap-1.5 text-left text-[13px] text-ink-3 hover:text-ink"
+            className="group flex items-center gap-1.5 text-left text-[13px] hover:text-foreground"
           >
             {code.holderName ?? <span className="text-muted-foreground">Sin titular</span>}
             <Pencil className="size-3 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100" />
             <span className="sr-only">Editar titular</span>
-          </button>
+          </UnstyledButton>
         )}
-      </TableCell>
-      <TableCell className="align-top text-[12.5px]">
+      </Table.Td>
+      <Table.Td>
         {code.admins.length > 0 ? (
-          <div className="flex flex-wrap gap-1">
+          <Group gap={4}>
             {code.admins.map(admin => (
-              <Badge key={admin.id} variant="outline" className="border-line-2 font-normal text-ink-3">
+              <Badge key={admin.id} variant="light" color="gray" size="sm" radius="sm" tt="none" fw={500}>
                 {admin.name ?? `Usuario ${admin.id}`}
               </Badge>
             ))}
-          </div>
+          </Group>
         ) : (
-          <span className="text-muted-foreground">sin usuario</span>
+          <Text size="xs" c="dimmed" component="span">
+            sin usuario
+          </Text>
         )}
-      </TableCell>
-      <TableCell className="pr-4 text-right align-top">
-        <div className="flex items-center justify-end gap-1">
+      </Table.Td>
+      <Table.Td pr="md" ta="right">
+        <Group gap={4} justify="flex-end" wrap="nowrap">
           {groups.length > 0 && (
-            <select
+            <Select
               aria-label={`Grupo del código ${code.code}`}
-              value={code.groupId ?? ''}
-              onChange={event => {
-                const id = event.target.value ? Number(event.target.value) : null
+              size="xs"
+              w={160}
+              allowDeselect={false}
+              value={code.groupId == null ? NO_GROUP : String(code.groupId)}
+              data={[
+                { value: NO_GROUP, label: 'Sin grupo' },
+                ...groups.map(group => ({ value: String(group.id), label: group.name })),
+              ]}
+              onChange={value => {
+                if (value === null) return
+                const id = value === NO_GROUP ? null : Number(value)
                 move(code.id, groups.find(group => group.id === id) ?? null)
               }}
-              className="h-7 max-w-40 rounded-md border border-line-2 bg-background px-1.5 text-[12px] text-ink-3"
-            >
-              <option value="">Sin grupo</option>
-              {groups.map(group => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
+              comboboxProps={{ width: 'max-content' }}
+            />
           )}
           {canSetMaster && !code.isMaster && code.isActive && (
             <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 text-[12px]"
+              variant="subtle"
+              color="gray"
+              size="compact-xs"
               disabled={updateCode.isPending}
               onClick={() => save({ isMaster: true }, `${code.code} es ahora el código master`)}
             >
@@ -663,9 +729,9 @@ function CodeRow({
           )}
           {!code.isMaster && (
             <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 text-[12px]"
+              variant="subtle"
+              color="gray"
+              size="compact-xs"
               disabled={updateCode.isPending}
               onClick={() =>
                 save({ isActive: !code.isActive }, code.isActive ? 'Código desactivado' : 'Código activado')
@@ -674,9 +740,9 @@ function CodeRow({
               {code.isActive ? 'Desactivar' : 'Activar'}
             </Button>
           )}
-        </div>
-      </TableCell>
-    </TableRow>
+        </Group>
+      </Table.Td>
+    </Table.Tr>
   )
 }
 
@@ -705,29 +771,40 @@ function NewCodeForm({ principalId }: { principalId: number }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
+      <Group gap="xs">
+        <TextInput
           aria-label="Código nuevo"
           value={code}
           maxLength={20}
-          onChange={event => setCode(event.target.value)}
+          onChange={event => setCode(event.currentTarget.value)}
           placeholder="Código"
-          className="h-9 w-32 font-mono"
+          w={128}
+          classNames={{ input: 'font-mono' }}
         />
-        <Input
+        <TextInput
           aria-label="Titular del código nuevo"
           value={holder}
           maxLength={120}
-          onChange={event => setHolder(event.target.value)}
+          onChange={event => setHolder(event.currentTarget.value)}
           placeholder="Titular (opcional)"
-          className="h-9 min-w-0 flex-1 sm:max-w-xs"
+          className="min-w-0 flex-1 sm:max-w-xs"
         />
-        <Button type="submit" variant="outline" size="sm" className="h-9" disabled={!trimmed || createCode.isPending}>
-          {createCode.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+        <Button
+          type="submit"
+          variant="default"
+          size="sm"
+          disabled={!trimmed}
+          loading={createCode.isPending}
+          leftSection={<Plus className="size-4" />}
+        >
           Agregar código
         </Button>
-      </div>
-      {invalid && <p className="text-[12px] text-destructive">{CODE_HINT}</p>}
+      </Group>
+      {invalid && (
+        <Text size="xs" c="red">
+          {CODE_HINT}
+        </Text>
+      )}
     </form>
   )
 }

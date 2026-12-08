@@ -1,0 +1,77 @@
+# Panel screens with Mantine (the «Compacta» look)
+
+Since 8/12/2026 the panel's screens are being rebuilt with Mantine 9 (`@mantine/core`) in a dense, dark-first look:
+Geist type, 13–14 px text, mono numbers, violet accent, thin borders and small radii. The theme lives in
+`components/panel-mantine-provider.tsx` (Mantine's variables point at the panel tokens, so a Mantine screen follows the
+palette and mode the user picked) and the palette in `app/admin/panel.css` (`[data-palette='compacta']`).
+
+Reference screens: `dashboard-home.tsx` (Inicio), `rejections-view.tsx` and `rejection-import-detail.tsx` (Rechazos),
+`app-sidebar.tsx` (the menu, with Heroicons).
+
+## What changes and what does not
+
+A migration is **presentational only**. Never change hooks, queries, mutations, props, conditions, texts the office
+reads, the order of the screen, toasts (`sonner`), plan-feature gating, role checks or navigation. Keep every
+`data-help`, `id`, `data-section`, `aria-*` and `title` on the equivalent element: the guided tours and `?seccion=`
+links find elements by them.
+
+Shared components used by more than one screen (`asegurado-sheet`, `siniestro-sheet`, `section-scope-filter`,
+`network-filter`, `require-principal`, `inbox-*`, `confirm-action-dialog`, …) stay as they are unless the migration is
+about them; the palette already restyles them.
+
+## Building blocks (`components/panel-ui.tsx`)
+
+- `PageContainer` (`width`: `narrow` | `default` | `wide` | `full`): the padding and max width of a screen.
+- `PageHeader` (`title`, `description`, `icon`, `actions`, `children`): replaces the old eyebrow (uppercase ember
+  word) + big `font-display` title. Title 22 px, one dimmed line, actions on the right. Drop the eyebrow.
+- `StatStrip` (`stats: Stat[]`): replaces rows of coloured KPI cards. One bordered strip with 1 px dividers, uppercase
+  12 px label with a small light `ThemeIcon`, mono 24 px value, dimmed hint. A stat can be a button (`onClick`,
+  `active`) when it filters the list below.
+- `PanelState` (`kind`: `loading` | `empty` | `error`, `title`, `hint`, `icon`, `action`, `onRetry`, `bare`): every
+  loading line, empty box and error box.
+
+## Mantine pieces to use
+
+| Old (shadcn / hand-made)                     | Mantine                                                                                   |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `Card` / bordered `div`                      | `Paper withBorder radius="md"` (`p="md"`); section titles `Text fz={14} fw={600}`         |
+| `Button`                                     | `Button` (`size="xs"`/`"sm"`; `variant="default"` = outline, `"subtle"`, `"light"`), `leftSection` for the icon, `loading` instead of a spinner |
+| icon-only button                             | `ActionIcon variant="subtle" color="gray"` (+ `aria-label`, `title`)                      |
+| `Badge`, status pills, chips                 | `Badge variant="light" size="sm" radius="sm" color=…` (uppercase by default; `tt="none"` for counts) |
+| filter chips / toggles                       | `Button size="compact-sm" variant={active ? 'light' : 'default'}` + `aria-pressed`, or `SegmentedControl` |
+| `Tabs`                                       | `Tabs` (`variant="default"`), keep the same values                                        |
+| `<table>` / shadcn `Table`                   | `Table.ScrollContainer minWidth` + `Table fz={13} verticalSpacing={8} highlightOnHover`; header row `text-[11px] uppercase tracking-wide text-muted-foreground whitespace-nowrap`; numbers `font-mono tabular-nums`; selected rows `bg="var(--mantine-primary-color-light)"` |
+| checkbox                                     | `Checkbox size="xs"` (`indeterminate` for "select all")                                   |
+| `Input`, `Label`, `textarea`                 | `TextInput`, `Textarea`, `NumberInput`, `PasswordInput` (`label`, `description`, `error`, `size="sm"`) |
+| native `select`, `combobox`                  | `Select` / `MultiSelect` (`data`, `allowDeselect={false}` when one is required)           |
+| switch                                       | `Switch size="sm"`                                                                        |
+| `Dialog` / `AlertDialog` owned by the screen | `Modal centered` (title in `<Text fw={600}>`, footer `Group justify="flex-end"`; a confirm closes only when not busy: `closeOnClickOutside`/`closeOnEscape={!busy}`) |
+| `Sheet`                                      | `Drawer position="right"`                                                                 |
+| `Skeleton`                                   | Mantine `Skeleton h=… radius="md"`                                                        |
+| tooltip                                      | `Tooltip label=…` (child must take a ref)                                                 |
+| amber/red notices                            | `Alert variant="light" color="yellow" \| "red" \| "blue" radius="md"`                     |
+| dropdown menu                                | `Menu` (`Menu.Target`, `Menu.Dropdown`, `Menu.Item leftSection`)                          |
+| `Separator`                                  | `Divider`                                                                                 |
+| progress bars                                | `Progress` / `Progress.Root` + `Progress.Section`                                         |
+
+Colours: `violet` = the panel's accent (ember); states use `green`, `red`, `yellow`, `blue`, `gray` (their `light`
+variants are 15 % alpha in dark mode). Text colours `c="dimmed"`, `c="red"`. Never hex, `bg-white` or `text-black`.
+
+Type: no `font-display` big titles, no `clamp()` sizes, no emoji in headings. Numbers (amounts, counts, dates,
+policies, phones) in `font-mono tabular-nums` (or `ff="monospace"`). Tailwind utilities still work next to Mantine
+(utilities beat Mantine's layer) for layout: `flex`, `grid`, `gap-*`, `min-w-0`, `truncate`, borders with `border-line-2`.
+
+Icons: keep the screen's `lucide-react` icons (Heroicons are only for the menu).
+
+Compound `Modal.Content` / `Drawer.Content`: Mantine puts their `className` and `style` on the fixed outer box
+(`.mantine-Modal-inner`) too. A `relative` there drops the modal below the page, and a `flex-col` stretches the drawer
+across the screen. Put the content's classes in the root's `classNames={{ content: '…' }}`, or the layout in a div of
+its own inside the Content. `data-*` attributes (`data-help`) stay on the content only.
+
+## Checks
+
+```bash
+pnpm dlx prettier@3 --write --single-quote --no-semi --print-width 120 --arrow-parens avoid <files>
+pnpm exec tsc --noEmit
+pnpm exec eslint <files>
+```

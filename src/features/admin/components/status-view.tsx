@@ -1,10 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Activity, CircleCheck, Loader2, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Activity, CircleCheck, RefreshCw, Sparkles, TriangleAlert } from 'lucide-react'
+import { Alert, Badge, Button, Group, Paper, Stack, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type {
   IntegrationComponent,
@@ -35,6 +33,7 @@ import {
   usesTriunfo,
   whatsappProblem,
 } from '../lib/integration-status'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /**
  * How the services the panel and the bot depend on are answering: each of
@@ -53,69 +52,65 @@ export function StatusView() {
   })
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-[22px] tracking-tight text-ink">
-            <Activity className="size-5 text-ember-2" />
-            Status
-          </h1>
-          <p className="mt-1 max-w-2xl text-[13px] text-muted-foreground">
-            Cómo responden los servicios externos de los que dependen el panel y el bot. Cuando uno falla, acá se ve
-            desde cuándo, qué responde y de qué lado está el problema.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <NetworkFilter showProducer={false} />
-          {(isDeveloper || tenantEnabled) && (
-            <Button variant="outline" onClick={() => refetch()} disabled={isFetching}>
-              {isFetching ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-              Actualizar
-            </Button>
-          )}
-        </div>
-      </header>
+    <PageContainer>
+      <PageHeader
+        title="Status"
+        icon={Activity}
+        description="Cómo responden los servicios externos de los que dependen el panel y el bot. Cuando uno falla, acá se ve desde cuándo, qué responde y de qué lado está el problema."
+        actions={
+          <>
+            <NetworkFilter showProducer={false} />
+            {(isDeveloper || tenantEnabled) && (
+              <Button
+                variant="default"
+                onClick={() => refetch()}
+                loading={isFetching}
+                leftSection={<RefreshCw className="size-4" />}
+              >
+                Actualizar
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <RequirePrincipal showFilter={false}>
         {isLoading ? (
-          <div className="flex flex-col gap-4">
-            <Skeleton className="h-16 rounded-xl" />
-            <Skeleton className="h-64 rounded-xl" />
-          </div>
+          <PanelState kind="loading" />
         ) : isError || !data ? (
-          <p role="alert" className="rounded-xl border border-line-2 bg-card p-5 text-[13px] text-destructive">
-            No se pudo cargar el estado de los servicios.
-          </p>
+          <PanelState kind="error" title="No se pudo cargar el estado de los servicios." />
         ) : (
-          <div className="flex flex-col gap-6">
+          <Stack gap="lg">
             <Summary overview={data} />
             <TriunfoGroup overview={data} isDeveloper={isDeveloper} />
-            <Group title="InfoAuto" description="El catálogo de vehículos con el que se cotiza.">
+            <ServiceGroup title="InfoAuto" description="El catálogo de vehículos con el que se cotiza.">
               {data.components
                 .filter(c => c.key.startsWith('infoauto.'))
                 .map(component => (
                   <ComponentRow key={component.key} component={component} isDeveloper={isDeveloper} />
                 ))}
-            </Group>
-            <Group
+            </ServiceGroup>
+            <ServiceGroup
               title="WhatsApp"
               description="Los números conectados a Meta por los que atienden el bot y la oficina."
             >
               {data.whatsapp.length === 0 ? (
-                <p className="p-4 text-[13px] text-muted-foreground">No hay números para mostrar.</p>
+                <Text size="sm" c="dimmed" p="md">
+                  No hay números para mostrar.
+                </Text>
               ) : (
                 data.whatsapp.map(number => <WhatsappRow key={number.id} number={number} isDeveloper={isDeveloper} />)
               )}
-            </Group>
+            </ServiceGroup>
             <History incidents={data.incidents} />
-            <p className="text-[12px] text-muted-foreground">
-              Revisado {formatWhen(data.checkedAt)}. El estado sale de los pedidos reales del bot y del panel: un
-              servicio que nadie usa se vuelve a mirar en el próximo pedido.
-            </p>
-          </div>
+            <Text size="xs" c="dimmed">
+              Revisado <span className="font-mono tabular-nums">{formatWhen(data.checkedAt)}</span>. El estado sale de
+              los pedidos reales del bot y del panel: un servicio que nadie usa se vuelve a mirar en el próximo pedido.
+            </Text>
+          </Stack>
         )}
       </RequirePrincipal>
-    </div>
+    </PageContainer>
   )
 }
 
@@ -123,27 +118,27 @@ function Summary({ overview }: { overview: StatusOverview }) {
   const failing = failingNames(overview)
   if (failing.length === 0) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13.5px] text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200">
-        <CircleCheck className="size-5 shrink-0" />
-        <span className="font-semibold">Todo funciona</span>
-      </div>
+      <Alert
+        variant="light"
+        color="green"
+        radius="md"
+        role="note"
+        icon={<CircleCheck className="size-5" />}
+        title="Todo funciona"
+      />
     )
   }
   return (
-    <div
-      role="alert"
-      className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[13.5px] text-red-900 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
-    >
-      <TriangleAlert className="mt-0.5 size-5 shrink-0" />
-      <p>
+    <Alert variant="light" color="red" radius="md" icon={<TriangleAlert className="size-5" />}>
+      <Text size="sm">
         <span className="font-semibold">
           {failing.length === 1
             ? 'Hay un servicio que no funciona'
             : `Hay ${failing.length} servicios que no funcionan`}
         </span>
         : {failing.join(', ')}.
-      </p>
-    </div>
+      </Text>
+    </Alert>
   )
 }
 
@@ -152,7 +147,7 @@ function TriunfoGroup({ overview, isDeveloper }: { overview: StatusOverview; isD
   const components = overview.components.filter(c => c.key.startsWith('triunfo.'))
   const downloads = components.filter(c => isDocumentDownload(c.key))
   return (
-    <Group title="Triunfo" description="La aseguradora: cotizaciones, documentación de pólizas y cartera.">
+    <ServiceGroup title="Triunfo" description="La aseguradora: cotizaciones, documentación de pólizas y cartera.">
       {isDeveloper ? (
         <OrganizationsAccessRow failing={overview.triunfoAccess} />
       ) : (
@@ -166,18 +161,37 @@ function TriunfoGroup({ overview, isDeveloper }: { overview: StatusOverview; isD
             <DownloadsRow key="downloads" downloads={downloads} isDeveloper={isDeveloper} />
           ) : null,
         )}
-    </Group>
+    </ServiceGroup>
   )
 }
 
-function Group({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+/** The dot and the badge of each state. */
+const STATE_DOT: Record<IntegrationState, string> = {
+  operational: 'bg-emerald-500 dark:bg-emerald-400',
+  failing: 'bg-red-500 dark:bg-red-400',
+  unknown: 'bg-faint',
+}
+
+const STATE_COLOR: Record<IntegrationState, 'green' | 'red' | 'gray'> = {
+  operational: 'green',
+  failing: 'red',
+  unknown: 'gray',
+}
+
+function ServiceGroup({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
       <div>
-        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
-        <p className="text-[12.5px] text-muted-foreground">{description}</p>
+        <Text component="h2" fz={14} fw={600}>
+          {title}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {description}
+        </Text>
       </div>
-      <Card className="gap-0 divide-y divide-line overflow-hidden p-0">{children}</Card>
+      <Paper withBorder radius="md" className="divide-y divide-line-2 overflow-hidden">
+        {children}
+      </Paper>
     </section>
   )
 }
@@ -198,27 +212,28 @@ function Row({
   children?: ReactNode
 }) {
   return (
-    <div className="p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <span
-            className={cn(
-              'mt-1.5 size-2 shrink-0 rounded-full',
-              state === 'operational' && 'bg-emerald-500 dark:bg-emerald-400',
-              state === 'failing' && 'bg-red-500 dark:bg-red-400',
-              state === 'unknown' && 'bg-faint',
-            )}
-          />
+    <div className="px-4 py-3">
+      <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
+        <Group align="flex-start" gap={10} wrap="nowrap" className="min-w-0 flex-1">
+          <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', STATE_DOT[state])} />
           <div className="min-w-0">
-            <p className="text-[13.5px] font-medium text-ink">{name}</p>
-            <p className="text-[12.5px] text-muted-foreground">{description}</p>
+            <Text size="sm" fw={500}>
+              {name}
+            </Text>
+            <Text size="xs" c="dimmed">
+              {description}
+            </Text>
           </div>
-        </div>
-        <div className="flex max-w-[45%] shrink-0 flex-col items-end gap-1">
+        </Group>
+        <Stack align="flex-end" gap={4} maw="45%" className="shrink-0">
           <StatePill state={state} label={stateLabel} />
-          {meta && <span className="text-right text-[11.5px] text-muted-foreground">{meta}</span>}
-        </div>
-      </div>
+          {meta && (
+            <Text size="xs" c="dimmed" ta="right">
+              {meta}
+            </Text>
+          )}
+        </Stack>
+      </Group>
       {children}
     </div>
   )
@@ -226,16 +241,9 @@ function Row({
 
 function StatePill({ state, label }: { state: IntegrationState; label?: string }) {
   return (
-    <span
-      className={cn(
-        'rounded-full px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap',
-        state === 'operational' && 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
-        state === 'failing' && 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300',
-        state === 'unknown' && 'bg-muted text-muted-foreground',
-      )}
-    >
+    <Badge variant="light" color={STATE_COLOR[state]} size="sm" radius="sm" className="whitespace-nowrap">
       {label ?? STATE_LABELS[state]}
-    </span>
+    </Badge>
   )
 }
 
@@ -276,14 +284,7 @@ function DownloadsRow({ downloads, isDeveloper }: { downloads: IntegrationCompon
         {downloads.map(download => (
           <li key={download.key} className="flex items-baseline justify-between gap-3">
             <span className="flex items-baseline gap-2 text-ink">
-              <span
-                className={cn(
-                  'size-1.5 shrink-0 translate-y-[-1px] rounded-full',
-                  download.status === 'operational' && 'bg-emerald-500 dark:bg-emerald-400',
-                  download.status === 'failing' && 'bg-red-500 dark:bg-red-400',
-                  download.status === 'unknown' && 'bg-faint',
-                )}
-              />
+              <span className={cn('size-1.5 shrink-0 translate-y-[-1px] rounded-full', STATE_DOT[download.status])} />
               {COMPONENT_COPY[download.key].document}
             </span>
             <span
@@ -332,14 +333,14 @@ function IncidentDetail({
       detail={explanation?.text ?? diagnosis.detail}
       aside={
         explanation && (
-          <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap dark:bg-red-900/50">
+          <Badge variant="light" color="red" size="sm" radius="sm" tt="none" className="whitespace-nowrap">
             Responsable: {blameLabel(explanation.blame, copy.provider)}
-          </span>
+          </Badge>
         )
       }
     >
       {explanation && (
-        <p className="mt-1 flex items-center gap-1 text-[11.5px] opacity-75">
+        <p className="mt-1 flex items-center gap-1 text-[12px] opacity-75">
           <Sparkles className="size-3" /> Explicado por IA {formatWhen(explanation.at)}
         </p>
       )}
@@ -350,8 +351,9 @@ function IncidentDetail({
       )}
       <dl className="mt-3 grid gap-x-6 gap-y-2 sm:grid-cols-2">
         <Fact label="Desde">
-          {formatWhen(incident.startedAt)} ({formatDuration(incident.startedAt, null)}) ·{' '}
-          {failuresLabel(incident.failures)}, el último {formatWhen(incident.lastFailureAt)}
+          <span className="font-mono tabular-nums">{formatWhen(incident.startedAt)}</span> (
+          {formatDuration(incident.startedAt, null)}) · {failuresLabel(incident.failures)}, el último{' '}
+          <span className="font-mono tabular-nums">{formatWhen(incident.lastFailureAt)}</span>
         </Fact>
         <Fact label="Responsable">{explanation?.blameReason || diagnosis.origin}</Fact>
         <Fact label="Qué afecta">{copy.impact}</Fact>
@@ -385,21 +387,21 @@ function ProblemBox({
   children?: ReactNode
 }) {
   return (
-    <div className="mt-3 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-900 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <Alert variant="light" color="red" radius="md" role="note" mt="sm" p="sm" className="text-[13px]">
+      <Group justify="space-between" align="flex-start" gap="xs">
         <p className="font-semibold">{title}</p>
         {aside}
-      </div>
+      </Group>
       <p className="mt-1">{detail}</p>
       {children}
-    </div>
+    </Alert>
   )
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-[11.5px] font-medium tracking-wide uppercase opacity-75">{label}</dt>
+      <dt className="text-[11px] font-medium tracking-wide uppercase opacity-75">{label}</dt>
       <dd>{children}</dd>
     </div>
   )
@@ -449,15 +451,17 @@ function OrganizationsAccessRow({ failing }: { failing: TriunfoAccess[] }) {
       state={failing.length === 0 ? 'operational' : 'failing'}
     >
       {failing.length > 0 && (
-        <ul className="mt-3 flex flex-col gap-1.5 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-900 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200">
-          {failing.map(access => (
-            <li key={access.producerId}>
-              <span className="font-medium">{access.producerName}</span>: rechazado desde{' '}
-              {formatWhen(access.failingSince as string)}
-              {access.failureMessage ? ` («${access.failureMessage}»)` : ''}
-            </li>
-          ))}
-        </ul>
+        <Alert variant="light" color="red" radius="md" role="note" mt="sm" p="sm">
+          <ul className="flex flex-col gap-1.5 text-[13px]">
+            {failing.map(access => (
+              <li key={access.producerId}>
+                <span className="font-medium">{access.producerName}</span>: rechazado desde{' '}
+                <span className="font-mono tabular-nums">{formatWhen(access.failingSince as string)}</span>
+                {access.failureMessage ? ` («${access.failureMessage}»)` : ''}
+              </li>
+            ))}
+          </ul>
+        </Alert>
       )}
     </Row>
   )
@@ -490,33 +494,42 @@ function History({ incidents }: { incidents: IntegrationIncident[] }) {
   return (
     <section className="flex flex-col gap-2">
       <div>
-        <h2 className="text-[15px] font-semibold text-ink">Historial</h2>
-        <p className="text-[12.5px] text-muted-foreground">Las fallas de los últimos 30 días.</p>
+        <Text component="h2" fz={14} fw={600}>
+          Historial
+        </Text>
+        <Text size="xs" c="dimmed">
+          Las fallas de los últimos 30 días.
+        </Text>
       </div>
-      <Card className="gap-0 overflow-hidden p-0">
+      <Paper withBorder radius="md" className="overflow-hidden">
         {incidents.length === 0 ? (
-          <p className="p-4 text-[13px] text-muted-foreground">Ningún servicio falló en los últimos 30 días.</p>
+          <Text size="sm" c="dimmed" p="md">
+            Ningún servicio falló en los últimos 30 días.
+          </Text>
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line-2">
             {incidents.map(incident => {
               const copy = COMPONENT_COPY[incident.key]
               return (
-                <li key={incident.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 p-4">
+                <li
+                  key={incident.id}
+                  className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3"
+                >
                   <div className="min-w-0">
-                    <p className="text-[13.5px] text-ink">
+                    <Text size="sm">
                       <span className="font-medium">{copy.name}</span>
                       <span className="text-muted-foreground"> · {copy.provider}</span>
-                    </p>
-                    <p className="text-[12.5px] text-muted-foreground">
+                    </Text>
+                    <Text size="xs" c="dimmed">
                       {diagnose(copy.provider, incident).title}
                       {incident.httpStatus ? ` (error ${incident.httpStatus})` : ''} ·{' '}
                       {failuresLabel(incident.failures)}
                       {incident.explanation
                         ? ` · Responsable: ${blameLabel(incident.explanation.blame, copy.provider)}`
                         : ''}
-                    </p>
+                    </Text>
                   </div>
-                  <p className="text-[12px] text-muted-foreground tabular-nums">
+                  <Text size="xs" c="dimmed" className="font-mono tabular-nums">
                     {formatWhen(incident.startedAt)} →{' '}
                     {incident.endedAt ? (
                       formatWhen(incident.endedAt)
@@ -524,13 +537,13 @@ function History({ incidents }: { incidents: IntegrationIncident[] }) {
                       <span className="font-medium text-red-700 dark:text-red-300">sigue</span>
                     )}{' '}
                     ({formatDuration(incident.startedAt, incident.endedAt)})
-                  </p>
+                  </Text>
                 </li>
               )
             })}
           </ul>
         )}
-      </Card>
+      </Paper>
     </section>
   )
 }

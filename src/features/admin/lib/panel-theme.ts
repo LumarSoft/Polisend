@@ -1,10 +1,11 @@
 // Appearance of the admin panel: light/dark mode plus a colour palette. The choice
 // lives in this browser (localStorage) and applies under /admin, where the whole
-// panel lives. The palettes themselves are CSS at the end of app/globals.css.
+// panel lives. The palettes themselves are CSS at the end of app/admin/panel.css.
+// «Compacta» (the default) also tightens the type and spacing and uses Geist.
 
 export type PanelMode = 'light' | 'dark' | 'system'
 
-export type PanelPaletteId = 'dorado' | 'azul' | 'turquesa' | 'violeta' | 'rosa' | 'grafito'
+export type PanelPaletteId = 'compacta' | 'dorado' | 'azul' | 'turquesa' | 'violeta' | 'rosa' | 'grafito'
 
 export interface PanelPalette {
   id: PanelPaletteId
@@ -18,6 +19,7 @@ export interface PanelThemePreference {
 }
 
 export const PANEL_PALETTES: PanelPalette[] = [
+  { id: 'compacta', label: 'Compacta', description: 'Densa, con violeta y letra Geist' },
   { id: 'azul', label: 'Azul', description: 'La de Polisend' },
   { id: 'dorado', label: 'Dorado', description: 'Cálida' },
   { id: 'turquesa', label: 'Turquesa', description: 'Fresca y tranquila' },
@@ -28,7 +30,7 @@ export const PANEL_PALETTES: PanelPalette[] = [
 
 export const PANEL_MODES: PanelMode[] = ['light', 'dark', 'system']
 
-export const DEFAULT_PANEL_THEME: PanelThemePreference = { mode: 'light', palette: 'azul' }
+export const DEFAULT_PANEL_THEME: PanelThemePreference = { mode: 'dark', palette: 'compacta' }
 
 export const PANEL_THEME_STORAGE_KEY = 'panel-theme'
 
@@ -88,7 +90,8 @@ export const PANEL_THEME_SCRIPT = `(function(){try{
 if(!/^\\/admin(\\/|$)/.test(location.pathname))return;
 var t=JSON.parse(localStorage.getItem(${JSON.stringify(PANEL_THEME_STORAGE_KEY)})||'{}')||{};
 var p=${JSON.stringify(PANEL_PALETTES.map(palette => palette.id))}.indexOf(t.palette)>=0?t.palette:${JSON.stringify(DEFAULT_PANEL_THEME.palette)};
-var d=t.mode==='dark'||(t.mode==='system'&&matchMedia(${JSON.stringify(DARK_QUERY)}).matches);
+var m=${JSON.stringify(PANEL_MODES)}.indexOf(t.mode)>=0?t.mode:${JSON.stringify(DEFAULT_PANEL_THEME.mode)};
+var d=m==='dark'||(m==='system'&&matchMedia(${JSON.stringify(DARK_QUERY)}).matches);
 var r=document.documentElement;r.setAttribute('data-palette',p);
 if(d)r.classList.add('dark');r.style.colorScheme=d?'dark':'light';
 }catch(e){}})()`

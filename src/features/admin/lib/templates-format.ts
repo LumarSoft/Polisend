@@ -1,31 +1,27 @@
 import type { TemplatesAccount } from '@/types/api/templates'
 
-const RED = 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'
-const AMBER =
-  'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400'
-const GREEN =
-  'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400'
-const NEUTRAL = 'border-line-2 bg-secondary text-muted-foreground'
+/** The Mantine colours the templates screen paints Meta's statuses and qualities with. */
+export type TemplateColor = 'green' | 'yellow' | 'red' | 'gray'
 
-/** Meta's status of a template (or MISSING), said for the owner, with its chip colours. */
-export function templateStatus(status: string): { label: string; classes: string } {
+/** Meta's status of a template (or MISSING), said for the owner, with its badge colour. */
+export function templateStatus(status: string): { label: string; color: TemplateColor } {
   switch (status) {
     case 'APPROVED':
-      return { label: 'Aprobada', classes: GREEN }
+      return { label: 'Aprobada', color: 'green' }
     case 'PENDING':
-      return { label: 'En revisión', classes: AMBER }
+      return { label: 'En revisión', color: 'yellow' }
     case 'IN_APPEAL':
-      return { label: 'En apelación', classes: AMBER }
+      return { label: 'En apelación', color: 'yellow' }
     case 'REJECTED':
-      return { label: 'Rechazada', classes: RED }
+      return { label: 'Rechazada', color: 'red' }
     case 'PAUSED':
-      return { label: 'Pausada', classes: RED }
+      return { label: 'Pausada', color: 'red' }
     case 'DISABLED':
-      return { label: 'Desactivada', classes: RED }
+      return { label: 'Desactivada', color: 'red' }
     case 'MISSING':
-      return { label: 'Falta en esta cuenta', classes: RED }
+      return { label: 'Falta en esta cuenta', color: 'red' }
     default:
-      return { label: status, classes: NEUTRAL }
+      return { label: status, color: 'gray' }
   }
 }
 
@@ -39,15 +35,15 @@ export function categoryLabel(category: string | null): string {
   return category ? (CATEGORIES[category] ?? category) : '—'
 }
 
-const QUALITY: Record<string, { label: string; dot: string }> = {
-  GREEN: { label: 'Calidad alta', dot: 'bg-emerald-500' },
-  YELLOW: { label: 'Calidad media', dot: 'bg-amber-500' },
-  RED: { label: 'Calidad baja', dot: 'bg-red-500' },
+const QUALITY: Record<string, { label: string; color: TemplateColor }> = {
+  GREEN: { label: 'Calidad alta', color: 'green' },
+  YELLOW: { label: 'Calidad media', color: 'yellow' },
+  RED: { label: 'Calidad baja', color: 'red' },
 }
 
 /** The quality Meta gives a number or a template; "sin datos" until enough was sent to tell. */
-export function qualityOf(quality: string | null): { label: string; dot: string } {
-  return (quality && QUALITY[quality]) || { label: 'Calidad sin datos', dot: 'bg-faint' }
+export function qualityOf(quality: string | null): { label: string; color: TemplateColor } {
+  return (quality && QUALITY[quality]) || { label: 'Calidad sin datos', color: 'gray' }
 }
 
 const LIMITS: Record<string, string> = {

@@ -1,22 +1,9 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Bot, Loader2, Power, PowerOff } from 'lucide-react'
+import { Bot, Power, PowerOff } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Alert, Badge, Button, Group, Modal, Paper, Select, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import { WEEKDAY_LABEL } from '@/types/api/business-hours'
@@ -42,24 +29,31 @@ import { NumberClosures } from './number-closures'
 import { NumberTransferFields } from './number-transfer-fields'
 import { WeeklyScheduleFields } from './weekly-schedule-fields'
 
+/**
+ * Marks a confirmation opened over the number's drawer: Mantine sends Escape to every open overlay, so the drawer
+ * (NumberAssistantSheet) stays open while one of these is in the page.
+ */
+export const OVER_DRAWER_ATTR = 'data-over-drawer'
+
 function SectionTitle({ title, description }: { title: string; description: string }) {
   return (
     <div>
-      <h3 className="text-[13.5px] font-semibold text-ink">{title}</h3>
-      <p className="mt-0.5 text-[12.5px] text-muted-foreground">{description}</p>
+      <Text component="h3" fz={14} fw={600}>
+        {title}
+      </Text>
+      <Text size="xs" c="dimmed" mt={2}>
+        {description}
+      </Text>
     </div>
   )
 }
 
 const isAccountField = (key: string): boolean => (ACCOUNT_FIELDS as ReadonlyArray<string>).includes(key)
 
-const choiceClasses = (selected: boolean): string =>
-  cn(
-    'flex-1 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors',
-    selected ? 'border-ember bg-ember-soft font-medium text-ink' : 'border-line-2 text-ink-3 hover:border-line-strong',
-  )
-
-const selectClasses = 'h-9 rounded-lg border border-line-2 bg-transparent px-2 text-[13px] text-ink'
+/** The Select's value for «como la organización» (a Choice of ''). */
+const INHERIT = 'inherit'
+const toSelect = (choice: Choice): string => choice || INHERIT
+const fromSelect = (value: string | null): Choice => (!value || value === INHERIT ? '' : (value as Choice))
 
 const formatWhen = (iso: string): string =>
   new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -67,6 +61,7 @@ const formatWhen = (iso: string): string =>
 /** The number's own bot switch: off, the office answers this number's chats itself. */
 function NumberBotSwitch({ assistant, canEdit }: { assistant: NumberAssistant; canEdit: boolean }) {
   const setStatus = useSetNumberBotStatus(assistant.id)
+  const [confirmOff, setConfirmOff] = useState(false)
   const on = assistant.own.botEnabled !== false
   const last = assistant.lastBotStatusChange
 
@@ -83,56 +78,84 @@ function NumberBotSwitch({ assistant, canEdit }: { assistant: NumberAssistant; c
         title="El bot en este número"
         description="Apagado, los mensajes de este número entran a Whatsapp y los responde la oficina sin tomar cada chat. Los demás números siguen igual."
       />
-      <div
+      <Paper
+        withBorder
+        radius="md"
+        p="sm"
         data-help="numero-bot"
-        className={cn(
-          'flex flex-col gap-3 rounded-xl border p-3',
-          on ? 'border-line-2' : 'border-destructive/40 bg-destructive/5',
-        )}
+        className={cn('flex flex-col gap-2', !on && 'border-destructive/40 bg-destructive/5')}
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-[13.5px] font-semibold text-ink">
-            {on ? (
-              <Power className="size-4 text-emerald-700 dark:text-emerald-400" />
-            ) : (
-              <PowerOff className="size-4 text-destructive" />
-            )}
+        <Group justify="space-between" gap="sm">
+          <Badge
+            variant="light"
+            color={on ? 'green' : 'red'}
+            size="lg"
+            radius="sm"
+            tt="none"
+            leftSection={on ? <Power className="size-3.5" /> : <PowerOff className="size-3.5" />}
+          >
             {on ? 'Activo' : 'Apagado'}
-          </span>
+          </Badge>
           {canEdit &&
             (on ? (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button type="button" variant="destructive" size="sm" className="h-9" disabled={setStatus.isPending}>
-                    <PowerOff className="size-4" /> Apagar en este número
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>¿Apagar el bot en {numberLabel(assistant)}?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      El corte es inmediato. El bot deja de responder en los chats de este número y la oficina contesta
-                      desde Whatsapp sin tomar cada chat. Los demás números siguen igual.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => flip(false)}>Apagar</AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
+              <Button
+                type="button"
+                color="red"
+                size="xs"
+                disabled={setStatus.isPending}
+                leftSection={<PowerOff className="size-3.5" />}
+                onClick={() => setConfirmOff(true)}
+              >
+                Apagar en este número
+              </Button>
             ) : (
-              <Button type="button" size="sm" className="h-9" disabled={setStatus.isPending} onClick={() => flip(true)}>
-                <Power className="size-4" /> Encender
+              <Button
+                type="button"
+                size="xs"
+                disabled={setStatus.isPending}
+                leftSection={<Power className="size-3.5" />}
+                onClick={() => flip(true)}
+              >
+                Encender
               </Button>
             ))}
-        </div>
+        </Group>
         {last && (
-          <p className="text-[12px] text-muted-foreground">
-            {last.botEnabled ? 'Encendido' : 'Apagado'} por {last.by ?? 'alguien del equipo'} el {formatWhen(last.at)}.
-          </p>
+          <Text size="xs" c="dimmed">
+            {last.botEnabled ? 'Encendido' : 'Apagado'} por {last.by ?? 'alguien del equipo'} el{' '}
+            <span className="font-mono tabular-nums">{formatWhen(last.at)}</span>.
+          </Text>
         )}
-      </div>
+      </Paper>
+
+      <Modal
+        opened={confirmOff}
+        onClose={() => setConfirmOff(false)}
+        withCloseButton={false}
+        centered
+        title={<Text fw={600}>¿Apagar el bot en {numberLabel(assistant)}?</Text>}
+      >
+        <div {...{ [OVER_DRAWER_ATTR]: '' }}>
+          <Text size="sm" c="dimmed">
+            El corte es inmediato. El bot deja de responder en los chats de este número y la oficina contesta desde
+            Whatsapp sin tomar cada chat. Los demás números siguen igual.
+          </Text>
+          <Group justify="flex-end" gap="xs" mt="lg">
+            <Button variant="default" onClick={() => setConfirmOff(false)}>
+              Cancelar
+            </Button>
+            <Button
+              color="red"
+              onClick={() => {
+                setConfirmOff(false)
+                flip(false)
+              }}
+            >
+              Apagar
+            </Button>
+          </Group>
+        </div>
+      </Modal>
     </section>
   )
 }
@@ -191,15 +214,30 @@ export function NumberAssistantEditor({
     })
   }
 
+  const choiceButton = (selected: boolean, label: string, onClick: () => void) => (
+    <Button
+      type="button"
+      variant={selected ? 'light' : 'default'}
+      aria-pressed={selected}
+      fw={selected ? 600 : 400}
+      className="flex-1"
+      onClick={onClick}
+    >
+      {label}
+    </Button>
+  )
+
   return (
     <form onSubmit={handleSubmit} className={cn('flex flex-col', !inline && 'min-h-0 flex-1')}>
       <div className={cn('px-5 py-5', !inline && 'min-h-0 flex-1 overflow-y-auto')}>
         {!canEdit && (
-          <p className="mb-5 rounded-lg border border-line-2 bg-canvas-2 px-3 py-2 text-[12.5px] text-muted-foreground">
-            Solo un SuperAdmin o un Admin del código de este número puede cambiarlo.
-          </p>
+          <Alert variant="light" color="gray" radius="md" mb="lg" p="xs">
+            <Text size="xs" c="dimmed">
+              Solo un SuperAdmin o un Admin del código de este número puede cambiarlo.
+            </Text>
+          </Alert>
         )}
-        <fieldset disabled={!canEdit} className="flex flex-col gap-8">
+        <fieldset disabled={!canEdit} className="flex flex-col gap-7">
           <BranchNameField
             id="number-branch"
             required
@@ -213,41 +251,39 @@ export function NumberAssistantEditor({
               title="El asistente"
               description="Lo que dejes vacío usa lo de la organización, que se ve en gris."
             />
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="number-bot-name">Nombre del asistente</Label>
-              <div className="relative">
-                <Bot className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="number-bot-name"
-                  maxLength={60}
-                  placeholder={organization.botName ?? 'Sin nombre'}
-                  className="h-10 pl-9"
-                  value={draft.botName}
-                  onChange={e => set('botName', e.target.value)}
-                />
-              </div>
-              <p className="text-[12.5px] text-muted-foreground">
-                Vista previa: <span className="text-ink">{preview}</span>
-              </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="number-staff">Personas de la oficina</Label>
-              <Input
-                id="number-staff"
-                maxLength={200}
-                placeholder={organization.staffNames.join(', ') || 'Ej: Caro, Carolina'}
-                className="h-10"
-                value={draft.staff}
-                onChange={e => set('staff', e.target.value)}
-              />
-              <p className="text-[12.5px] text-muted-foreground">
-                Separados por coma. Si un cliente de este número le escribe a alguien por su nombre, el bot le avisa en
-                Asuntos pendientes.
-                {splitNames(draft.staff).length === 0 && organization.staffNames.length > 0 && (
-                  <> Hoy usa las de la organización.</>
-                )}
-              </p>
-            </div>
+            <TextInput
+              id="number-bot-name"
+              label="Nombre del asistente"
+              maxLength={60}
+              placeholder={organization.botName ?? 'Sin nombre'}
+              leftSection={<Bot className="size-4" />}
+              value={draft.botName}
+              onChange={e => set('botName', e.target.value)}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
+              description={
+                <>
+                  Vista previa: <span className="text-ink">{preview}</span>
+                </>
+              }
+            />
+            <TextInput
+              id="number-staff"
+              label="Personas de la oficina"
+              maxLength={200}
+              placeholder={organization.staffNames.join(', ') || 'Ej: Caro, Carolina'}
+              value={draft.staff}
+              onChange={e => set('staff', e.target.value)}
+              inputWrapperOrder={['label', 'input', 'description', 'error']}
+              description={
+                <>
+                  Separados por coma. Si un cliente de este número le escribe a alguien por su nombre, el bot le avisa
+                  en Asuntos pendientes.
+                  {splitNames(draft.staff).length === 0 && organization.staffNames.length > 0 && (
+                    <> Hoy usa las de la organización.</>
+                  )}
+                </>
+              }
+            />
           </section>
 
           <NumberBotSwitch assistant={assistant} canEdit={canEdit} />
@@ -255,12 +291,8 @@ export function NumberAssistantEditor({
           <section data-help="numero-horario" className="flex flex-col gap-4">
             <SectionTitle title="Horario de atención" description="Con el que el bot dice si están atendiendo." />
             <div className="flex gap-2">
-              <button type="button" className={choiceClasses(!draft.ownHours)} onClick={() => set('ownHours', false)}>
-                El de la organización
-              </button>
-              <button type="button" className={choiceClasses(draft.ownHours)} onClick={() => set('ownHours', true)}>
-                Horario propio
-              </button>
+              {choiceButton(!draft.ownHours, 'El de la organización', () => set('ownHours', false))}
+              {choiceButton(draft.ownHours, 'Horario propio', () => set('ownHours', true))}
             </div>
             {draft.ownHours && <WeeklyScheduleFields value={draft.weekly} onChange={weekly => set('weekly', weekly)} />}
           </section>
@@ -279,18 +311,16 @@ export function NumberAssistantEditor({
               {group.fields
                 .filter(field => !isAccountField(field.key))
                 .map(field => (
-                  <div key={field.key} className="flex flex-col gap-2">
-                    <Label htmlFor={`number-${field.key}`}>{field.label}</Label>
-                    <Input
-                      id={`number-${field.key}`}
-                      type={field.type ?? 'text'}
-                      maxLength={field.maxLength}
-                      placeholder={organization.botProfile[field.key] ?? field.placeholder}
-                      className="h-10"
-                      value={draft.profile[field.key]}
-                      onChange={e => set('profile', { ...draft.profile, [field.key]: e.target.value })}
-                    />
-                  </div>
+                  <TextInput
+                    key={field.key}
+                    id={`number-${field.key}`}
+                    label={field.label}
+                    type={field.type ?? 'text'}
+                    maxLength={field.maxLength}
+                    placeholder={organization.botProfile[field.key] ?? field.placeholder}
+                    value={draft.profile[field.key]}
+                    onChange={e => set('profile', { ...draft.profile, [field.key]: e.target.value })}
+                  />
                 ))}
               {group.fields.some(field => isAccountField(field.key)) && (
                 <NumberTransferFields
@@ -316,60 +346,65 @@ export function NumberAssistantEditor({
                   const setRow = (patch: Partial<CoverageDraft>) =>
                     set('coverages', { ...draft.coverages, [coverage.code]: { ...row, ...patch } })
                   return (
-                    <div key={coverage.code} className="flex flex-col gap-2 rounded-xl border border-line-2 p-3">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-[13.5px] font-semibold text-ink">{coverage.name}</span>
-                        <span className="text-[11.5px] text-muted-foreground">{coverage.code}</span>
+                    <Paper key={coverage.code} withBorder radius="md" p="sm" className="flex flex-col gap-2">
+                      <Group gap="xs">
+                        <Text fz={13.5} fw={600}>
+                          {coverage.name}
+                        </Text>
+                        <Text fz={11.5} c="dimmed" ff="monospace">
+                          {coverage.code}
+                        </Text>
                         {coverage.needsReview && (
-                          <span className="text-[11.5px] text-ember-2">sin descripción: no se ofrece</span>
+                          <Badge variant="light" color="yellow" size="sm" radius="sm" tt="none">
+                            sin descripción: no se ofrece
+                          </Badge>
                         )}
-                      </div>
+                      </Group>
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                        <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
-                          Ofrecer
-                          <select
-                            className={selectClasses}
-                            value={row.isActive}
-                            onChange={e => setRow({ isActive: e.target.value as Choice })}
-                          >
-                            <option value="">Como la organización ({coverage.isActive ? 'sí' : 'no'})</option>
-                            <option value="yes">Sí</option>
-                            <option value="no">No</option>
-                          </select>
-                        </label>
-                        <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
-                          Recomendada
-                          <select
-                            className={selectClasses}
-                            value={row.highlighted}
-                            onChange={e => setRow({ highlighted: e.target.value as Choice })}
-                          >
-                            <option value="">Como la organización ({coverage.highlighted ? 'sí' : 'no'})</option>
-                            <option value="yes">Sí, «La más elegida»</option>
-                            <option value="no">No</option>
-                          </select>
-                        </label>
-                        <label className="flex flex-col gap-1 text-[12px] text-muted-foreground">
-                          Orden
-                          <Input
-                            type="number"
-                            min={0}
-                            max={999}
-                            className="h-9"
-                            placeholder={`${coverage.sortOrder} (organización)`}
-                            value={row.sortOrder}
-                            onChange={e => setRow({ sortOrder: e.target.value })}
-                          />
-                        </label>
+                        <Select
+                          label="Ofrecer"
+                          size="xs"
+                          allowDeselect={false}
+                          value={toSelect(row.isActive)}
+                          onChange={value => setRow({ isActive: fromSelect(value) })}
+                          data={[
+                            { value: INHERIT, label: `Como la organización (${coverage.isActive ? 'sí' : 'no'})` },
+                            { value: 'yes', label: 'Sí' },
+                            { value: 'no', label: 'No' },
+                          ]}
+                        />
+                        <Select
+                          label="Recomendada"
+                          size="xs"
+                          allowDeselect={false}
+                          value={toSelect(row.highlighted)}
+                          onChange={value => setRow({ highlighted: fromSelect(value) })}
+                          data={[
+                            { value: INHERIT, label: `Como la organización (${coverage.highlighted ? 'sí' : 'no'})` },
+                            { value: 'yes', label: 'Sí, «La más elegida»' },
+                            { value: 'no', label: 'No' },
+                          ]}
+                        />
+                        <TextInput
+                          label="Orden"
+                          size="xs"
+                          type="number"
+                          min={0}
+                          max={999}
+                          placeholder={`${coverage.sortOrder} (organización)`}
+                          value={row.sortOrder}
+                          onChange={e => setRow({ sortOrder: e.target.value })}
+                          classNames={{ input: 'font-mono tabular-nums' }}
+                        />
                       </div>
-                    </div>
+                    </Paper>
                   )
                 })}
               </div>
-              <p className="text-[12px] text-muted-foreground">
+              <Text size="xs" c="dimmed">
                 Menor orden va primero y la recomendada siempre encabeza la lista. Las de motos se eligen aparte, acá
                 abajo.
-              </p>
+              </Text>
             </section>
           )}
 
@@ -381,29 +416,37 @@ export function NumberAssistantEditor({
               />
               <div className="flex flex-col gap-2">
                 {organization.motoCoverages.map(coverage => (
-                  <div
+                  <Paper
                     key={coverage.code}
-                    className="flex flex-col gap-2 rounded-xl border border-line-2 p-3 sm:flex-row sm:items-center sm:justify-between"
+                    withBorder
+                    radius="md"
+                    p="sm"
+                    className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-[13.5px] font-semibold text-ink">{coverage.name}</span>
-                      <span className="text-[11.5px] text-muted-foreground">{coverage.code}</span>
-                    </div>
-                    <label className="flex flex-col gap-1 text-[12px] text-muted-foreground sm:w-64">
-                      Ofrecer en motos
-                      <select
-                        className={selectClasses}
-                        value={draft.motoCoverages[coverage.code] ?? ''}
-                        onChange={e =>
-                          set('motoCoverages', { ...draft.motoCoverages, [coverage.code]: e.target.value as Choice })
-                        }
-                      >
-                        <option value="">Como la organización ({coverage.isActive ? 'sí' : 'no'})</option>
-                        <option value="yes">Sí</option>
-                        <option value="no">No</option>
-                      </select>
-                    </label>
-                  </div>
+                    <Group gap="xs">
+                      <Text fz={13.5} fw={600}>
+                        {coverage.name}
+                      </Text>
+                      <Text fz={11.5} c="dimmed" ff="monospace">
+                        {coverage.code}
+                      </Text>
+                    </Group>
+                    <Select
+                      label="Ofrecer en motos"
+                      size="xs"
+                      className="sm:w-64"
+                      allowDeselect={false}
+                      value={toSelect(draft.motoCoverages[coverage.code] ?? '')}
+                      onChange={value =>
+                        set('motoCoverages', { ...draft.motoCoverages, [coverage.code]: fromSelect(value) })
+                      }
+                      data={[
+                        { value: INHERIT, label: `Como la organización (${coverage.isActive ? 'sí' : 'no'})` },
+                        { value: 'yes', label: 'Sí' },
+                        { value: 'no', label: 'No' },
+                      ]}
+                    />
+                  </Paper>
                 ))}
               </div>
             </section>
@@ -412,30 +455,26 @@ export function NumberAssistantEditor({
       </div>
 
       {canEdit && (
-        <div
+        <Group
+          justify="space-between"
+          gap="xs"
           className={cn(
-            'flex flex-row items-center justify-between gap-2 border-t border-line-2 px-5 py-3',
+            'border-t border-line-2 px-5 py-3',
             inline ? 'sticky bottom-0 rounded-b-xl bg-card' : 'mt-auto',
           )}
         >
           <Button
             type="button"
-            variant="ghost"
-            className="h-10 text-muted-foreground"
+            variant="subtle"
+            color="gray"
             onClick={() => setDraft(prev => emptyNumberAssistantDraft(assistant, prev.branchName))}
           >
             Usar todo lo de la organización
           </Button>
-          <Button type="submit" disabled={!hasChanges || update.isPending} className="h-10">
-            {update.isPending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" /> Guardando…
-              </>
-            ) : (
-              'Guardar cambios'
-            )}
+          <Button type="submit" disabled={!hasChanges} loading={update.isPending}>
+            Guardar cambios
           </Button>
-        </div>
+        </Group>
       )}
     </form>
   )

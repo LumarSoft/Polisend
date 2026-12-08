@@ -9,7 +9,7 @@ import { usd } from './billing-ui'
 const SERIES = [
   { key: 'serviceCostUsd', name: 'Costo Lumarsoft', color: 'var(--color-chart-1)' },
   { key: 'ownerShareUsd', name: 'Margen Lumarsoft', color: 'var(--color-chart-3)' },
-  { key: 'partnerShareUsd', name: 'Margen Nico', color: '#10b981' },
+  { key: 'partnerShareUsd', name: 'Margen Nico', color: 'var(--mantine-color-green-6)' },
 ] as const
 
 interface TooltipEntry {
@@ -27,7 +27,9 @@ function SettlementTooltip({ active, payload, label }: { active?: boolean; paylo
         <div key={entry.name} className="flex items-center gap-2">
           <span className="inline-block size-2.5 rounded-full" style={{ background: entry.color }} />
           <span className="text-muted-foreground">{entry.name}</span>
-          <span className="ml-auto pl-3 font-medium text-ink">{usd(Number(entry.value ?? 0))}</span>
+          <span className="ml-auto pl-3 font-mono font-medium text-ink tabular-nums">
+            {usd(Number(entry.value ?? 0))}
+          </span>
         </div>
       ))}
     </div>
@@ -61,7 +63,7 @@ export function SettlementChart({ months }: { months: SettlementSeriesMonth[] })
               stackId="billed"
               fill={serie.color}
               maxBarSize={48}
-              radius={i === SERIES.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+              radius={i === SERIES.length - 1 ? [3, 3, 0, 0] : [0, 0, 0, 0]}
             />
           ))}
         </BarChart>

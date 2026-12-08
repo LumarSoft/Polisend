@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button, Group, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 
 interface ListPaginationProps {
@@ -33,42 +33,42 @@ export function ListPagination({
 
   return (
     <div className={cn('flex flex-wrap items-center justify-between gap-3', className)}>
-      <p className="text-[12px] text-muted-foreground">
+      <Text size="xs" c="dimmed">
         Mostrando{' '}
-        <span className="font-medium text-ink-3">
+        <span className="font-mono font-medium text-ink-3 tabular-nums">
           {rangeStart}–{rangeEnd}
         </span>{' '}
-        de <span className="font-medium text-ink-3">{total}</span> {total === 1 ? noun[0] : noun[1]}
-      </p>
+        de <span className="font-mono font-medium text-ink-3 tabular-nums">{total}</span>{' '}
+        {total === 1 ? noun[0] : noun[1]}
+      </Text>
 
       {totalPages > 1 && (
-        <div className="flex items-center gap-2">
+        <Group gap="xs" wrap="nowrap">
           <Button
             type="button"
-            size="sm"
-            variant="outline"
+            size="compact-sm"
+            variant="default"
             disabled={disabled || page <= 1}
             onClick={() => onPageChange(Math.max(1, page - 1))}
-            className="h-8 border-line-2 px-2.5 text-[12.5px]"
+            leftSection={<ChevronLeft className="size-4" />}
           >
-            <ChevronLeft className="size-4" />
             Anterior
           </Button>
-          <span className="text-[12.5px] text-muted-foreground">
-            Página <span className="font-medium text-ink-3">{page}</span> de {totalPages}
-          </span>
+          <Text size="xs" c="dimmed">
+            Página <span className="font-mono font-medium text-ink-3 tabular-nums">{page}</span> de{' '}
+            <span className="font-mono tabular-nums">{totalPages}</span>
+          </Text>
           <Button
             type="button"
-            size="sm"
-            variant="outline"
+            size="compact-sm"
+            variant="default"
             disabled={disabled || page >= totalPages}
             onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-            className="h-8 border-line-2 px-2.5 text-[12.5px]"
+            rightSection={<ChevronRight className="size-4" />}
           >
             Siguiente
-            <ChevronRight className="size-4" />
           </Button>
-        </div>
+        </Group>
       )}
     </div>
   )

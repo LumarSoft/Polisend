@@ -2,14 +2,9 @@
 
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, KeyRound, Plus, Users } from 'lucide-react'
+import { ArrowLeft, Building2, KeyRound, Plus, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ActionIcon, Badge, Button, Group, Paper, Stack, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { OrganizationDetail } from '@/types/api/organizations'
 import { useRole } from '../hooks/use-role'
@@ -25,6 +20,7 @@ import { BillingSummary, CodesTable, NumbersSection } from './organizacion-secci
 import { OrganizacionTriunfo } from './organizacion-triunfo'
 import { OrganizacionTriunfoErrores } from './organizacion-triunfo-errores'
 import { OrganizationZoneSelect } from './organizacion-zona'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 function errMsg(error: unknown, fallback = 'No se pudo guardar. Intentá de nuevo.') {
   return error instanceof ApiError ? error.message : fallback
@@ -38,26 +34,31 @@ function UsersLink({ orgId, users }: { orgId: number; users: OrganizationDetail[
   const superAdmins = users.filter(user => isSuperAdminRole(user.role)).length
   const admins = users.filter(user => isAdminRole(user.role)).length
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line-2 p-4">
-      <div className="flex flex-col gap-0.5">
-        <h2 className="text-[15px] font-semibold text-ink">Usuarios</h2>
-        <p className="text-[12.5px] text-muted-foreground">
-          {users.length === 0
-            ? 'Todavía no tiene usuarios. Su primer SuperAdmin entra por invitación, desde Usuarios.'
-            : `${superAdmins === 1 ? '1 SuperAdmin' : `${superAdmins} SuperAdmin`} · ${admins === 1 ? '1 Admin' : `${admins} Admin`}`}
-        </p>
-      </div>
-      <Button asChild variant="outline" size="sm" className="h-9">
-        <Link href={networkUsersHref(orgId)}>
-          <Users className="size-4" /> Ver usuarios
-        </Link>
-      </Button>
-    </section>
+    <Paper component="section" withBorder radius="md" p="md">
+      <Group justify="space-between" gap="sm">
+        <Stack gap={2}>
+          <Text component="h2" fz={14} fw={600}>
+            Usuarios
+          </Text>
+          <Text size="sm" c="dimmed">
+            {users.length === 0
+              ? 'Todavía no tiene usuarios. Su primer SuperAdmin entra por invitación, desde Usuarios.'
+              : `${superAdmins === 1 ? '1 SuperAdmin' : `${superAdmins} SuperAdmin`} · ${admins === 1 ? '1 Admin' : `${admins} Admin`}`}
+          </Text>
+        </Stack>
+        <Button
+          component={Link}
+          href={networkUsersHref(orgId)}
+          variant="default"
+          size="sm"
+          leftSection={<Users className="size-4" />}
+        >
+          Ver usuarios
+        </Button>
+      </Group>
+    </Paper>
   )
 }
-
-/** Same page frame every admin view uses, so the tables never touch the edges. */
-const PAGE = 'mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10'
 
 /**
  * Full-page detail of one organization.
@@ -93,57 +94,36 @@ export function OrganizacionDetalleView({ orgId }: { orgId: number }) {
 
   if (!roleLoading && !isDeveloper) {
     return (
-      <div className={PAGE}>
-        <Card className="p-6">
-          <p className="text-[13px] text-muted-foreground">Esta sección es exclusiva de Developer (Lumar).</p>
-        </Card>
-      </div>
+      <PageContainer>
+        <PanelState kind="empty" icon={KeyRound} title="Esta sección es exclusiva de Developer (Lumar)." />
+      </PageContainer>
     )
   }
 
   if (isLoading || !org) {
     return (
-      <div className={`${PAGE} flex flex-col gap-4`}>
-        <Skeleton className="h-8 w-56" />
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[0, 1, 2, 3].map(i => (
-            <Skeleton key={i} className="h-20" />
-          ))}
-        </div>
-        <Skeleton className="h-48" />
-        <Skeleton className="h-64" />
-      </div>
+      <PageContainer>
+        <PanelState kind="loading" />
+      </PageContainer>
     )
   }
 
   return (
-    <div className={`${PAGE} flex flex-col gap-8`}>
-      {/* Header */}
-      <header className="flex flex-col gap-3">
-        <Link
-          href="/admin/organizaciones"
-          className="flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-ink"
-        >
-          <ArrowLeft className="size-3.5" />
-          Organizaciones
-        </Link>
+    <PageContainer>
+      <Link
+        href="/admin/organizaciones"
+        className="mb-3 flex w-fit items-center gap-1.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="size-3.5" />
+        Organizaciones
+      </Link>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">{org.name}</h1>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">slug: {org.slug}</Badge>
-              {org.masterCode && <Badge variant="secondary">master {org.masterCode}</Badge>}
-              <Badge variant={org.isActive ? 'secondary' : 'destructive'}>{org.isActive ? 'Activa' : 'Inactiva'}</Badge>
-            </div>
-            <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-              Zona
-              <OrganizationZoneSelect organization={org} zones={zones} />
-            </div>
-          </div>
-
+      <PageHeader
+        title={org.name}
+        icon={Building2}
+        actions={
           <Button
-            variant="outline"
+            variant="default"
             size="sm"
             disabled={setActive.isPending}
             onClick={() =>
@@ -158,89 +138,122 @@ export function OrganizacionDetalleView({ orgId }: { orgId: number }) {
           >
             {org.isActive ? 'Desactivar organización' : 'Activar organización'}
           </Button>
-        </div>
-      </header>
+        }
+      >
+        <Group gap={6} mt={10}>
+          <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" className="font-mono">
+            slug: {org.slug}
+          </Badge>
+          {org.masterCode && (
+            <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" className="font-mono">
+              master {org.masterCode}
+            </Badge>
+          )}
+          <Badge variant="light" color={org.isActive ? 'green' : 'red'} size="sm" radius="sm">
+            {org.isActive ? 'Activa' : 'Inactiva'}
+          </Badge>
+        </Group>
+        <Group gap={8} mt={10}>
+          <Text size="sm" c="dimmed">
+            Zona
+          </Text>
+          <OrganizationZoneSelect organization={org} zones={zones} />
+        </Group>
+      </PageHeader>
 
-      <section className="flex flex-col gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">Logo</h2>
-        <p className="text-[12.5px] text-muted-foreground">
-          Lo ven sus usuarios en el panel y sus asegurados en la credencial impresa. Sin logo, las iniciales.
-        </p>
-        <LogoUploader
-          brand={{
-            name: org.name,
-            signature: org.name,
-            mark: 'initials',
-            initials: initialsOf(org.name),
-            logoUrl: org.logoUrl ?? null,
-          }}
-          upload={logo.upload}
-          remove={logo.remove}
-          canEdit
-        />
-      </section>
-
-      <OrganizacionPlan org={org} />
-
-      <BillingSummary billing={org.billing} numbers={org.numbers} />
-
-      <NumbersSection numbers={org.numbers} />
-
-      {/* Producer codes */}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[15px] font-semibold text-ink">Códigos de productor ({org.codes.length})</h2>
-
-        <form onSubmit={submitCode} className="flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="new-code" className="text-[11px]">
-              Código
-            </Label>
-            <Input
-              id="new-code"
-              value={newCode}
-              onChange={e => setNewCode(e.target.value)}
-              placeholder="8074"
-              className="h-9 w-28"
+      <Stack gap="xl">
+        <section className="flex flex-col gap-2">
+          <Text component="h2" fz={14} fw={600}>
+            Logo
+          </Text>
+          <Paper withBorder radius="md" p="md">
+            <Text size="sm" c="dimmed" mb="sm">
+              Lo ven sus usuarios en el panel y sus asegurados en la credencial impresa. Sin logo, las iniciales.
+            </Text>
+            <LogoUploader
+              brand={{
+                name: org.name,
+                signature: org.name,
+                mark: 'initials',
+                initials: initialsOf(org.name),
+                logoUrl: org.logoUrl ?? null,
+              }}
+              upload={logo.upload}
+              remove={logo.remove}
+              canEdit
             />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="new-code-holder" className="text-[11px]">
-              Titular
-            </Label>
-            <Input
-              id="new-code-holder"
-              value={newCodeHolder}
-              onChange={e => setNewCodeHolder(e.target.value)}
-              placeholder="Nombre (opcional)"
-              className="h-9 w-56"
-            />
-          </div>
-          <Button type="submit" size="icon" className="size-9" disabled={addCode.isPending} aria-label="Agregar código">
-            <Plus className="size-4" />
-          </Button>
-        </form>
+          </Paper>
+        </section>
 
-        <CodesTable
-          codes={org.codes}
-          toggling={updateCode.isPending}
-          onToggle={(codeId, isActive) =>
-            updateCode.mutate(
-              { id: orgId, codeId, data: { isActive } },
-              { onError: () => toast.error('No se pudo actualizar.') },
-            )
-          }
-        />
-      </section>
+        <OrganizacionPlan org={org} />
 
-      <OrganizacionTriunfo orgId={orgId} />
-      <OrganizacionTriunfoErrores orgId={orgId} />
+        <BillingSummary billing={org.billing} numbers={org.numbers} />
 
-      <UsersLink orgId={orgId} users={org.users} />
+        <NumbersSection numbers={org.numbers} />
 
-      <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-        <KeyRound className="size-3.5" />
-        Los datos de consumo corresponden al período {org.billing.period} y se actualizan a medida que el bot opera.
-      </p>
-    </div>
+        {/* Producer codes */}
+        <section className="flex flex-col gap-2">
+          <Text component="h2" fz={14} fw={600}>
+            Códigos de productor (<span className="font-mono tabular-nums">{org.codes.length}</span>)
+          </Text>
+
+          <form onSubmit={submitCode}>
+            <Group gap="xs" align="flex-end">
+              <TextInput
+                id="new-code"
+                label="Código"
+                size="sm"
+                value={newCode}
+                onChange={e => setNewCode(e.currentTarget.value)}
+                placeholder="8074"
+                w={112}
+                classNames={{ input: 'font-mono' }}
+              />
+              <TextInput
+                id="new-code-holder"
+                label="Titular"
+                size="sm"
+                value={newCodeHolder}
+                onChange={e => setNewCodeHolder(e.currentTarget.value)}
+                placeholder="Nombre (opcional)"
+                w={224}
+              />
+              <ActionIcon
+                type="submit"
+                variant="filled"
+                size={36}
+                loading={addCode.isPending}
+                aria-label="Agregar código"
+              >
+                <Plus className="size-4" />
+              </ActionIcon>
+            </Group>
+          </form>
+
+          <CodesTable
+            codes={org.codes}
+            toggling={updateCode.isPending}
+            onToggle={(codeId, isActive) =>
+              updateCode.mutate(
+                { id: orgId, codeId, data: { isActive } },
+                { onError: () => toast.error('No se pudo actualizar.') },
+              )
+            }
+          />
+        </section>
+
+        <OrganizacionTriunfo orgId={orgId} />
+        <OrganizacionTriunfoErrores orgId={orgId} />
+
+        <UsersLink orgId={orgId} users={org.users} />
+
+        <Group gap={6} wrap="nowrap">
+          <KeyRound className="size-3.5 shrink-0 text-muted-foreground" />
+          <Text size="xs" c="dimmed">
+            Los datos de consumo corresponden al período {org.billing.period} y se actualizan a medida que el bot opera.
+          </Text>
+        </Group>
+      </Stack>
+    </PageContainer>
   )
 }

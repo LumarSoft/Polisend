@@ -3,13 +3,8 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { Network, Plus, Search, ShieldCheck, Sparkles } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Combobox, type ComboboxOption } from '@/components/ui/combobox'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Network, Plus, Search, ShieldCheck, Sparkles, Users } from 'lucide-react'
+import { Button, Checkbox, Group, Modal, Tabs, Text, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { HierarchyPrincipal, NetworkUser, NetworkUserRole, NetworkUsersQuery } from '@/types/api/hierarchy'
 import type { AccountAccessAction } from '../hooks/use-account-access'
@@ -35,14 +30,16 @@ import { AccountAccessDialog } from './account-access-dialog'
 import { BranchOnboardingDialog } from './branch-onboarding-dialog'
 import { EMPTY_NETWORK_FILTER, NetworkFilter, type NetworkListFilterValue } from './network-filter'
 import { NetworkUsersTable } from './network-users-table'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
 import { PrincipalCodesBlock } from './principal-codes-block'
+import { OptionSelect, type SelectOption } from './user-access-fields'
 import { DeleteUserDialog } from './user-account-dialogs'
 import { UserFormDialog } from './user-form-dialog'
 
 const ALL = 'all'
 const TABS = ['usuarios', 'productores'] as const
 
-const ROLE_OPTIONS: ComboboxOption[] = [
+const ROLE_OPTIONS: SelectOption[] = [
   { value: ALL, label: 'Todos los roles' },
   { value: ROLES.superAdmin, label: roleLabel(ROLES.superAdmin) },
   { value: ROLES.admin, label: roleLabel(ROLES.admin) },
@@ -81,17 +78,14 @@ function sortByPrincipal(
 /** An Admin manages nobody: the API refuses /hierarchy/users to it. */
 function Restricted() {
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-16 text-center md:px-8">
-      <div className="mx-auto flex max-w-md flex-col items-center gap-3">
-        <div className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-          <ShieldCheck className="size-5" />
-        </div>
-        <h1 className="font-display text-[22px] text-ink">Acceso restringido</h1>
-        <p className="text-[14px] text-muted-foreground">
-          Los usuarios y sus códigos los gestionan el SuperAdmin de tu principal o su Owner.
-        </p>
-      </div>
-    </div>
+    <PageContainer width="narrow" className="py-16">
+      <PanelState
+        kind="empty"
+        icon={ShieldCheck}
+        title="Acceso restringido"
+        hint="Los usuarios y sus códigos los gestionan el SuperAdmin de tu principal o su Owner."
+      />
+    </PageContainer>
   )
 }
 
@@ -110,41 +104,41 @@ function GuidedPrincipalPicker({
   const [chosen, setChosen] = useState<number | null>(null)
   const principal = principals.find(p => p.id === chosen) ?? null
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[440px]">
-        <DialogHeader>
-          <DialogTitle className="font-display text-[20px]">Alta guiada de productor</DialogTitle>
-          <DialogDescription>
-            ¿En qué principal? Pasa a ser tu principal activo, porque el alta conecta su número de WhatsApp.
-          </DialogDescription>
-        </DialogHeader>
-        <Combobox
-          label="Principal"
-          placeholder="Elegí un principal"
-          searchPlaceholder="Buscar principal…"
-          value={chosen === null ? null : String(chosen)}
-          options={principals.map(p => ({ value: String(p.id), label: p.name, hint: p.zoneName ?? undefined }))}
-          onChange={raw => setChosen(Number(raw))}
-          className="w-full"
-        />
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            disabled={!principal}
-            onClick={() => {
-              if (!principal) return
-              onOpenChange(false)
-              onPick({ id: principal.id, name: principal.name })
-            }}
-          >
-            Empezar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Modal
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      centered
+      size={440}
+      title={<Text fw={600}>Alta guiada de productor</Text>}
+    >
+      <Text size="sm" c="dimmed" mb="md">
+        ¿En qué principal? Pasa a ser tu principal activo, porque el alta conecta su número de WhatsApp.
+      </Text>
+      <OptionSelect
+        label="Principal"
+        placeholder="Elegí un principal"
+        value={chosen === null ? null : String(chosen)}
+        options={principals.map(p => ({ value: String(p.id), label: p.name, hint: p.zoneName ?? undefined }))}
+        onChange={raw => setChosen(Number(raw))}
+        className="w-full"
+      />
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button type="button" variant="default" onClick={() => onOpenChange(false)}>
+          Cancelar
+        </Button>
+        <Button
+          type="button"
+          disabled={!principal}
+          onClick={() => {
+            if (!principal) return
+            onOpenChange(false)
+            onPick({ id: principal.id, name: principal.name })
+          }}
+        >
+          Empezar
+        </Button>
+      </Group>
+    </Modal>
   )
 }
 
@@ -280,52 +274,50 @@ function UsersScreen() {
       : `Los SuperAdmin y Admin de ${ownPrincipal?.name ?? 'tu principal'}.`
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">
-            {isSuperAdmin ? 'Gestión' : 'Red'}
-          </div>
-          <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">Usuarios</h1>
-          <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">{subtitle}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {isDeveloper && (
-            <Button asChild variant="outline" className="h-10 border-line-2">
-              <Link href="/admin/owners">
-                <Network className="size-4" />
+    <PageContainer>
+      <PageHeader
+        title="Usuarios"
+        icon={Users}
+        description={subtitle}
+        actions={
+          <>
+            {isDeveloper && (
+              <Button
+                component={Link}
+                href="/admin/owners"
+                variant="default"
+                leftSection={<Network className="size-4" />}
+              >
                 Owners y zonas
-              </Link>
+              </Button>
+            )}
+            {(isOwner || isSuperAdmin) && (
+              <Button variant="default" onClick={startGuided} leftSection={<Sparkles className="size-4" />}>
+                Alta guiada de productor
+              </Button>
+            )}
+            <Button onClick={openCreate} leftSection={<Plus className="size-4" />}>
+              Nuevo usuario
             </Button>
-          )}
-          {(isOwner || isSuperAdmin) && (
-            <Button variant="outline" className="h-10 border-line-2" onClick={startGuided}>
-              <Sparkles className="size-4" />
-              Alta guiada de productor
-            </Button>
-          )}
-          <Button onClick={openCreate} className="h-10">
-            <Plus className="size-4" />
-            Nuevo usuario
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {isSuperAdmin && (
-        <Tabs value={tab} onValueChange={value => setTab(value as (typeof TABS)[number])} className="mb-5">
-          <TabsList>
-            <TabsTrigger value="usuarios">Usuarios</TabsTrigger>
-            <TabsTrigger value="productores">Productores</TabsTrigger>
-          </TabsList>
+        <Tabs value={tab} onChange={value => value && setTab(value as (typeof TABS)[number])} mb="md">
+          <Tabs.List>
+            <Tabs.Tab value="usuarios">Usuarios</Tabs.Tab>
+            <Tabs.Tab value="productores">Productores</Tabs.Tab>
+          </Tabs.List>
         </Tabs>
       )}
 
       {isSuperAdmin && tab === 'productores' ? (
         <div className="flex flex-col gap-4">
-          <p className="max-w-xl text-[13.5px] text-muted-foreground">
+          <Text size="sm" c="dimmed" maw={576}>
             Los códigos de Triunfo de {ownPrincipal?.name ?? 'tu principal'}. Los SuperAdmin ven todos; cada Admin ve
             los que le marques en Usuarios.
-          </p>
+          </Text>
           {tree.data?.home ? (
             <PrincipalCodesBlock
               principalId={tree.data.home.id}
@@ -333,16 +325,17 @@ function UsersScreen() {
               groups={tree.data.home.groups}
             />
           ) : tree.isLoading ? (
-            <Skeleton className="h-40 w-full rounded-lg" />
+            <PanelState kind="loading" title="Cargando códigos…" />
           ) : (
-            <p className="text-[13px] text-muted-foreground">No se pudieron cargar los códigos.</p>
+            <PanelState kind="error" title="No se pudieron cargar los códigos." />
           )}
         </div>
       ) : (
         <>
-          <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Group gap="xs" mb="md">
             {isSuperAdmin ? (
-              <Combobox
+              <OptionSelect
+                inline
                 label="Productor"
                 placeholder="Todos los productores"
                 value={filter.producerCodeId === null ? ALL : String(filter.producerCodeId)}
@@ -360,43 +353,43 @@ function UsersScreen() {
             ) : (
               <NetworkFilter mode="network" value={filter} onChange={changeFilter} expandGroups />
             )}
-            <Combobox
+            <OptionSelect
+              inline
               label="Rol"
               placeholder="Todos los roles"
               value={role ?? ALL}
               options={ROLE_OPTIONS}
               onChange={raw => setRole(raw === ALL ? null : (raw as NetworkUserRole))}
-              className="w-44"
+              className="w-48"
             />
-            <Combobox
+            <OptionSelect
+              inline
               label="Dos pasos"
               placeholder="Todos"
               value={twoFactor}
               options={TWO_FACTOR_OPTIONS}
               onChange={raw => setTwoFactor(raw as TwoFactorFilter)}
-              className="w-44"
+              className="w-52"
             />
-            <div className="relative min-w-48 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Buscar nombre o correo…"
-                value={searchInput}
-                onChange={e => setSearchInput(e.target.value)}
-                className="h-10 border-line-2 pl-9 text-[13px]"
-              />
-            </div>
-          </div>
+            <TextInput
+              size="sm"
+              placeholder="Buscar nombre o correo…"
+              leftSection={<Search className="size-4" />}
+              value={searchInput}
+              onChange={e => setSearchInput(e.target.value)}
+              className="min-w-48 flex-1"
+            />
+          </Group>
 
           {isOwner && (
-            <label className="mb-3 flex w-fit items-center gap-2 text-[13px] text-ink-3">
-              <input
-                type="checkbox"
-                checked={showReadOnly}
-                onChange={event => setShowReadOnly(event.target.checked)}
-                className="size-4 accent-ember"
-              />
-              Mostrar también las cuentas de Lumarsoft y de los otros Owner de tus zonas
-            </label>
+            <Checkbox
+              size="xs"
+              mb="sm"
+              checked={showReadOnly}
+              onChange={event => setShowReadOnly(event.currentTarget.checked)}
+              label="Mostrar también las cuentas de Lumarsoft y de los otros Owner de tus zonas"
+              classNames={{ label: 'text-[13px] text-ink-3' }}
+            />
           )}
 
           <NetworkUsersTable
@@ -450,7 +443,7 @@ function UsersScreen() {
         open={guided.open}
         onOpenChange={open => !open && guided.close()}
       />
-    </div>
+    </PageContainer>
   )
 }
 

@@ -6,34 +6,35 @@ import {
   ArrowUpRight,
   ChevronDown,
   ChevronRight,
-  Loader2,
+  Coins,
+  Handshake,
+  Landmark,
   Lock,
   Pencil,
   Plus,
+  Receipt,
   Sparkles,
   Trash2,
   TrendingUp,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+  ActionIcon,
+  Anchor,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  Paper,
+  SimpleGrid,
+  Skeleton,
+  Stack,
+  Table,
+  Tabs,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type {
   BillingNumber,
@@ -49,11 +50,12 @@ import { tokens } from '../lib/tokens'
 import { hasSharedZones, ownerGroupsOf, type BillingOwnerGroup } from '../lib/platform-billing-groups'
 import { PlanLimitActions } from './plan-limit-actions'
 import { ConsumptionBar, PlanSelect } from './billing-number-parts'
-import { HEAD, int, Kpi, MonthPicker, thisMonth, TokensHint, usd } from './billing-ui'
+import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, TokensHint, usd } from './billing-ui'
 import { BillingByAdminTab } from './billing-by-admin-tab'
 import { LiquidacionTab } from './liquidacion-tab'
 import { NetworkUsageView } from './network-usage-view'
 import { RequirePrincipal } from './require-principal'
+import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 import { useUrlTab } from '../hooks/use-panel-link'
 
 const price = (n: number) => (n === 0 ? 'Gratis' : usd(n))
@@ -70,64 +72,81 @@ function NumberCard({ row, plans, canAssign }: { row: BillingNumber; plans: Plan
     ? `Prueba · ${tokens(row.plan.includedMessages)} gratis`
     : `${row.plan.name} · ${tokens(row.plan.includedMessages)}`
   return (
-    <Card className="flex flex-col gap-4 border-line-2 p-4 shadow-sm">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[14px] font-semibold tracking-wide text-ink">{numberLabel(row)}</span>
-          {!row.isActive && (
-            <Badge variant="outline" className="border-line-2 text-[10.5px] text-muted-foreground">
-              Inactivo
-            </Badge>
-          )}
-          {row.plan.trial && (
-            <Badge className="bg-emerald-50 text-[10.5px] text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-              <Sparkles className="size-3" /> Prueba
-            </Badge>
-          )}
-          {row.upgraded && (
-            <Badge className="bg-ember-soft text-[10.5px] text-ember-2">
-              <ArrowUpRight className="size-3" /> Subió de plan
-            </Badge>
-          )}
-        </div>
-        <div className="mt-0.5 text-[12px] text-muted-foreground">
-          {row.responsibleCode ? `Productor ${row.responsibleCode.code}` : 'Sin productor responsable'}
-        </div>
-      </div>
-
-      {canAssign && <PlanSelect row={row} plans={plans} />}
-
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[11px] uppercase tracking-[0.12em] text-faint">Plan del mes</span>
-        <span className="text-right text-[13.5px] font-semibold text-ink">{planLabel}</span>
-      </div>
-
-      <ConsumptionBar row={row} />
-
-      <PlanLimitActions row={row} />
-
-      <div className="flex flex-col gap-1.5 border-t border-line-2 pt-3 text-[12.5px] text-muted-foreground">
-        {row.movedUpAt && (
-          <span className="flex items-start gap-1.5">
-            <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-ember-2" />
-            Pasó a {row.plan.name} el {day(row.movedUpAt)}.
-          </span>
-        )}
-        {!row.limit?.paused && (
-          <span className="flex items-start gap-1.5">
-            <TrendingUp className="mt-0.5 size-3.5 shrink-0 text-ember-2" />
-            {row.nextPlan ? (
-              <span>
-                Al llegar a los {tokens(row.includedMessages)}, el asistente se pausa y se puede pasar a{' '}
-                <span className="font-medium text-ink">{row.nextPlan.name}</span> ({tokens(row.nextPlan.messages)}).
-              </span>
-            ) : (
-              <span>Todavía no hay planes.</span>
+    <Paper withBorder radius="md" p="md">
+      <Stack gap="md">
+        <div className="min-w-0">
+          <Group gap="xs">
+            <Text fz={14} fw={600} className="font-mono tracking-wide tabular-nums">
+              {numberLabel(row)}
+            </Text>
+            {!row.isActive && (
+              <Badge variant="light" color="gray" size="sm" radius="sm">
+                Inactivo
+              </Badge>
             )}
-          </span>
-        )}
-      </div>
-    </Card>
+            {row.plan.trial && (
+              <Badge variant="light" color="green" size="sm" radius="sm" leftSection={<Sparkles className="size-3" />}>
+                Prueba
+              </Badge>
+            )}
+            {row.upgraded && (
+              <Badge
+                variant="light"
+                color="violet"
+                size="sm"
+                radius="sm"
+                leftSection={<ArrowUpRight className="size-3" />}
+              >
+                Subió de plan
+              </Badge>
+            )}
+          </Group>
+          <Text size="xs" c="dimmed" mt={2}>
+            {row.responsibleCode ? `Productor ${row.responsibleCode.code}` : 'Sin productor responsable'}
+          </Text>
+        </div>
+
+        {canAssign && <PlanSelect row={row} plans={plans} />}
+
+        <Group justify="space-between" align="baseline" gap="sm" wrap="nowrap">
+          <Text size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em">
+            Plan del mes
+          </Text>
+          <Text fz={13.5} fw={600} ta="right">
+            {planLabel}
+          </Text>
+        </Group>
+
+        <ConsumptionBar row={row} />
+
+        <PlanLimitActions row={row} />
+
+        <div className="flex flex-col gap-1.5 border-t border-line-2 pt-3 text-[12.5px] text-muted-foreground">
+          {row.movedUpAt && (
+            <span className="flex items-start gap-1.5">
+              <ArrowUpRight className="mt-0.5 size-3.5 shrink-0 text-ember-2" />
+              Pasó a {row.plan.name} el <span className="font-mono tabular-nums">{day(row.movedUpAt)}</span>.
+            </span>
+          )}
+          {!row.limit?.paused && (
+            <span className="flex items-start gap-1.5">
+              <TrendingUp className="mt-0.5 size-3.5 shrink-0 text-ember-2" />
+              {row.nextPlan ? (
+                <span>
+                  Al llegar a los {tokens(row.includedMessages)}, el asistente se pausa y se puede pasar a{' '}
+                  <Text span inherit fw={500} c="var(--mantine-color-text)">
+                    {row.nextPlan.name}
+                  </Text>{' '}
+                  ({tokens(row.nextPlan.messages)}).
+                </span>
+              ) : (
+                <span>Todavía no hay planes.</span>
+              )}
+            </span>
+          )}
+        </div>
+      </Stack>
+    </Paper>
   )
 }
 
@@ -139,34 +158,26 @@ function ConsumptionTab({ canAssign }: { canAssign: boolean }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <Group justify="space-between" align="flex-end" gap="md" mb="md">
         <MonthPicker value={period} onChange={setPeriod} />
         <TokensHint />
-      </div>
-      {isLoading && (
-        <div className="grid gap-3 md:grid-cols-2">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <Skeleton key={i} className="h-[200px] rounded-xl" />
-          ))}
-        </div>
-      )}
-      {isError && <p className="text-[14px] text-destructive">No se pudo cargar la facturación.</p>}
+      </Group>
+      {isLoading && <PanelState kind="loading" />}
+      {isError && <PanelState kind="error" title="No se pudo cargar la facturación." />}
       {!isLoading && !isError && numbers.length === 0 && (
-        <Card className="border-line-2 p-8 text-center text-[14px] text-muted-foreground">
-          No hay números de WhatsApp a tu nombre todavía.
-        </Card>
+        <PanelState kind="empty" title="No hay números de WhatsApp a tu nombre todavía." />
       )}
       {numbers.length > 0 && data && (
-        <div className="grid gap-3 md:grid-cols-2">
+        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
           {numbers.map(row => (
             <NumberCard key={row.id} row={row} plans={data.plans} canAssign={canAssign && period === thisMonth()} />
           ))}
-        </div>
+        </SimpleGrid>
       )}
       {largest && data && (
-        <p className="mt-4 text-[12px] text-muted-foreground">
+        <Text size="xs" c="dimmed" mt="md">
           Pasado el plan {largest.name}, se pueden sumar de a {tokens(data.blockMessages)} por mes.
-        </p>
+        </Text>
       )}
     </>
   )
@@ -179,44 +190,48 @@ function OfferTab() {
   const plans = data?.plans ?? []
   return (
     <>
-      <p className="mb-4 max-w-xl text-[13px] text-muted-foreground">
+      <Text size="sm" c="dimmed" maw={576} mb="md">
         Los planes los define Polisend. Elegís el plan de cada número en Consumo o en Por administrador. Cuando un
         número llega a los tokens de su plan, su asistente se pausa y te avisamos para que elijas si pasa al plan
         siguiente.
-      </p>
+      </Text>
       <TokensHint className="mb-4" />
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line-2 hover:bg-transparent">
-              <TableHead className={`h-11 pl-5 ${HEAD}`}>Plan</TableHead>
-              <TableHead className={`pr-5 text-right ${HEAD}`}>Tokens por mes</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className={HEAD_ROW}>
+              <Table.Th pl="md">Plan</Table.Th>
+              <Table.Th ta="right" pr="md">
+                Tokens por mes
+              </Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {isLoading && (
-              <TableRow>
-                <TableCell colSpan={2} className="pl-5">
-                  <Skeleton className="h-4 w-40" />
-                </TableCell>
-              </TableRow>
+              <Table.Tr>
+                <Table.Td colSpan={2} pl="md">
+                  <Skeleton h={16} w={160} />
+                </Table.Td>
+              </Table.Tr>
             )}
             {plans.map(plan => (
-              <TableRow key={plan.id}>
-                <TableCell className="pl-5 text-[14px] font-medium text-ink">
+              <Table.Tr key={plan.id}>
+                <Table.Td pl="md" fw={500}>
                   {plan.name}
                   {plan.isTrial && (
-                    <span className="ml-2 text-[11.5px] font-normal text-muted-foreground">
+                    <Text span size="xs" c="dimmed" fw={400} ml="xs">
                       primer mes de una cuenta nueva
-                    </span>
+                    </Text>
                   )}
-                </TableCell>
-                <TableCell className="pr-5 text-right text-[13px] text-ink-3">{int(plan.messages)}</TableCell>
-              </TableRow>
+                </Table.Td>
+                <Table.Td ta="right" pr="md" c="dimmed" className={NUM}>
+                  {int(plan.messages)}
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </TableBody>
+          </Table.Tbody>
         </Table>
-      </Card>
+      </Paper>
     </>
   )
 }
@@ -252,86 +267,88 @@ function PlanDialog({
   const valid = name.trim().length > 0 && sizeOk && priceOk
   const perToken = sizeOk && priceOk && amount > 0 ? amount / size : null
   return (
-    <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle>{plan ? 'Editar plan' : 'Nuevo plan'}</DialogTitle>
-          <DialogDescription>
-            Lo usan todas las organizaciones, que lo ven en tokens y nunca su precio. El precio puede ser 0.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="plan-name">Nombre</Label>
-            <Input
-              id="plan-name"
-              value={name}
-              maxLength={60}
-              onChange={e => setName(e.target.value)}
-              placeholder="Inicial"
-              className="h-10 border-line-2 text-[13px]"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="plan-messages">Tokens por mes</Label>
-            <Input
-              id="plan-messages"
-              type="number"
-              min={1}
-              step={50}
-              value={messages}
-              onChange={e => setMessages(e.target.value)}
-              placeholder="500"
-              className="h-10 border-line-2 text-[13px]"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="plan-price">Precio por mes (USD)</Label>
-            <Input
-              id="plan-price"
-              type="number"
-              min={0}
-              step={0.5}
-              value={isTrial ? '0' : priceUsd}
-              disabled={isTrial}
-              onChange={e => setPriceUsd(e.target.value)}
-              placeholder="25"
-              className="h-10 border-line-2 text-[13px]"
-            />
-            {perToken !== null && (
-              <p className="text-[12px] text-muted-foreground">
+    <Modal
+      opened
+      onClose={onClose}
+      centered
+      size="sm"
+      title={<Text fw={600}>{plan ? 'Editar plan' : 'Nuevo plan'}</Text>}
+    >
+      <Text size="sm" c="dimmed" mb="md">
+        Lo usan todas las organizaciones, que lo ven en tokens y nunca su precio. El precio puede ser 0.
+      </Text>
+      <Stack gap="sm">
+        <TextInput
+          id="plan-name"
+          label="Nombre"
+          value={name}
+          maxLength={60}
+          onChange={e => setName(e.currentTarget.value)}
+          placeholder="Inicial"
+          size="sm"
+        />
+        <TextInput
+          id="plan-messages"
+          label="Tokens por mes"
+          type="number"
+          min={1}
+          step={50}
+          value={messages}
+          onChange={e => setMessages(e.currentTarget.value)}
+          placeholder="500"
+          size="sm"
+          classNames={{ input: 'font-mono tabular-nums' }}
+        />
+        <TextInput
+          id="plan-price"
+          label="Precio por mes (USD)"
+          type="number"
+          min={0}
+          step={0.5}
+          value={isTrial ? '0' : priceUsd}
+          disabled={isTrial}
+          onChange={e => setPriceUsd(e.currentTarget.value)}
+          placeholder="25"
+          size="sm"
+          classNames={{ input: 'font-mono tabular-nums' }}
+          description={
+            perToken !== null ? (
+              <span className="font-mono tabular-nums">
                 USD {perToken.toLocaleString('es-AR', { maximumFractionDigits: 4 })} por token
-              </p>
-            )}
-          </div>
-          <label className="flex items-start gap-2.5 rounded-lg border border-line-2 bg-secondary/40 px-3 py-2.5 text-[12.5px] text-ink-3">
-            <input
-              type="checkbox"
-              checked={isTrial}
-              onChange={e => setIsTrial(e.target.checked)}
-              className="mt-0.5 size-4 accent-[var(--color-ember)]"
-            />
-            <span>
-              <span className="font-medium text-ink">Plan de prueba.</span> Gratis, para el primer mes de los números de
-              una cuenta nueva. Solo puede haber uno activo.
-            </span>
-          </label>
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} className="border-line-2">
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            disabled={!valid || pending}
-            onClick={() => onSave({ name: name.trim(), messages: size, priceUsd: amount, isTrial })}
-          >
-            {pending && <Loader2 className="size-4 animate-spin" />}
-            Guardar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+              </span>
+            ) : undefined
+          }
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+        />
+        <Paper withBorder radius="md" px="sm" py={10} className="bg-secondary/40">
+          <Checkbox
+            size="xs"
+            checked={isTrial}
+            onChange={e => setIsTrial(e.currentTarget.checked)}
+            label={
+              <Text span size="xs" c="dimmed">
+                <Text span inherit fw={500} c="var(--mantine-color-text)">
+                  Plan de prueba.
+                </Text>{' '}
+                Gratis, para el primer mes de los números de una cuenta nueva. Solo puede haber uno activo.
+              </Text>
+            }
+          />
+        </Paper>
+      </Stack>
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button
+          disabled={!valid}
+          loading={pending}
+          onClick={() => onSave({ name: name.trim(), messages: size, priceUsd: amount, isTrial })}
+        >
+          Guardar
+        </Button>
+      </Group>
+    </Modal>
   )
 }
 
@@ -379,111 +396,122 @@ function PlatformPlansTab() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[13px] text-muted-foreground">
+      <Group justify="space-between" align="center" gap="sm" mb="md">
+        <Text size="sm" c="dimmed" maw={576}>
           El catálogo de toda la plataforma: lo usan todas las organizaciones y lo muestra la landing, siempre en tokens
           (1 mensaje = 1 token, un mensaje de campaña = 2) y sin precio. El SuperAdmin o el Owner eligen el plan de cada
           número. Al llegar al límite, el asistente del número se pausa hasta que la organización lo pase al plan
           siguiente o empiece el mes. Pasado el plan más grande, se suman bloques de {int(data?.blockMessages ?? 1000)}{' '}
           tokens al precio por token de ese plan. Qué funciones incluye cada plan se elige en{' '}
-          <Link href="/admin/funciones" className="font-medium text-ember-2 underline-offset-2 hover:underline">
+          <Anchor component={Link} href="/admin/funciones" inherit fw={500}>
             Funciones por plan
-          </Link>
+          </Anchor>
           .
-        </p>
-        <Button type="button" size="sm" onClick={() => setCreating(true)} className="h-9 text-[12.5px]">
-          <Plus className="size-4" />
+        </Text>
+        <Button size="xs" onClick={() => setCreating(true)} leftSection={<Plus className="size-3.5" />}>
           Nuevo plan
         </Button>
-      </div>
+      </Group>
 
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line-2 hover:bg-transparent">
-              <TableHead className={`h-11 pl-5 ${HEAD}`}>Plan</TableHead>
-              <TableHead className={`text-right ${HEAD}`}>Tokens</TableHead>
-              <TableHead className={`text-right ${HEAD}`}>Precio</TableHead>
-              <TableHead className={`hidden text-right sm:table-cell ${HEAD}`}>Por token</TableHead>
-              <TableHead className={HEAD}>Estado</TableHead>
-              <TableHead className={`pr-5 text-right ${HEAD}`}>Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className={HEAD_ROW}>
+              <Table.Th pl="md">Plan</Table.Th>
+              <Table.Th ta="right">Tokens</Table.Th>
+              <Table.Th ta="right">Precio</Table.Th>
+              <Table.Th ta="right" className="hidden sm:table-cell">
+                Por token
+              </Table.Th>
+              <Table.Th>Estado</Table.Th>
+              <Table.Th ta="right" pr="md">
+                Acciones
+              </Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {isLoading &&
               Array.from({ length: 3 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell className="pl-5" colSpan={6}>
-                    <Skeleton className="h-4 w-full" />
-                  </TableCell>
-                </TableRow>
+                <Table.Tr key={i}>
+                  <Table.Td pl="md" colSpan={6}>
+                    <Skeleton h={16} />
+                  </Table.Td>
+                </Table.Tr>
               ))}
             {!isLoading && plans.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={6} className="py-12 text-center text-[14px] text-muted-foreground">
+              <Table.Tr>
+                <Table.Td colSpan={6} ta="center" py="xl" c="dimmed">
                   Todavía no hay planes. Creá el primero.
-                </TableCell>
-              </TableRow>
+                </Table.Td>
+              </Table.Tr>
             )}
             {plans.map(plan => (
-              <TableRow key={plan.id} className={plan.isActive ? '' : 'opacity-60'}>
-                <TableCell className="pl-5 text-[14px] font-medium text-ink">
-                  {plan.name}
-                  {plan.isTrial && (
-                    <Badge className="ml-2 bg-emerald-50 text-[10.5px] text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-                      <Sparkles className="size-3" /> Prueba
-                    </Badge>
-                  )}
-                </TableCell>
-                <TableCell className="text-right text-[13px] text-ink-3">{int(plan.messages)}</TableCell>
-                <TableCell className="text-right text-[13px] font-semibold text-ink">{price(plan.priceUsd)}</TableCell>
-                <TableCell className="hidden text-right text-[13px] text-ink-3 sm:table-cell">
+              <Table.Tr key={plan.id} className={plan.isActive ? '' : 'opacity-60'}>
+                <Table.Td pl="md" fw={500}>
+                  <Group gap="xs">
+                    {plan.name}
+                    {plan.isTrial && (
+                      <Badge
+                        variant="light"
+                        color="green"
+                        size="sm"
+                        radius="sm"
+                        leftSection={<Sparkles className="size-3" />}
+                      >
+                        Prueba
+                      </Badge>
+                    )}
+                  </Group>
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={NUM}>
+                  {int(plan.messages)}
+                </Table.Td>
+                <Table.Td ta="right" fw={600} className={NUM}>
+                  {price(plan.priceUsd)}
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={`hidden sm:table-cell ${NUM}`}>
                   {plan.priceUsd > 0
                     ? `USD ${(plan.priceUsd / plan.messages).toLocaleString('es-AR', { maximumFractionDigits: 4 })}`
                     : '—'}
-                </TableCell>
-                <TableCell>
-                  <button
-                    type="button"
+                </Table.Td>
+                <Table.Td>
+                  <Button
+                    size="compact-xs"
+                    radius="xl"
+                    variant="light"
+                    color={plan.isActive ? 'green' : 'gray'}
                     onClick={() => toggle(plan)}
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                      plan.isActive
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400'
-                        : 'border-line-2 bg-secondary text-muted-foreground'
-                    }`}
                   >
                     {plan.isActive ? 'Activo' : 'Apagado'}
-                  </button>
-                </TableCell>
-                <TableCell className="pr-4 text-right">
-                  <div className="flex items-center justify-end gap-1">
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
+                  </Button>
+                </Table.Td>
+                <Table.Td pr="md">
+                  <Group gap={4} justify="flex-end" wrap="nowrap">
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
                       onClick={() => setEditing(plan)}
-                      className="size-8 rounded-full text-ink-3 hover:bg-ember-soft hover:text-ember-2"
+                      aria-label="Editar"
+                      title="Editar"
                     >
                       <Pencil className="size-4" />
-                      <span className="sr-only">Editar</span>
-                    </Button>
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="subtle"
+                      color="red"
                       onClick={() => setRetiring(plan)}
-                      className="size-8 rounded-full text-ink-3 hover:bg-destructive/10 hover:text-destructive"
+                      aria-label="Retirar"
+                      title="Retirar"
                     >
                       <Trash2 className="size-4" />
-                      <span className="sr-only">Retirar</span>
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
+                    </ActionIcon>
+                  </Group>
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </TableBody>
+          </Table.Tbody>
         </Table>
-      </Card>
+      </Paper>
 
       {(creating || editing) && (
         <PlanDialog
@@ -498,22 +526,27 @@ function PlatformPlansTab() {
         />
       )}
 
-      <AlertDialog open={retiring !== null} onOpenChange={open => !open && setRetiring(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Retirar el plan {retiring?.name}</AlertDialogTitle>
-            <AlertDialogDescription>
-              Deja de ofrecerse y sus números pasan al plan pago más chico. Podés volver a crearlo cuando quieras.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={retire} disabled={removePlan.isPending}>
-              Retirar
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Modal
+        opened={retiring !== null}
+        onClose={() => !removePlan.isPending && setRetiring(null)}
+        closeOnClickOutside={!removePlan.isPending}
+        closeOnEscape={!removePlan.isPending}
+        withCloseButton={false}
+        centered
+        title={<Text fw={600}>Retirar el plan {retiring?.name}</Text>}
+      >
+        <Text size="sm" c="dimmed">
+          Deja de ofrecerse y sus números pasan al plan pago más chico. Podés volver a crearlo cuando quieras.
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={() => setRetiring(null)} disabled={removePlan.isPending}>
+            Cancelar
+          </Button>
+          <Button color="red" onClick={retire} loading={removePlan.isPending}>
+            Retirar
+          </Button>
+        </Group>
+      </Modal>
     </>
   )
 }
@@ -530,29 +563,31 @@ const rate = (n: number) => `USD ${n.toLocaleString('es-AR', { maximumFractionDi
 const money = (n: number | null | undefined) => (n === null || n === undefined ? '—' : usd(n))
 
 /** A margin: green, red when negative, grey when unknown. */
-const marginTone = (n: number | null | undefined) =>
-  n === null || n === undefined
-    ? 'text-muted-foreground'
-    : n < 0
-      ? 'text-destructive'
-      : 'text-emerald-700 dark:text-emerald-400'
+const marginColor = (n: number | null | undefined) =>
+  n === null || n === undefined ? 'dimmed' : n < 0 ? 'red' : 'green'
 
 /** The Tablero's six columns, the same for an Owner, a zone, an organization and a number. */
 function MoneyCells({ totals }: { totals: PlatformBillingTotals }) {
   return (
     <>
-      <TableCell className="text-right text-[13px] text-ink-3">{int(totals.settledTokens)}</TableCell>
-      <TableCell className="text-right text-[13px] text-ink-3">{int(totals.planTokens)}</TableCell>
-      <TableCell className="text-right text-[13px] text-ink-3">{money(totals.costUsd)}</TableCell>
-      <TableCell className={`text-right text-[13px] font-semibold ${marginTone(totals.marginUsd)}`}>
+      <Table.Td ta="right" c="dimmed" className={NUM}>
+        {int(totals.settledTokens)}
+      </Table.Td>
+      <Table.Td ta="right" c="dimmed" className={NUM}>
+        {int(totals.planTokens)}
+      </Table.Td>
+      <Table.Td ta="right" c="dimmed" className={NUM}>
+        {money(totals.costUsd)}
+      </Table.Td>
+      <Table.Td ta="right" fw={600} c={marginColor(totals.marginUsd)} className={NUM}>
         {money(totals.marginUsd)}
-      </TableCell>
-      <TableCell className={`text-right text-[13px] ${marginTone(totals.lumarsoftMarginUsd)}`}>
+      </Table.Td>
+      <Table.Td ta="right" c={marginColor(totals.lumarsoftMarginUsd)} className={NUM}>
         {money(totals.lumarsoftMarginUsd)}
-      </TableCell>
-      <TableCell className={`pr-5 text-right text-[13px] ${marginTone(totals.nicoMarginUsd)}`}>
+      </Table.Td>
+      <Table.Td ta="right" pr="md" c={marginColor(totals.nicoMarginUsd)} className={NUM}>
         {money(totals.nicoMarginUsd)}
-      </TableCell>
+      </Table.Td>
     </>
   )
 }
@@ -580,39 +615,43 @@ function OrganizationRows({
   const Chevron = open ? ChevronDown : ChevronRight
   return (
     <>
-      <TableRow className="cursor-pointer" onClick={() => setOpen(!open)}>
-        <TableCell className={`whitespace-normal ${ORG_INDENT[indent].org}`}>
+      <Table.Tr className="cursor-pointer" onClick={() => setOpen(!open)}>
+        <Table.Td className={ORG_INDENT[indent].org}>
           <span className="flex items-start gap-1.5">
             <Chevron className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <span className="flex flex-col">
-              <span className="flex flex-wrap items-center gap-1.5 text-[14px] font-medium text-ink">
-                {org.name}
+              <Group component="span" gap={6}>
+                <Text span fw={500} fz={13.5}>
+                  {org.name}
+                </Text>
                 {!org.isActive && (
-                  <Badge variant="outline" className="border-line-2 text-[10.5px] text-muted-foreground">
+                  <Badge component="span" variant="light" color="gray" size="sm" radius="sm">
                     Inactiva
                   </Badge>
                 )}
-              </span>
-              <span className="text-[11.5px] text-muted-foreground">{numbersHint(org.numbers.length)}</span>
+              </Group>
+              <Text span size="xs" c="dimmed" className="font-mono tabular-nums">
+                {numbersHint(org.numbers.length)}
+              </Text>
             </span>
           </span>
-        </TableCell>
+        </Table.Td>
         <MoneyCells totals={org.totals} />
-      </TableRow>
+      </Table.Tr>
       {open &&
         org.numbers.map(n => (
-          <TableRow key={n.id} className="bg-secondary/30">
-            <TableCell className={`whitespace-normal text-[13px] text-ink ${ORG_INDENT[indent].number}`}>
-              <span className="font-mono whitespace-nowrap">{numberLabel(n)}</span>
-              <div className="text-[11.5px] text-muted-foreground">
+          <Table.Tr key={n.id} className="bg-secondary/30">
+            <Table.Td className={ORG_INDENT[indent].number}>
+              <span className="font-mono whitespace-nowrap tabular-nums">{numberLabel(n)}</span>
+              <Text size="xs" c="dimmed">
                 {n.plan.trial ? 'Prueba' : n.plan.name}
                 {n.responsibleCode && ` · ${n.responsibleCode.code}`}
                 {n.upgraded && ' · subió de plan'}
                 {n.paused && ' · asistente en pausa'}
-              </div>
-            </TableCell>
+              </Text>
+            </Table.Td>
             <MoneyCells totals={n} />
-          </TableRow>
+          </Table.Tr>
         ))}
     </>
   )
@@ -647,20 +686,22 @@ function GroupRow({
 }) {
   const Chevron = open ? ChevronDown : ChevronRight
   return (
-    <TableRow className={`cursor-pointer ${zone ? '' : 'bg-secondary/50 hover:bg-secondary/60'}`} onClick={onToggle}>
-      <TableCell className={`whitespace-normal ${zone ? 'pl-8' : 'pl-3'}`}>
+    <Table.Tr className={`cursor-pointer ${zone ? '' : 'bg-secondary/50 hover:bg-secondary/60'}`} onClick={onToggle}>
+      <Table.Td className={zone ? 'pl-8' : 'pl-3'}>
         <span className="flex items-start gap-1.5">
           <Chevron className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span className="flex flex-col">
-            <span className={zone ? 'text-[13.5px] font-medium text-ink' : 'text-[14px] font-semibold text-ink'}>
+            <Text span fz={zone ? 13.5 : 14} fw={zone ? 500 : 600}>
               {label}
-            </span>
-            <span className="text-[11.5px] font-normal text-muted-foreground">{hint}</span>
+            </Text>
+            <Text span size="xs" c="dimmed">
+              {hint}
+            </Text>
           </span>
         </span>
-      </TableCell>
+      </Table.Td>
       <MoneyCells totals={totals} />
-    </TableRow>
+    </Table.Tr>
   )
 }
 
@@ -716,6 +757,16 @@ function OwnerRows({ group, byId }: { group: BillingOwnerGroup; byId: Organizati
   )
 }
 
+/** A KPI's amount in red when it is negative, in green when `good` says so. */
+function toned(text: string, tone?: 'good' | 'bad') {
+  if (!tone) return text
+  return (
+    <Text span inherit c={tone === 'good' ? 'green' : 'red'}>
+      {text}
+    </Text>
+  )
+}
+
 function PlatformDashboardTab() {
   const [period, setPeriod] = useState(thisMonth)
   const { data, isLoading, isError } = usePlatformBilling(period)
@@ -726,112 +777,130 @@ function PlatformDashboardTab() {
   const byId: OrganizationsById = new Map((data?.organizations ?? []).map(org => [org.id, org]))
   const unsplit = totals !== undefined && totals.lumarsoftMarginUsd === null
 
+  const stats: Stat[] = totals
+    ? [
+        {
+          key: 'billed',
+          label: 'Facturado',
+          value: usd(totals.billedUsd),
+          hint: `${int(totals.activeNumbers)} números activos · ${int(totals.upgradedNumbers)} subieron de plan · ${int(totals.pausedNumbers ?? 0)} en pausa`,
+          icon: Receipt,
+        },
+        {
+          key: 'cost',
+          label: 'Costo Lumarsoft',
+          value: money(totals.costUsd),
+          hint: cost
+            ? `${int(totals.settledTokens)} tokens usados de ${int(totals.planTokens)} de los planes`
+            : 'Sin costo por token configurado',
+          icon: Coins,
+          color: 'gray',
+        },
+        {
+          key: 'margin',
+          label: 'Margen de ganancia',
+          value: toned(
+            money(totals.marginUsd),
+            totals.marginUsd === null ? undefined : totals.marginUsd < 0 ? 'bad' : 'good',
+          ),
+          hint: 'Facturado menos el costo Lumarsoft',
+          icon: TrendingUp,
+          color: 'green',
+        },
+        {
+          key: 'lumarsoft',
+          label: 'Margen Lumarsoft',
+          value: toned(
+            money(totals.lumarsoftMarginUsd),
+            totals.lumarsoftMarginUsd !== null && totals.lumarsoftMarginUsd < 0 ? 'bad' : undefined,
+          ),
+          hint: unsplit ? 'Falta la parte de Nico en la API' : 'Su parte del margen de ganancia',
+          icon: Landmark,
+          color: 'blue',
+        },
+        {
+          key: 'nico',
+          label: 'Margen Nico',
+          value: toned(
+            money(totals.nicoMarginUsd),
+            totals.nicoMarginUsd !== null && totals.nicoMarginUsd < 0 ? 'bad' : undefined,
+          ),
+          hint: unsplit ? 'Falta la parte de Nico en la API' : 'Su parte del margen de ganancia',
+          icon: Handshake,
+          color: 'teal',
+        },
+      ]
+    : []
+
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <Group justify="space-between" align="flex-end" gap="md" mb="md">
         <MonthPicker value={period} onChange={setPeriod} />
-        <p className="max-w-md text-[12.5px] text-muted-foreground">
+        <Text size="xs" c="dimmed" maw={448}>
           {!data
             ? null
             : cost
               ? `Cada mensaje del bot, de la oficina o de un aviso es 1 token y cuesta ${rate(cost.messageUsd)}; cada mensaje de campaña son 2 tokens y cuesta ${rate(cost.campaignMessageUsd)}. El margen de ganancia es lo facturado por el plan menos ese costo, y se reparte entre Lumarsoft y Nico como en la Liquidación.`
               : 'El costo por token no está configurado en la API (PARTNER_COST_PER_MESSAGE_USD): no se calculan el costo ni los márgenes.'}
-        </p>
-      </div>
+        </Text>
+      </Group>
       {data?.closed && (
-        <p className="mb-4 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+        <Text size="xs" c="dimmed" mb="md" className="flex items-center gap-1.5">
           <Lock className="size-3.5 shrink-0" />
           {data.backfilled
             ? 'Mes cerrado después de terminar: se calculó con los planes del día en que se cerró.'
             : 'Mes cerrado: se muestra como quedó el 1 del mes siguiente.'}
-        </p>
+        </Text>
       )}
-      {isError && <p className="mb-4 text-[14px] text-destructive">No se pudo cargar el tablero.</p>}
+      {isError && <PanelState kind="error" title="No se pudo cargar el tablero." className="mb-4" />}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {isLoading || !totals ? (
-          Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-[104px] rounded-xl" />)
-        ) : (
-          <>
-            <Kpi
-              label="Facturado"
-              value={usd(totals.billedUsd)}
-              hint={`${int(totals.activeNumbers)} números activos · ${int(totals.upgradedNumbers)} subieron de plan · ${int(totals.pausedNumbers ?? 0)} en pausa`}
-            />
-            <Kpi
-              label="Costo Lumarsoft"
-              value={money(totals.costUsd)}
-              hint={
-                cost
-                  ? `${int(totals.settledTokens)} tokens usados de ${int(totals.planTokens)} de los planes`
-                  : 'Sin costo por token configurado'
-              }
-            />
-            <Kpi
-              label="Margen de ganancia"
-              value={money(totals.marginUsd)}
-              hint="Facturado menos el costo Lumarsoft"
-              tone={totals.marginUsd === null ? undefined : totals.marginUsd < 0 ? 'bad' : 'good'}
-            />
-            <Kpi
-              label="Margen Lumarsoft"
-              value={money(totals.lumarsoftMarginUsd)}
-              hint={unsplit ? 'Falta la parte de Nico en la API' : 'Su parte del margen de ganancia'}
-              tone={totals.lumarsoftMarginUsd !== null && totals.lumarsoftMarginUsd < 0 ? 'bad' : undefined}
-            />
-            <Kpi
-              label="Margen Nico"
-              value={money(totals.nicoMarginUsd)}
-              hint={unsplit ? 'Falta la parte de Nico en la API' : 'Su parte del margen de ganancia'}
-              tone={totals.nicoMarginUsd !== null && totals.nicoMarginUsd < 0 ? 'bad' : undefined}
-            />
-          </>
-        )}
-      </div>
+      {isLoading || !totals ? <Skeleton h={104} radius="md" mb="md" /> : <StatStrip stats={stats} className="mb-4" />}
 
       {data && hasSharedZones(data) && (
-        <p className="mb-3 text-[12.5px] text-muted-foreground">
+        <Text size="xs" c="dimmed" mb="sm">
           Una zona con más de un Owner aparece debajo de cada uno: los totales de arriba la cuentan una sola vez.
-        </p>
+        </Text>
       )}
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <div className="overflow-x-auto">
-          <Table className="min-w-[920px]">
-            <TableHeader>
-              <TableRow className="border-line-2 hover:bg-transparent">
-                <TableHead className={`h-11 pl-5 ${HEAD}`}>
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table.ScrollContainer minWidth={920}>
+          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+            <Table.Thead className="bg-secondary/40">
+              <Table.Tr className={HEAD_ROW}>
+                <Table.Th pl="md">
                   {ownerGroups ? 'Owner · Zona · Organización · Número' : 'Organización · Número'}
-                </TableHead>
-                <TableHead className={`text-right ${HEAD}`}>Tokens usados</TableHead>
-                <TableHead className={`text-right ${HEAD}`}>Tokens del plan</TableHead>
-                <TableHead className={`text-right ${HEAD}`}>Costo Lumarsoft</TableHead>
-                <TableHead className={`text-right ${HEAD}`}>Margen de ganancia</TableHead>
-                <TableHead className={`text-right ${HEAD}`}>Margen Lumarsoft</TableHead>
-                <TableHead className={`pr-5 text-right ${HEAD}`}>Margen Nico</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+                </Table.Th>
+                <Table.Th ta="right">Tokens usados</Table.Th>
+                <Table.Th ta="right">Tokens del plan</Table.Th>
+                <Table.Th ta="right">Costo Lumarsoft</Table.Th>
+                <Table.Th ta="right">Margen de ganancia</Table.Th>
+                <Table.Th ta="right">Margen Lumarsoft</Table.Th>
+                <Table.Th ta="right" pr="md">
+                  Margen Nico
+                </Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {isLoading && (
-                <TableRow>
-                  <TableCell colSpan={COLUMNS} className="pl-5">
-                    <Skeleton className="h-4 w-full" />
-                  </TableCell>
-                </TableRow>
+                <Table.Tr>
+                  <Table.Td colSpan={COLUMNS} pl="md">
+                    <Skeleton h={16} />
+                  </Table.Td>
+                </Table.Tr>
               )}
               {data?.organizations.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={COLUMNS} className="py-12 text-center text-[14px] text-muted-foreground">
+                <Table.Tr>
+                  <Table.Td colSpan={COLUMNS} ta="center" py="xl" c="dimmed">
                     No hay organizaciones.
-                  </TableCell>
-                </TableRow>
+                  </Table.Td>
+                </Table.Tr>
               )}
               {data && data.organizations.length > 0 && ownerGroups
                 ? ownerGroups.map(group => <OwnerRows key={group.key} group={group} byId={byId} />)
                 : data?.organizations.map(org => <OrganizationRows key={org.id} org={org} />)}
-            </TableBody>
+            </Table.Tbody>
           </Table>
-        </div>
-      </Card>
+        </Table.ScrollContainer>
+      </Paper>
     </>
   )
 }
@@ -865,50 +934,46 @@ function PrincipalBillingView() {
 
   if (!roleLoading && !isDeveloper && !canManageOrg && !isAdmin) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-        <p className="text-[14px] text-muted-foreground">Acceso restringido.</p>
-      </div>
+      <PageContainer>
+        <PanelState kind="empty" icon={Lock} title="Acceso restringido." />
+      </PageContainer>
     )
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">
-            {isDeveloper ? 'Plataforma' : 'Planes y consumo'}
-          </div>
-          <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">Facturación</h1>
-          <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
-            {isDeveloper
-              ? 'Lo que se factura a cada organización contra el costo Lumarsoft de sus tokens, cómo se reparte el margen con Nico y el catálogo de planes. Los precios solo los ves vos: las organizaciones ven sus planes en tokens.'
-              : 'Cada número tiene un plan de tokens por mes: cada mensaje que envía el asistente, la oficina desde el panel o un aviso cuenta 1 token, y cada mensaje de campaña, 2. Cuando un número llega al límite de su plan, el asistente se pausa y elegís si pasa al siguiente.'}
-          </p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Facturación"
+        icon={Receipt}
+        description={
+          isDeveloper
+            ? 'Lo que se factura a cada organización contra el costo Lumarsoft de sus tokens, cómo se reparte el margen con Nico y el catálogo de planes. Los precios solo los ves vos: las organizaciones ven sus planes en tokens.'
+            : 'Cada número tiene un plan de tokens por mes: cada mensaje que envía el asistente, la oficina desde el panel o un aviso cuenta 1 token, y cada mensaje de campaña, 2. Cuando un número llega al límite de su plan, el asistente se pausa y elegís si pasa al siguiente.'
+        }
+      />
 
       <RequirePrincipal showFilter={false}>
         {(isDeveloper || canManageOrg) && (
-          <Tabs value={current} onValueChange={v => setTab(v as BillingTab)} className="mb-5">
-            <TabsList>
+          <Tabs value={current} onChange={v => v && setTab(v as BillingTab)} mb="lg">
+            <Tabs.List>
               {isDeveloper ? (
                 <>
-                  <TabsTrigger value="tablero">Tablero</TabsTrigger>
-                  <TabsTrigger value="liquidacion">Liquidación</TabsTrigger>
+                  <Tabs.Tab value="tablero">Tablero</Tabs.Tab>
+                  <Tabs.Tab value="liquidacion">Liquidación</Tabs.Tab>
                 </>
               ) : (
                 <>
-                  <TabsTrigger value="consumo">Consumo</TabsTrigger>
-                  <TabsTrigger value="administradores">Por administrador</TabsTrigger>
+                  <Tabs.Tab value="consumo">Consumo</Tabs.Tab>
+                  <Tabs.Tab value="administradores">Por administrador</Tabs.Tab>
                 </>
               )}
-              <TabsTrigger value="planes">Planes</TabsTrigger>
-            </TabsList>
+              <Tabs.Tab value="planes">Planes</Tabs.Tab>
+            </Tabs.List>
           </Tabs>
         )}
 
         {roleLoading ? (
-          <Skeleton className="h-[200px] rounded-xl" />
+          <PanelState kind="loading" />
         ) : isDeveloper ? (
           current === 'planes' ? (
             <PlatformPlansTab />
@@ -925,6 +990,6 @@ function PrincipalBillingView() {
           <ConsumptionTab canAssign={canManageOrg} />
         )}
       </RequirePrincipal>
-    </div>
+    </PageContainer>
   )
 }

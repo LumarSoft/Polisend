@@ -1,18 +1,18 @@
 'use client'
 
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Paper, SimpleGrid, Text } from '@mantine/core'
 import type { BalanceMetricKey, BalanceMonth } from '@/types/api/balance'
 import { formatBalanceValue, BALANCE_METRIC_INFO, shortPeriodLabel, periodLabel } from '../lib/balance-format'
 
 // Same palette as the dashboard: green = healthy, red = problem, ember = the organization's accent.
 const COLORS = {
   ember: 'var(--color-ember)',
-  emerald: '#10b981',
-  amber: '#f5c060',
-  red: '#ef4444',
-  sky: '#3b82f6',
-  slate: '#94a3b8',
+  emerald: 'var(--mantine-color-green-6)',
+  amber: 'var(--mantine-color-yellow-5)',
+  red: 'var(--mantine-color-red-6)',
+  sky: 'var(--mantine-color-blue-6)',
+  slate: 'var(--mantine-color-gray-5)',
 } as const
 
 interface Series {
@@ -52,7 +52,7 @@ function BalanceTooltip({ active, payload }: { active?: boolean; payload?: Toolt
           <div key={String(entry.dataKey)} className="flex items-center gap-2">
             <span className="inline-block size-2.5 rounded-full" style={{ background: entry.color }} />
             <span className="text-muted-foreground">{entry.name}</span>
-            <span className="ml-auto pl-3 font-medium text-ink">
+            <span className="ml-auto pl-3 font-mono font-medium text-ink tabular-nums">
               {info ? formatBalanceValue(info, value) : (value ?? 'sin dato')}
             </span>
           </div>
@@ -64,13 +64,15 @@ function BalanceTooltip({ active, payload }: { active?: boolean; payload?: Toolt
 
 function ChartCard({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <Card className="border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-[15px] text-ink">{title}</CardTitle>
-        <p className="text-[12.5px] text-muted-foreground">{subtitle}</p>
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <Paper withBorder radius="md" p="md">
+      <Text fz={14} fw={600}>
+        {title}
+      </Text>
+      <Text size="xs" c="dimmed" mt={2}>
+        {subtitle}
+      </Text>
+      <div className="mt-4">{children}</div>
+    </Paper>
   )
 }
 
@@ -117,7 +119,7 @@ function EvolutionLine({ months, series }: { months: BalanceMonth[]; series: Ser
               dataKey={s.key}
               name={s.name}
               stroke={s.color}
-              strokeWidth={2.5}
+              strokeWidth={2}
               dot={{ r: 3 }}
               // A month without data stays a gap: joining it would invent a value.
               connectNulls={false}
@@ -140,7 +142,7 @@ function EvolutionBars({ months, series }: { months: BalanceMonth[]; series: Ser
           <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={44} tick={axisTick} />
           <Tooltip cursor={{ fill: 'var(--color-ember-soft)' }} content={<BalanceTooltip />} />
           {series.map(s => (
-            <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={28} />
+            <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[3, 3, 0, 0]} maxBarSize={24} />
           ))}
         </BarChart>
       </ResponsiveContainer>
@@ -152,7 +154,7 @@ function EvolutionBars({ months, series }: { months: BalanceMonth[]; series: Ser
 /** How the organization moved month to month. Months without data show as gaps. */
 export function BalanceCharts({ months }: { months: BalanceMonth[] }) {
   return (
-    <div className="mt-5 grid gap-4 lg:grid-cols-2">
+    <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md" mt="md">
       <ChartCard title="Pólizas vigentes" subtitle="Cuántas pólizas quedaron vigentes al cierre de cada mes">
         <EvolutionLine months={months} series={[{ key: 'policiesInForce', name: 'Vigentes', color: COLORS.ember }]} />
       </ChartCard>
@@ -196,6 +198,6 @@ export function BalanceCharts({ months }: { months: BalanceMonth[] }) {
           ]}
         />
       </ChartCard>
-    </div>
+    </SimpleGrid>
   )
 }

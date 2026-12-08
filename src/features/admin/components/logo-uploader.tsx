@@ -1,9 +1,9 @@
 'use client'
 
 import { useRef } from 'react'
-import { ImageUp, Loader2, Trash2 } from 'lucide-react'
+import { ImageUp, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { Button, Group } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { PanelBrand } from '../lib/org-brand'
 import { OrgMark } from './org-mark'
@@ -49,10 +49,10 @@ export function LogoUploader({ brand, upload, remove, canEdit }: LogoUploaderPro
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
-      <OrgMark brand={brand} size={64} className="rounded-xl border border-line-2 shadow-sm" />
+    <Group gap="md">
+      <OrgMark brand={brand} size={64} className="rounded-md border border-line-2" />
       {canEdit && (
-        <div className="flex flex-wrap items-center gap-2">
+        <Group gap="xs">
           <input
             ref={input}
             type="file"
@@ -65,18 +65,21 @@ export function LogoUploader({ brand, upload, remove, canEdit }: LogoUploaderPro
           />
           <Button
             type="button"
-            variant="outline"
-            disabled={busy}
+            variant="default"
+            size="sm"
+            disabled={busy && !upload.isPending}
+            loading={upload.isPending}
             onClick={() => input.current?.click()}
-            className="border-line-2"
+            leftSection={<ImageUp className="size-4" />}
           >
-            {upload.isPending ? <Loader2 className="size-4 animate-spin" /> : <ImageUp className="size-4" />}
             {brand.logoUrl ? 'Cambiar logo' : 'Subir logo'}
           </Button>
           {brand.logoUrl && (
             <Button
               type="button"
-              variant="ghost"
+              variant="subtle"
+              color="red"
+              size="sm"
               disabled={busy}
               onClick={() =>
                 remove.mutate(undefined, {
@@ -84,14 +87,13 @@ export function LogoUploader({ brand, upload, remove, canEdit }: LogoUploaderPro
                   onError: error => failed(error, 'No se pudo quitar el logo'),
                 })
               }
-              className="text-ink-3 hover:bg-destructive/10 hover:text-destructive"
+              leftSection={<Trash2 className="size-4" />}
             >
-              <Trash2 className="size-4" />
               Quitar
             </Button>
           )}
-        </div>
+        </Group>
       )}
-    </div>
+    </Group>
   )
 }

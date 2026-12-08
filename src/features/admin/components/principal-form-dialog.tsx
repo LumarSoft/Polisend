@@ -1,18 +1,8 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Loader2, Mail, Plus, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Mail, Plus, X } from 'lucide-react'
+import { ActionIcon, Button, Group, Modal, Paper, Select, Stack, Text, TextInput } from '@mantine/core'
 import type { NewPrincipalCode } from '@/types/api/hierarchy'
 import { CODE_HINT, isValidCode } from '../lib/producer-code'
 
@@ -45,8 +35,8 @@ interface PrincipalFormDialogProps {
   onSubmit: (values: PrincipalFormValues) => void
 }
 
-const SELECT =
-  'h-9 w-full rounded-md border border-line-2 bg-paper px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-ember-ring'
+/** The "Sin zona" option of the zone selector (a Mantine option needs a non-empty value). */
+const NO_ZONE = 'none'
 
 /**
  * "Nuevo principal": zone, name, master code and its productores (codes with holder). The Owner creates it in one of its
@@ -55,15 +45,12 @@ const SELECT =
  */
 export function PrincipalFormDialog({ open, onOpenChange, title, description, ...form }: PrincipalFormDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-[520px]">
-        <DialogHeader>
-          <DialogTitle className="font-display text-[20px]">{title}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        {open && <PrincipalForm {...form} onCancel={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+    <Modal opened={open} onClose={() => onOpenChange(false)} centered size={520} title={<Text fw={600}>{title}</Text>}>
+      <Text size="sm" c="dimmed" mb="md">
+        {description}
+      </Text>
+      {open && <PrincipalForm {...form} onCancel={() => onOpenChange(false)} />}
+    </Modal>
   )
 }
 
@@ -133,137 +120,146 @@ function PrincipalForm({
     })
   }
 
-  const show = (message: string | null) =>
-    submitted && message ? <p className="text-[12px] text-destructive">{message}</p> : null
+  const show = (message: string | null) => (submitted && message ? message : null)
+
+  // A required zone has no empty option once one is chosen; an optional one offers «Sin zona».
+  const zoneOptions = [
+    ...(zoneRequired ? [] : [{ value: NO_ZONE, label: 'Sin zona' }]),
+    ...zones.map(zone => ({ value: String(zone.id), label: zone.name })),
+  ]
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 py-2" noValidate>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="principal-zone">Zona{zoneRequired ? '' : ' (opcional)'}</Label>
-        <select
+    <form onSubmit={submit} noValidate>
+      <Stack gap="md">
+        <Select
           id="principal-zone"
-          value={zoneId === null ? '' : String(zoneId)}
-          onChange={event => setZoneId(event.target.value ? Number(event.target.value) : null)}
-          className={SELECT}
-        >
-          {(!zoneRequired || zoneId === null) && (
-            <option value="">{zoneRequired ? 'Elegí una zona' : 'Sin zona'}</option>
-          )}
-          {zones.map(zone => (
-            <option key={zone.id} value={zone.id}>
-              {zone.name}
-            </option>
-          ))}
-        </select>
-        {show(errors.zone)}
-      </div>
+          label={`Zona${zoneRequired ? '' : ' (opcional)'}`}
+          placeholder="Elegí una zona"
+          data={zoneOptions}
+          value={zoneId === null ? (zoneRequired ? null : NO_ZONE) : String(zoneId)}
+          onChange={value => setZoneId(value && value !== NO_ZONE ? Number(value) : null)}
+          allowDeselect={false}
+          error={show(errors.zone)}
+        />
 
-      <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="principal-name">Nombre del principal</Label>
-          <Input
+        <div className="grid gap-3 sm:grid-cols-[1fr_9rem]">
+          <TextInput
             id="principal-name"
+            label="Nombre del principal"
             maxLength={120}
             value={name}
-            onChange={event => setName(event.target.value)}
+            onChange={event => setName(event.currentTarget.value)}
             placeholder="ACME Seguros SRL"
-            autoFocus
+            data-autofocus
+            error={show(errors.name)}
           />
-          {show(errors.name)}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="principal-master">Código master{masterRequired ? '' : ' (opcional)'}</Label>
-          <Input
+          <TextInput
             id="principal-master"
+            label={`Código master${masterRequired ? '' : ' (opcional)'}`}
             maxLength={20}
             value={masterCode}
-            onChange={event => setMasterCode(event.target.value)}
+            onChange={event => setMasterCode(event.currentTarget.value)}
             placeholder="11425"
-            className="font-mono"
+            classNames={{ input: 'font-mono' }}
+            error={show(errors.master)}
           />
-          {show(errors.master)}
         </div>
-      </div>
 
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <Label>Productores (opcional)</Label>
-          <Button type="button" variant="ghost" size="sm" className="h-7 text-[12px]" onClick={addRow}>
-            <Plus className="size-3.5" /> Agregar código
-          </Button>
-        </div>
-        {rows.length === 0 ? (
-          <p className="text-[12px] text-muted-foreground">
-            Cada productor es un código de Triunfo con su titular.{master ? ' El código master ya queda cargado.' : ''}{' '}
-            Podés sumar más ahora o después, desde los códigos del principal.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {rows.map((row, index) => (
-              <div key={row.key} className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <Input
-                    aria-label={`Código ${index + 1}`}
-                    maxLength={20}
-                    value={row.code}
-                    onChange={event => updateRow(row.key, { code: event.target.value })}
-                    placeholder="14831"
-                    className="h-9 w-32 font-mono"
-                  />
-                  <Input
-                    aria-label={`Titular del código ${index + 1}`}
-                    maxLength={120}
-                    value={row.holderName}
-                    onChange={event => updateRow(row.key, { holderName: event.target.value })}
-                    placeholder="Titular (opcional)"
-                    className="h-9 flex-1"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-9 shrink-0 text-muted-foreground"
-                    onClick={() => setRows(prev => prev.filter(r => r.key !== row.key))}
-                    aria-label={`Quitar el código ${index + 1}`}
-                  >
-                    <X className="size-4" />
-                  </Button>
-                </div>
-                {show(rowErrors[index])}
-              </div>
-            ))}
-          </div>
+        <Stack gap={8}>
+          <Group justify="space-between" gap="xs">
+            <Text size="sm" fw={500}>
+              Productores (opcional)
+            </Text>
+            <Button
+              type="button"
+              variant="subtle"
+              size="compact-sm"
+              onClick={addRow}
+              leftSection={<Plus className="size-3.5" />}
+            >
+              Agregar código
+            </Button>
+          </Group>
+          {rows.length === 0 ? (
+            <Text size="xs" c="dimmed">
+              Cada productor es un código de Triunfo con su titular.
+              {master ? ' El código master ya queda cargado.' : ''} Podés sumar más ahora o después, desde los códigos
+              del principal.
+            </Text>
+          ) : (
+            <Stack gap={8}>
+              {rows.map((row, index) => (
+                <Stack key={row.key} gap={4}>
+                  <Group gap="xs" wrap="nowrap">
+                    <TextInput
+                      aria-label={`Código ${index + 1}`}
+                      maxLength={20}
+                      value={row.code}
+                      onChange={event => updateRow(row.key, { code: event.currentTarget.value })}
+                      placeholder="14831"
+                      w={128}
+                      classNames={{ input: 'font-mono' }}
+                    />
+                    <TextInput
+                      aria-label={`Titular del código ${index + 1}`}
+                      maxLength={120}
+                      value={row.holderName}
+                      onChange={event => updateRow(row.key, { holderName: event.currentTarget.value })}
+                      placeholder="Titular (opcional)"
+                      className="flex-1"
+                    />
+                    <ActionIcon
+                      type="button"
+                      variant="subtle"
+                      color="gray"
+                      size="lg"
+                      onClick={() => setRows(prev => prev.filter(r => r.key !== row.key))}
+                      aria-label={`Quitar el código ${index + 1}`}
+                    >
+                      <X className="size-4" />
+                    </ActionIcon>
+                  </Group>
+                  {show(rowErrors[index]) && (
+                    <Text size="xs" c="red">
+                      {rowErrors[index]}
+                    </Text>
+                  )}
+                </Stack>
+              ))}
+            </Stack>
+          )}
+        </Stack>
+
+        {withFirstAccount && (
+          <Paper withBorder radius="md" p="sm" className="bg-secondary/40">
+            <TextInput
+              id="principal-admin-email"
+              label="Primer SuperAdmin (opcional)"
+              type="email"
+              value={adminEmail}
+              onChange={event => setAdminEmail(event.currentTarget.value)}
+              placeholder="persona@empresa.com"
+              error={show(errors.adminEmail)}
+            />
+            <Group gap={6} align="flex-start" wrap="nowrap" mt={8}>
+              <Mail className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+              <Text size="xs" c="dimmed">
+                Le llega una invitación a ese correo para que elija su contraseña (vence en 72 horas). Vos no elegís ni
+                ves ninguna contraseña. Sin correo, el principal queda sin usuarios.
+              </Text>
+            </Group>
+          </Paper>
         )}
-      </div>
 
-      {withFirstAccount && (
-        <div className="flex flex-col gap-2 rounded-lg border border-line-2 bg-secondary/40 p-3">
-          <Label htmlFor="principal-admin-email">Primer SuperAdmin (opcional)</Label>
-          <Input
-            id="principal-admin-email"
-            type="email"
-            value={adminEmail}
-            onChange={event => setAdminEmail(event.target.value)}
-            placeholder="persona@empresa.com"
-          />
-          {show(errors.adminEmail)}
-          <p className="flex items-start gap-1.5 text-[12px] text-muted-foreground">
-            <Mail className="mt-0.5 size-3.5 shrink-0" />
-            Le llega una invitación a ese correo para que elija su contraseña (vence en 72 horas). Vos no elegís ni ves
-            ninguna contraseña. Sin correo, el principal queda sin usuarios.
-          </p>
-        </div>
-      )}
-
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={saving}>
-          {saving && <Loader2 className="size-4 animate-spin" />}
-          {submitLabel}
-        </Button>
-      </DialogFooter>
+        <Group justify="flex-end" gap="xs" mt="xs">
+          <Button type="button" variant="default" onClick={onCancel}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={saving}>
+            {submitLabel}
+          </Button>
+        </Group>
+      </Stack>
     </form>
   )
 }

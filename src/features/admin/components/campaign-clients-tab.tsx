@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import {
   AlertCircle,
@@ -11,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ListTodo,
-  Loader2,
   MoreVertical,
   RotateCcw,
   Search,
@@ -25,24 +24,25 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+  ActionIcon,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Menu,
+  Modal,
+  Paper,
+  Select,
+  Skeleton,
+  Stack,
+  Table,
+  Text,
+  Textarea,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { ApiError } from '@/lib/api-client'
 import type {
@@ -70,7 +70,7 @@ import {
   formatPremium,
   LOST_REASON_LABELS,
   LOST_REASON_ORDER,
-  OPPORTUNITY_STATUS_CLASSES,
+  OPPORTUNITY_STATUS_COLORS,
   OPPORTUNITY_STATUS_LABELS,
   OPPORTUNITY_STATUS_ORDER,
   sendBlockedReason,
@@ -78,15 +78,27 @@ import {
 } from '../lib/campaigns-format'
 import { ScopeFilter, type ScopeFilterValue } from './scope-filter'
 
+import { PanelState } from './panel-ui'
+
 const PAGE_SIZE = 25
-const HEAD = 'text-[11px] uppercase tracking-[0.12em] text-faint'
 const COLUMNS = 7
 /** What the API takes in one "Crear tarea". */
 const MAX_TASKS = 50
 
-const SELECT = 'h-9 w-full min-w-0 rounded-md border border-line-2 bg-background px-2.5 text-[12.5px] text-ink-3'
-const TEXTAREA =
-  'min-h-20 w-full rounded-md border border-line-2 bg-background px-2.5 py-2 text-[13px] text-ink-3 outline-none focus:border-ember-ring'
+/** The Select value of an empty choice ("Todos…", "Sin asignar"): the state keeps it as ''. */
+const ANY = '__any__'
+const fromSelect = (value: string | null) => (!value || value === ANY ? '' : value)
+
+/** " (3)" after an action's label, with the count in the panel's mono numbers. */
+function CountSuffix({ value }: { value: number }) {
+  if (value <= 0) return null
+  return (
+    <>
+      {' ('}
+      <span className="font-mono tabular-nums">{value}</span>)
+    </>
+  )
+}
 
 const failed = (error: unknown, fallback: string) =>
   toast.error(error instanceof ApiError && error.status < 500 ? error.message : fallback)
@@ -102,13 +114,24 @@ function FollowUpBadge({ candidate }: { candidate: CampaignCandidate }) {
     const status = candidate.opportunity?.status
     // Answered, closed or already on the last contact: nothing else goes out.
     if ((status && status !== 'CONTACTED') || followUp.step >= followUp.of) return null
-    return <div className="mt-1 text-[11px] text-muted-foreground">Sigue otro contacto si no responde</div>
+    return (
+      <Text size="xs" c="dimmed" mt={4}>
+        Sigue otro contacto si no responde
+      </Text>
+    )
   }
   return (
-    <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10.5px] font-medium text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400">
-      <BellRing className="size-3" />
+    <Badge
+      variant="light"
+      color="yellow"
+      size="sm"
+      radius="sm"
+      tt="none"
+      mt={4}
+      leftSection={<BellRing className="size-3" />}
+    >
       {followUp.label}
-    </span>
+    </Badge>
   )
 }
 
@@ -120,52 +143,48 @@ function LastMessageCell({ candidate }: { candidate: CampaignCandidate }) {
   switch (message.status) {
     case 'SENDING':
       return (
-        <span className="inline-flex items-center gap-1 text-[12px] text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          Enviando…
-        </span>
+        <Group gap={4} wrap="nowrap">
+          <Loader size={12} />
+          <Text size="xs" c="dimmed">
+            Enviando…
+          </Text>
+        </Group>
       )
     case 'SENT': {
       // Meta took it; only its later callbacks say the client got it.
       const delivered = !!message.deliveredAt
       return (
-        <div
-          className={cn(
-            'text-[12px]',
-            delivered ? 'text-emerald-700 dark:text-emerald-400' : 'text-sky-700 dark:text-sky-300',
-          )}
-        >
-          <span className="inline-flex items-center gap-1">
+        <div>
+          <Text size="xs" c={delivered ? 'green' : 'blue'} className="inline-flex items-center gap-1">
             <WhatsAppIcon className="size-3.5" />
             {message.readAt ? 'Leído' : delivered ? 'Entregado' : 'Enviado, sin entregar'}
-          </span>
-          <div className="text-[11px] text-muted-foreground">{when}</div>
+          </Text>
+          <Text size="xs" c="dimmed" className="font-mono tabular-nums">
+            {when}
+          </Text>
         </div>
       )
     }
     case 'MARKED':
       return (
-        <div className="text-[12px] text-emerald-700 dark:text-emerald-400">
-          <span className="inline-flex items-center gap-1">
+        <div>
+          <Text size="xs" c="green" className="inline-flex items-center gap-1">
             <CheckCheck className="size-3.5" />
             Contactado
-          </span>
-          <div className="text-[11px] text-muted-foreground">{when}</div>
+          </Text>
+          <Text size="xs" c="dimmed" className="font-mono tabular-nums">
+            {when}
+          </Text>
         </div>
       )
     case 'FAILED':
       return (
-        <TooltipProvider delayDuration={150}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex cursor-default items-center gap-1 text-[12px] text-destructive">
-                <AlertCircle className="size-3.5" />
-                {message.sentAt ? 'No se entregó' : 'No se envió'}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">{message.error ?? 'No se pudo enviar el mensaje.'}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip label={message.error ?? 'No se pudo enviar el mensaje.'} multiline maw={320} openDelay={150}>
+          <Text component="span" size="xs" c="red" className="inline-flex cursor-default items-center gap-1">
+            <AlertCircle className="size-3.5" />
+            {message.sentAt ? 'No se entregó' : 'No se envió'}
+          </Text>
+        </Tooltip>
       )
   }
 }
@@ -185,23 +204,29 @@ function OpportunityCell({ opportunity }: { opportunity: CampaignOpportunity | n
             ? opportunity.repliedAt
             : opportunity.contactedAt)
   return (
-    <div className="space-y-1">
-      <span
-        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${OPPORTUNITY_STATUS_CLASSES[status]}`}
-      >
+    <Stack gap={4} align="flex-start">
+      <Badge variant="light" color={OPPORTUNITY_STATUS_COLORS[status]} size="sm" radius="sm">
         {OPPORTUNITY_STATUS_LABELS[status]}
-        {when && status !== 'NEW' && <span className="ml-1 font-normal opacity-80">{formatDate(when)}</span>}
-      </span>
+        {when && status !== 'NEW' && (
+          <span className="ml-1 font-mono font-normal tabular-nums opacity-80">{formatDate(when)}</span>
+        )}
+      </Badge>
       {opportunity?.assignedTo && (
-        <div className="truncate text-[11.5px] text-ink-3">{opportunity.assignedTo.name ?? 'Sin nombre'}</div>
+        <Text size="xs" truncate maw="100%">
+          {opportunity.assignedTo.name ?? 'Sin nombre'}
+        </Text>
       )}
       {status === 'LOST' && opportunity?.lostReasonLabel && (
-        <div className="text-[11px] text-muted-foreground">{opportunity.lostReasonLabel}</div>
+        <Text size="xs" c="dimmed">
+          {opportunity.lostReasonLabel}
+        </Text>
       )}
       {status === 'WON' && opportunity?.wonPremium != null && (
-        <div className="text-[11px] text-muted-foreground">Prima {formatPremium(opportunity.wonPremium)}</div>
+        <Text size="xs" c="dimmed">
+          Prima <span className="font-mono tabular-nums">{formatPremium(opportunity.wonPremium)}</span>
+        </Text>
       )}
-    </div>
+    </Stack>
   )
 }
 
@@ -223,12 +248,12 @@ function SortableHead({
   by: CampaignSortField
   sort: CampaignSort | null
   onSort: (by: CampaignSortField) => void
-  className: string
+  className?: string
 }) {
   const order = sort?.by === by ? sort.order : null
   const Icon = order === 'asc' ? ArrowUp : order === 'desc' ? ArrowDown : ArrowUpDown
   return (
-    <TableHead
+    <Table.Th
       className={className}
       aria-sort={order === 'asc' ? 'ascending' : order === 'desc' ? 'descending' : 'none'}
     >
@@ -236,12 +261,15 @@ function SortableHead({
         type="button"
         onClick={() => onSort(by)}
         title={`Ordenar por ${label.toLowerCase()}`}
-        className={`inline-flex items-center gap-1 uppercase tracking-[0.12em] transition-colors hover:text-ink ${order ? 'text-ink-3' : ''}`}
+        className={cn(
+          'inline-flex items-center gap-1 tracking-wide uppercase transition-colors hover:text-foreground',
+          order && 'text-foreground',
+        )}
       >
         {label}
         <Icon className={order ? 'size-3.5' : 'size-3.5 opacity-40'} />
       </button>
-    </TableHead>
+    </Table.Th>
   )
 }
 
@@ -283,51 +311,73 @@ function CampaignFilterSelect({
   return (
     <div className="flex flex-col gap-2 empty:hidden sm:flex-row">
       {campaign.filters?.includes('coverage') && (
-        <select
-          value={coverage}
-          onChange={e => onCoverage(e.target.value)}
-          className={SELECT}
+        <Select
+          value={coverage || ANY}
+          onChange={value => onCoverage(fromSelect(value))}
+          data={[
+            { value: ANY, label: 'Todas las coberturas' },
+            ...coverageChoices.map(option => ({
+              value: option.value,
+              label: option.count ? `Cobertura ${option.value} (${option.count})` : `Cobertura ${option.value}`,
+            })),
+          ]}
+          allowDeselect={false}
+          size="sm"
           aria-label="Filtrar por cobertura"
-        >
-          <option value="">Todas las coberturas</option>
-          {coverageChoices.map(option => (
-            <option key={option.value} value={option.value}>
-              {option.count ? `Cobertura ${option.value} (${option.count})` : `Cobertura ${option.value}`}
-            </option>
-          ))}
-        </select>
+          className="w-full min-w-0"
+        />
       )}
       {campaign.filters?.includes('gap') && (gapChoices.length > 0 || gap) && (
-        <select
-          value={gap}
-          onChange={e => onGap(e.target.value)}
-          className={SELECT}
+        <Select
+          value={gap || ANY}
+          onChange={value => onGap(fromSelect(value))}
+          data={[
+            { value: ANY, label: 'Le falta: cualquier cosa' },
+            ...gapChoices.map(option => ({
+              value: option.value,
+              label: option.count ? `Le falta: ${option.label} (${option.count})` : `Le falta: ${option.label}`,
+            })),
+          ]}
+          allowDeselect={false}
+          size="sm"
           aria-label="Filtrar por lo que le falta"
-        >
-          <option value="">Le falta: cualquier cosa</option>
-          {gapChoices.map(option => (
-            <option key={option.value} value={option.value}>
-              {option.count ? `Le falta: ${option.label} (${option.count})` : `Le falta: ${option.label}`}
-            </option>
-          ))}
-        </select>
+          className="w-full min-w-0"
+        />
       )}
       {campaign.filters?.includes('reason') && (
-        <select
-          value={reason}
-          onChange={e => onReason(e.target.value as CancellationReason | '')}
-          className={SELECT}
+        <Select
+          value={reason || ANY}
+          onChange={value => onReason(fromSelect(value) as CancellationReason | '')}
+          data={[
+            { value: ANY, label: 'Todos los motivos' },
+            ...reasonChoices.map(option => ({
+              value: option.value,
+              label: option.count ? `${option.label} (${option.count})` : option.label,
+            })),
+          ]}
+          allowDeselect={false}
+          size="sm"
           aria-label="Filtrar por motivo"
-        >
-          <option value="">Todos los motivos</option>
-          {reasonChoices.map(option => (
-            <option key={option.value} value={option.value}>
-              {option.count ? `${option.label} (${option.count})` : option.label}
-            </option>
-          ))}
-        </select>
+          className="w-full min-w-0"
+        />
       )}
     </div>
+  )
+}
+
+/** The people of the office as a Select's choices. */
+const personChoices = (people: TaskPerson[]) =>
+  people.map(person => ({ value: String(person.id), label: person.name ?? person.email }))
+
+/** A dialog's footer: Cancelar and the action. */
+function DialogFooter({ onClose, busy, children }: { onClose: () => void; busy: boolean; children: ReactNode }) {
+  return (
+    <Group justify="flex-end" gap="xs" mt="lg">
+      <Button type="button" variant="default" onClick={onClose} disabled={busy}>
+        Cancelar
+      </Button>
+      {children}
+    </Group>
   )
 }
 
@@ -347,37 +397,40 @@ function SendDialog({
 }) {
   const sample = candidates[0]
   return (
-    <Dialog open={candidates.length > 0} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {candidates.length === 1
-              ? 'Enviar 1 mensaje por WhatsApp'
-              : `Enviar ${candidates.length} mensajes por WhatsApp`}
-          </DialogTitle>
-          <DialogDescription>
-            Cada cliente recibe este mensaje con sus datos. Lo que responda llega a la bandeja de Whatsapp.
-          </DialogDescription>
-        </DialogHeader>
-        {sample && (
-          <div className="whitespace-pre-wrap rounded-lg border border-line-2 bg-secondary/40 p-3 text-[13px] leading-relaxed text-ink-3">
+    <Modal
+      opened={candidates.length > 0}
+      onClose={() => !pending && onClose()}
+      closeOnClickOutside={!pending}
+      closeOnEscape={!pending}
+      centered
+      size="lg"
+      title={
+        <Text fw={600}>
+          {candidates.length === 1
+            ? 'Enviar 1 mensaje por WhatsApp'
+            : `Enviar ${candidates.length} mensajes por WhatsApp`}
+        </Text>
+      }
+    >
+      <Text size="sm" c="dimmed">
+        Cada cliente recibe este mensaje con sus datos. Lo que responda llega a la bandeja de Whatsapp.
+      </Text>
+      {sample && (
+        <Paper withBorder radius="md" p="sm" mt="sm" className="bg-secondary/40">
+          <Text size="sm" className="leading-relaxed whitespace-pre-wrap">
             {candidateMessage(campaign, sample)}
-          </div>
-        )}
-        <p className="text-[12px] text-muted-foreground">
-          Cada mensaje de campaña cuenta 2 tokens del plan del número.
-        </p>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} className="border-line-2">
-            Cancelar
-          </Button>
-          <Button type="button" disabled={pending} onClick={onConfirm}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            Enviar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+          </Text>
+        </Paper>
+      )}
+      <Text size="xs" c="dimmed" mt="sm">
+        Cada mensaje de campaña cuenta 2 tokens del plan del número.
+      </Text>
+      <DialogFooter onClose={onClose} busy={pending}>
+        <Button type="button" loading={pending} onClick={onConfirm} leftSection={<Send className="size-4" />}>
+          Enviar
+        </Button>
+      </DialogFooter>
+    </Modal>
   )
 }
 
@@ -399,31 +452,36 @@ function AssignDialog({
 }) {
   const [chosen, setChosen] = useState<string>(current ? String(current) : '')
   return (
-    <Dialog open={count > 0} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{count === 1 ? 'Asignar la oportunidad' : `Asignar ${count} oportunidades`}</DialogTitle>
-          <DialogDescription>Quien la sigue la ve en «Solo las mías» y en los resultados.</DialogDescription>
-        </DialogHeader>
-        <select value={chosen} onChange={e => setChosen(e.target.value)} className={SELECT} aria-label="Asesor">
-          <option value="">Sin asignar</option>
-          {people.map(person => (
-            <option key={person.id} value={person.id}>
-              {person.name ?? person.email}
-            </option>
-          ))}
-        </select>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} className="border-line-2">
-            Cancelar
-          </Button>
-          <Button type="button" disabled={pending} onClick={() => onConfirm(chosen ? Number(chosen) : null)}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <UserPlus className="size-4" />}
-            Asignar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Modal
+      opened={count > 0}
+      onClose={() => !pending && onClose()}
+      closeOnClickOutside={!pending}
+      closeOnEscape={!pending}
+      centered
+      title={<Text fw={600}>{count === 1 ? 'Asignar la oportunidad' : `Asignar ${count} oportunidades`}</Text>}
+    >
+      <Text size="sm" c="dimmed" mb="sm">
+        Quien la sigue la ve en «Solo las mías» y en los resultados.
+      </Text>
+      <Select
+        value={chosen || ANY}
+        onChange={value => setChosen(fromSelect(value))}
+        data={[{ value: ANY, label: 'Sin asignar' }, ...personChoices(people)]}
+        allowDeselect={false}
+        size="sm"
+        aria-label="Asesor"
+      />
+      <DialogFooter onClose={onClose} busy={pending}>
+        <Button
+          type="button"
+          loading={pending}
+          onClick={() => onConfirm(chosen ? Number(chosen) : null)}
+          leftSection={<UserPlus className="size-4" />}
+        >
+          Asignar
+        </Button>
+      </DialogFooter>
+    </Modal>
   )
 }
 
@@ -445,66 +503,65 @@ function TasksDialog({
   const [dueDate, setDueDate] = useState('')
   const [note, setNote] = useState('')
   return (
-    <Dialog open={count > 0} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{count === 1 ? 'Crear 1 tarea' : `Crear ${count} tareas`}</DialogTitle>
-          <DialogDescription>
-            Una tarea por cliente en la sección Tareas, con sus datos y a quién llamar. Esa persona también queda a
-            cargo de la oportunidad.
-          </DialogDescription>
-        </DialogHeader>
-        <label className="block text-[12.5px] text-ink-3">
-          Para quién
-          <select value={chosen} onChange={e => setChosen(e.target.value)} className={`mt-1 ${SELECT}`}>
-            <option value="">Elegí una persona</option>
-            {people.map(person => (
-              <option key={person.id} value={person.id}>
-                {person.name ?? person.email}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-[12.5px] text-ink-3">
-          Para cuándo (opcional)
-          <Input
-            type="date"
-            value={dueDate}
-            onChange={e => setDueDate(e.target.value)}
-            className="mt-1 h-9 border-line-2 text-[13px]"
-          />
-        </label>
-        <label className="block text-[12.5px] text-ink-3">
-          Qué hay que hacer (opcional)
-          <textarea
-            value={note}
-            onChange={e => setNote(e.target.value)}
-            maxLength={1000}
-            placeholder="Revisar precio, cobertura y alternativas antes de llamar…"
-            className={`mt-1 ${TEXTAREA}`}
-          />
-        </label>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} className="border-line-2">
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            disabled={pending || !chosen}
-            onClick={() =>
-              onConfirm({
-                assignedToId: Number(chosen),
-                ...(dueDate ? { dueDate } : {}),
-                ...(note.trim() ? { note: note.trim() } : {}),
-              })
-            }
-          >
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <ListTodo className="size-4" />}
-            Crear
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Modal
+      opened={count > 0}
+      onClose={() => !pending && onClose()}
+      closeOnClickOutside={!pending}
+      closeOnEscape={!pending}
+      centered
+      title={<Text fw={600}>{count === 1 ? 'Crear 1 tarea' : `Crear ${count} tareas`}</Text>}
+    >
+      <Stack gap="sm">
+        <Text size="sm" c="dimmed">
+          Una tarea por cliente en la sección Tareas, con sus datos y a quién llamar. Esa persona también queda a cargo
+          de la oportunidad.
+        </Text>
+        <Select
+          label="Para quién"
+          placeholder="Elegí una persona"
+          value={chosen || null}
+          onChange={value => setChosen(value ?? '')}
+          data={personChoices(people)}
+          allowDeselect={false}
+          size="sm"
+        />
+        <TextInput
+          label="Para cuándo (opcional)"
+          type="date"
+          value={dueDate}
+          onChange={e => setDueDate(e.target.value)}
+          size="sm"
+          classNames={{ input: 'font-mono tabular-nums' }}
+        />
+        <Textarea
+          label="Qué hay que hacer (opcional)"
+          value={note}
+          onChange={e => setNote(e.target.value)}
+          maxLength={1000}
+          placeholder="Revisar precio, cobertura y alternativas antes de llamar…"
+          minRows={3}
+          autosize
+          size="sm"
+        />
+      </Stack>
+      <DialogFooter onClose={onClose} busy={pending}>
+        <Button
+          type="button"
+          disabled={!chosen}
+          loading={pending}
+          onClick={() =>
+            onConfirm({
+              assignedToId: Number(chosen),
+              ...(dueDate ? { dueDate } : {}),
+              ...(note.trim() ? { note: note.trim() } : {}),
+            })
+          }
+          leftSection={<ListTodo className="size-4" />}
+        >
+          Crear
+        </Button>
+      </DialogFooter>
+    </Modal>
   )
 }
 
@@ -541,67 +598,59 @@ function OutcomeDialog({
     else onConfirm({ note: trimmed || null })
   }
   return (
-    <Dialog open={mode !== null && candidate !== null} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{mode ? titles[mode] : ''}</DialogTitle>
-          <DialogDescription>
-            {candidate?.client.name}
-            {candidate?.item ? ` · ${candidate.item}` : ''}
-          </DialogDescription>
-        </DialogHeader>
+    <Modal
+      opened={mode !== null && candidate !== null}
+      onClose={() => !pending && onClose()}
+      closeOnClickOutside={!pending}
+      closeOnEscape={!pending}
+      centered
+      title={<Text fw={600}>{mode ? titles[mode] : ''}</Text>}
+    >
+      <Stack gap="sm">
+        <Text size="sm" c="dimmed">
+          {candidate?.client.name}
+          {candidate?.item ? ` · ${candidate.item}` : ''}
+        </Text>
         {mode === 'won' && (
-          <label className="block text-[12.5px] text-ink-3">
-            Prima de la venta (opcional)
-            <Input
-              value={premium}
-              onChange={e => setPremium(e.target.value)}
-              inputMode="decimal"
-              placeholder="Por ejemplo 85000"
-              className="mt-1 h-9 border-line-2 text-[13px]"
-            />
-            <span className="mt-1 block text-[11.5px] text-muted-foreground">
-              Si la póliza nueva ya figura en la cartera, el sistema la toma solo.
-            </span>
-          </label>
+          <TextInput
+            label="Prima de la venta (opcional)"
+            description="Si la póliza nueva ya figura en la cartera, el sistema la toma solo."
+            inputWrapperOrder={['label', 'input', 'description']}
+            value={premium}
+            onChange={e => setPremium(e.target.value)}
+            inputMode="decimal"
+            placeholder="Por ejemplo 85000"
+            size="sm"
+            classNames={{ input: 'font-mono tabular-nums' }}
+          />
         )}
         {mode === 'lost' && (
-          <label className="block text-[12.5px] text-ink-3">
-            Por qué se perdió
-            <select
-              value={reason}
-              onChange={e => setReason(e.target.value as OpportunityLostReason)}
-              className={`mt-1 ${SELECT}`}
-            >
-              {LOST_REASON_ORDER.map(value => (
-                <option key={value} value={value}>
-                  {LOST_REASON_LABELS[value]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <label className="block text-[12.5px] text-ink-3">
-          {mode === 'note' ? 'Nota' : 'Nota (opcional)'}
-          <textarea
-            value={note}
-            onChange={e => setNote(e.target.value)}
-            maxLength={2000}
-            placeholder="Qué dijo el cliente, qué quedó pendiente…"
-            className={`mt-1 ${TEXTAREA}`}
+          <Select
+            label="Por qué se perdió"
+            value={reason}
+            onChange={value => value && setReason(value as OpportunityLostReason)}
+            data={LOST_REASON_ORDER.map(value => ({ value, label: LOST_REASON_LABELS[value] }))}
+            allowDeselect={false}
+            size="sm"
           />
-        </label>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} className="border-line-2">
-            Cancelar
-          </Button>
-          <Button type="button" disabled={pending} onClick={submit}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : null}
-            Guardar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+        )}
+        <Textarea
+          label={mode === 'note' ? 'Nota' : 'Nota (opcional)'}
+          value={note}
+          onChange={e => setNote(e.target.value)}
+          maxLength={2000}
+          placeholder="Qué dijo el cliente, qué quedó pendiente…"
+          minRows={3}
+          autosize
+          size="sm"
+        />
+      </Stack>
+      <DialogFooter onClose={onClose} busy={pending}>
+        <Button type="button" loading={pending} onClick={submit}>
+          Guardar
+        </Button>
+      </DialogFooter>
+    </Modal>
   )
 }
 
@@ -802,17 +851,22 @@ export function CampaignClientsTab({ campaign }: { campaign: Campaign }) {
 
   if (!campaign.plan.included) {
     return (
-      <div className="rounded-xl border border-line-2 bg-secondary/30 px-5 py-10 text-center text-[13.5px] text-muted-foreground">
-        {blocked}
-        {!campaign.plan.byRole && ' El plan de cada número se elige en Facturación.'}
-      </div>
+      <PanelState
+        kind="empty"
+        title={
+          <>
+            {blocked}
+            {!campaign.plan.byRole && ' El plan de cada número se elige en Facturación.'}
+          </>
+        }
+      />
     )
   }
 
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div className="flex w-full flex-col gap-2 sm:max-w-sm">
+        <Stack gap="xs" className="w-full sm:max-w-sm">
           <ScopeFilter value={scope} onChange={changeScope} className="w-full" numbersOnly={isOwner} />
           <CampaignFilterSelect
             campaign={campaign}
@@ -824,343 +878,370 @@ export function CampaignClientsTab({ campaign }: { campaign: Campaign }) {
             onGap={changeGap}
             onReason={changeReason}
           />
-          <div className="flex items-center gap-2">
-            <select
-              value={status}
-              onChange={e => changeStatus(e.target.value as OpportunityFilter | '')}
-              className={SELECT}
+          <Group gap="xs" wrap="nowrap">
+            <Select
+              value={status || ANY}
+              onChange={value => changeStatus(fromSelect(value) as OpportunityFilter | '')}
+              data={[
+                { value: ANY, label: 'Todos los estados' },
+                ...OPPORTUNITY_STATUS_ORDER.map(value => ({
+                  value: value === 'NEW' ? 'none' : value,
+                  label: OPPORTUNITY_STATUS_LABELS[value],
+                })),
+              ]}
+              allowDeselect={false}
+              size="sm"
               aria-label="Filtrar por estado"
-            >
-              <option value="">Todos los estados</option>
-              {OPPORTUNITY_STATUS_ORDER.map(value => (
-                <option key={value} value={value === 'NEW' ? 'none' : value}>
-                  {OPPORTUNITY_STATUS_LABELS[value]}
-                </option>
-              ))}
-            </select>
+              className="min-w-0 flex-1"
+            />
             {!isOwner && (
-              <label className="flex shrink-0 items-center gap-1.5 text-[12.5px] text-ink-3">
-                <input
-                  type="checkbox"
-                  checked={mine}
-                  onChange={e => changeMine(e.target.checked)}
-                  className="size-4 accent-ember"
-                />
-                Solo las mías
-              </label>
+              <Checkbox
+                size="xs"
+                label="Solo las mías"
+                checked={mine}
+                onChange={e => changeMine(e.currentTarget.checked)}
+                className="shrink-0"
+              />
             )}
-          </div>
-          <label
-            className="flex items-center gap-1.5 text-[12.5px] text-ink-3"
-            title="Solo quienes todavía no fueron contactados o tienen un seguimiento pendiente"
-          >
-            <input
-              type="checkbox"
-              checked={due}
-              onChange={e => changeDue(e.target.checked)}
-              className="size-4 accent-ember"
-            />
-            Para escribir ahora
-          </label>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-            <Input
-              value={searchInput}
-              onChange={e => changeSearch(e.target.value)}
-              placeholder="Buscar nombre, DNI, patente…"
-              className="h-9 border-line-2 pl-9 text-[13px]"
-            />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <TooltipProvider delayDuration={150}>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={selected.length === 0 || !!blocked || send.isPending}
-                    onClick={() => setConfirmSend(true)}
-                    className="h-9 text-[12.5px]"
-                  >
-                    <Send className="size-4" />
-                    Enviar{selected.length > 0 ? ` (${selected.length})` : ''}
-                  </Button>
-                </span>
-              </TooltipTrigger>
-              {blocked && <TooltipContent className="max-w-xs">{blocked}</TooltipContent>}
-            </Tooltip>
-          </TooltipProvider>
+          </Group>
+          <Checkbox
+            size="xs"
+            label="Para escribir ahora"
+            checked={due}
+            onChange={e => changeDue(e.currentTarget.checked)}
+            wrapperProps={{ title: 'Solo quienes todavía no fueron contactados o tienen un seguimiento pendiente' }}
+          />
+          <TextInput
+            value={searchInput}
+            onChange={e => changeSearch(e.target.value)}
+            placeholder="Buscar nombre, DNI, patente…"
+            leftSection={<Search className="size-4" />}
+            size="sm"
+          />
+        </Stack>
+        <Group gap="xs">
+          <Tooltip label={blocked} disabled={!blocked} multiline maw={320} openDelay={150}>
+            <span>
+              <Button
+                type="button"
+                size="xs"
+                disabled={selected.length === 0 || !!blocked || send.isPending}
+                onClick={() => setConfirmSend(true)}
+                leftSection={<Send className="size-3.5" />}
+              >
+                Enviar
+                <CountSuffix value={selected.length} />
+              </Button>
+            </span>
+          </Tooltip>
           <Button
             type="button"
-            size="sm"
-            variant="outline"
-            disabled={selected.length === 0 || mark.isPending}
+            size="xs"
+            variant="default"
+            disabled={selected.length === 0}
+            loading={mark.isPending}
             onClick={markSelected}
-            className="h-9 border-line-2 text-[12.5px]"
+            leftSection={<CheckCheck className="size-3.5" />}
           >
-            {mark.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCheck className="size-4" />}
-            Ya lo contactamos{selected.length > 0 ? ` (${selected.length})` : ''}
+            Ya lo contactamos
+            <CountSuffix value={selected.length} />
           </Button>
           <Button
             type="button"
-            size="sm"
-            variant="outline"
+            size="xs"
+            variant="default"
             disabled={selected.length === 0 || assign.isPending}
             onClick={() => setAssigning(ids)}
-            className="h-9 border-line-2 text-[12.5px]"
+            leftSection={<UserPlus className="size-3.5" />}
           >
-            <UserPlus className="size-4" />
-            Asignar a…{selected.length > 0 ? ` (${selected.length})` : ''}
+            Asignar a…
+            <CountSuffix value={selected.length} />
           </Button>
           <Button
             type="button"
-            size="sm"
-            variant="outline"
+            size="xs"
+            variant="default"
             disabled={selected.length === 0 || selected.length > MAX_TASKS || createTasks.isPending}
             onClick={() => setTasking(true)}
             title={selected.length > MAX_TASKS ? `Hasta ${MAX_TASKS} tareas por vez` : undefined}
-            className="h-9 border-line-2 text-[12.5px]"
+            leftSection={<ListTodo className="size-3.5" />}
           >
-            <ListTodo className="size-4" />
-            Crear tarea{selected.length > 0 ? ` (${selected.length})` : ''}
+            Crear tarea
+            <CountSuffix value={selected.length} />
           </Button>
           <Button
             type="button"
-            size="sm"
-            variant="outline"
+            size="xs"
+            variant="default"
             disabled={selected.length === 0 || optOut.isPending}
             onClick={() => setConfirmOptOut(true)}
-            className="h-9 border-line-2 text-[12.5px]"
+            leftSection={<UserX className="size-3.5" />}
           >
-            <UserX className="size-4" />
-            No escribirle más{selected.length > 0 ? ` (${selected.length})` : ''}
+            No escribirle más
+            <CountSuffix value={selected.length} />
           </Button>
-        </div>
+        </Group>
       </div>
 
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line-2 hover:bg-transparent">
-              <TableHead className="h-11 w-10 pl-4 pr-0">
-                <input
-                  type="checkbox"
-                  checked={allSelected}
-                  disabled={selectable.length === 0}
-                  onChange={toggleAll}
-                  aria-label="Elegir todos los clientes de la página"
-                  className="size-4 accent-ember"
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table.ScrollContainer minWidth={760}>
+          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+            <Table.Thead className="bg-secondary/40">
+              <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                <Table.Th w={44} pl="md">
+                  <Checkbox
+                    size="xs"
+                    checked={allSelected}
+                    disabled={selectable.length === 0}
+                    onChange={toggleAll}
+                    aria-label="Elegir todos los clientes de la página"
+                  />
+                </Table.Th>
+                <SortableHead label="Cliente" by="name" sort={shownSort} onSort={changeSort} />
+                <SortableHead label="Bien" by="item" sort={shownSort} onSort={changeSort} />
+                <SortableHead
+                  label="Motivo"
+                  by="date"
+                  sort={shownSort}
+                  onSort={changeSort}
+                  className="hidden md:table-cell"
                 />
-              </TableHead>
-              <SortableHead label="Cliente" by="name" sort={shownSort} onSort={changeSort} className={`pl-3 ${HEAD}`} />
-              <SortableHead label="Bien" by="item" sort={shownSort} onSort={changeSort} className={HEAD} />
-              <SortableHead
-                label="Motivo"
-                by="date"
-                sort={shownSort}
-                onSort={changeSort}
-                className={`hidden md:table-cell ${HEAD}`}
-              />
-              <SortableHead
-                label="Último mensaje"
-                by="lastMessage"
-                sort={shownSort}
-                onSort={changeSort}
-                className={HEAD}
-              />
-              <TableHead className={HEAD}>Seguimiento</TableHead>
-              <TableHead className="w-10 pr-3" />
-            </TableRow>
-          </TableHeader>
-          <TableBody className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-            {isLoading &&
-              Array.from({ length: 6 }).map((_, i) => (
-                <TableRow key={i}>
-                  <TableCell className="pl-4 pr-0" />
-                  <TableCell className="py-3 pl-3">
-                    <Skeleton className="h-3.5 w-36" />
-                    <Skeleton className="mt-1.5 h-3 w-24" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-32" />
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <Skeleton className="h-4 w-28" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-20" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-4 w-24" />
-                  </TableCell>
-                  <TableCell className="pr-3" />
-                </TableRow>
-              ))}
+                <SortableHead label="Último mensaje" by="lastMessage" sort={shownSort} onSort={changeSort} />
+                <Table.Th>Seguimiento</Table.Th>
+                <Table.Th w={44} />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+              {isLoading &&
+                Array.from({ length: 6 }).map((_, i) => (
+                  <Table.Tr key={i}>
+                    <Table.Td pl="md" />
+                    <Table.Td>
+                      <Skeleton h={14} w={144} radius="sm" />
+                      <Skeleton h={12} w={96} radius="sm" mt={6} />
+                    </Table.Td>
+                    <Table.Td>
+                      <Skeleton h={16} w={128} radius="sm" />
+                    </Table.Td>
+                    <Table.Td className="hidden md:table-cell">
+                      <Skeleton h={16} w={112} radius="sm" />
+                    </Table.Td>
+                    <Table.Td>
+                      <Skeleton h={16} w={80} radius="sm" />
+                    </Table.Td>
+                    <Table.Td>
+                      <Skeleton h={16} w={96} radius="sm" />
+                    </Table.Td>
+                    <Table.Td />
+                  </Table.Tr>
+                ))}
 
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={COLUMNS} className="py-14 text-center text-[14px] text-destructive">
-                  No se pudieron cargar los clientes de la campaña.
-                </TableCell>
-              </TableRow>
-            )}
+              {isError && (
+                <Table.Tr>
+                  <Table.Td colSpan={COLUMNS} p={0}>
+                    <PanelState kind="error" bare title="No se pudieron cargar los clientes de la campaña." />
+                  </Table.Td>
+                </Table.Tr>
+              )}
 
-            {!isLoading && !isError && rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={COLUMNS} className="py-16 text-center text-[14px] text-muted-foreground">
-                  {filtered
-                    ? 'No se encontraron clientes con esa búsqueda o filtro.'
-                    : 'Por ahora la campaña no encuentra a quién escribirle.'}
-                </TableCell>
-              </TableRow>
-            )}
+              {!isLoading && !isError && rows.length === 0 && (
+                <Table.Tr>
+                  <Table.Td colSpan={COLUMNS} p={0}>
+                    <PanelState
+                      kind="empty"
+                      bare
+                      title={
+                        filtered
+                          ? 'No se encontraron clientes con esa búsqueda o filtro.'
+                          : 'Por ahora la campaña no encuentra a quién escribirle.'
+                      }
+                    />
+                  </Table.Td>
+                </Table.Tr>
+              )}
 
-            {!isLoading &&
-              rows.map(row => {
-                const canTick = row.lastMessage?.status !== 'SENDING' && !row.optedOut
-                const closed = row.opportunity?.status === 'WON' || row.opportunity?.status === 'LOST'
-                return (
-                  <TableRow key={row.id} className={selectedIds.has(row.id) ? 'bg-ember-soft/30' : ''}>
-                    <TableCell className="w-10 pl-4 pr-0">
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.has(row.id)}
-                        disabled={!canTick}
-                        onChange={() => toggle(row.id)}
-                        aria-label={`Elegir a ${row.client.name}`}
-                        className="size-4 accent-ember"
-                      />
-                    </TableCell>
-                    <TableCell className="max-w-[220px] py-3 pl-3">
-                      <div className="truncate text-[13.5px] font-medium text-ink">{row.client.name}</div>
-                      <div className="truncate text-[11.5px] text-muted-foreground">
-                        {[row.client.dni && `DNI ${row.client.dni}`, row.client.phone].filter(Boolean).join(' · ') ||
-                          'Sin datos de contacto'}
-                      </div>
-                      {row.optedOut && (
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-line-2 bg-secondary px-1.5 py-0.5 text-[10.5px] text-muted-foreground">
-                          <Ban className="size-3" />
-                          {row.optedOutBy === 'client' ? 'Pidió no recibir más mensajes' : 'No quiere recibir'}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="max-w-[220px]">
-                      <div className="truncate text-[13px] text-ink-3">{row.item}</div>
-                      <div className="truncate text-[11.5px] text-muted-foreground md:hidden">{row.detail}</div>
-                    </TableCell>
-                    <TableCell className="hidden max-w-[260px] whitespace-normal md:table-cell">
-                      <div className="text-[12.5px] text-ink-3">{row.detail}</div>
-                      {row.producerCode && (
-                        <div className="text-[11px] text-muted-foreground">Código {row.producerCode.code}</div>
-                      )}
-                      {row.customerReason && (
-                        <div className="mt-0.5 truncate text-[11.5px] text-ink-3" title={row.customerReason}>
-                          El cliente dijo: «{row.customerReason}»
-                        </div>
-                      )}
-                      {row.opportunity?.note && (
-                        <div
-                          className="mt-0.5 flex items-start gap-1 truncate text-[11.5px] text-muted-foreground"
-                          title={row.opportunity.note}
-                        >
-                          <StickyNote className="mt-0.5 size-3 shrink-0" />
-                          <span className="truncate">{row.opportunity.note}</span>
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <LastMessageCell candidate={row} />
-                      <FollowUpBadge candidate={row} />
-                    </TableCell>
-                    <TableCell className="max-w-[180px]">
-                      <OpportunityCell opportunity={row.opportunity} />
-                    </TableCell>
-                    <TableCell className="w-10 pr-3">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          aria-label={`Seguimiento de ${row.client.name}`}
-                          className="rounded-full p-1.5 text-muted-foreground outline-none hover:bg-secondary data-[state=open]:bg-secondary"
-                        >
-                          <MoreVertical className="size-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-auto min-w-44">
-                          <DropdownMenuItem onSelect={() => setAssigning([row.id])}>
-                            <UserPlus className="size-4" /> Asignar a…
-                          </DropdownMenuItem>
-                          {!closed && (
-                            <DropdownMenuItem onSelect={() => setOutcome({ mode: 'won', candidate: row })}>
-                              <Trophy className="size-4" /> Marcar como ganada…
-                            </DropdownMenuItem>
-                          )}
-                          {!closed && (
-                            <DropdownMenuItem onSelect={() => setOutcome({ mode: 'lost', candidate: row })}>
-                              <XCircle className="size-4" /> Marcar como perdida…
-                            </DropdownMenuItem>
-                          )}
-                          {closed && (
-                            <DropdownMenuItem onSelect={() => saveOutcome(row, { status: 'CONTACTED' })}>
-                              <RotateCcw className="size-4" /> Reabrir
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuItem onSelect={() => setOutcome({ mode: 'note', candidate: row })}>
-                            <StickyNote className="size-4" /> {row.opportunity?.note ? 'Editar la nota…' : 'Nota…'}
-                          </DropdownMenuItem>
-                          {row.optedOut && (
-                            <DropdownMenuItem onSelect={() => optInRow(row)}>
-                              <Undo2 className="size-4" /> Volver a escribirle
-                            </DropdownMenuItem>
-                          )}
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-          </TableBody>
-        </Table>
-      </Card>
+              {!isLoading &&
+                rows.map(row => {
+                  const canTick = row.lastMessage?.status !== 'SENDING' && !row.optedOut
+                  const closed = row.opportunity?.status === 'WON' || row.opportunity?.status === 'LOST'
+                  const isSelected = selectedIds.has(row.id)
+                  return (
+                    <Table.Tr
+                      key={row.id}
+                      bg={isSelected ? 'var(--mantine-primary-color-light)' : undefined}
+                      className="align-top"
+                    >
+                      <Table.Td pl="md">
+                        <Checkbox
+                          size="xs"
+                          mt={2}
+                          checked={isSelected}
+                          disabled={!canTick}
+                          onChange={() => toggle(row.id)}
+                          aria-label={`Elegir a ${row.client.name}`}
+                        />
+                      </Table.Td>
+                      <Table.Td maw={220}>
+                        <Text size="sm" fw={500} truncate>
+                          {row.client.name}
+                        </Text>
+                        <Text size="xs" c="dimmed" truncate className="font-mono tabular-nums">
+                          {[row.client.dni && `DNI ${row.client.dni}`, row.client.phone].filter(Boolean).join(' · ') ||
+                            'Sin datos de contacto'}
+                        </Text>
+                        {row.optedOut && (
+                          <Badge
+                            variant="light"
+                            color="gray"
+                            size="sm"
+                            radius="sm"
+                            tt="none"
+                            mt={4}
+                            leftSection={<Ban className="size-3" />}
+                          >
+                            {row.optedOutBy === 'client' ? 'Pidió no recibir más mensajes' : 'No quiere recibir'}
+                          </Badge>
+                        )}
+                      </Table.Td>
+                      <Table.Td maw={220}>
+                        <Text size="sm" truncate>
+                          {row.item}
+                        </Text>
+                        <Text size="xs" c="dimmed" truncate className="md:hidden">
+                          {row.detail}
+                        </Text>
+                      </Table.Td>
+                      <Table.Td maw={260} className="hidden md:table-cell">
+                        <Text size="xs">{row.detail}</Text>
+                        {row.producerCode && (
+                          <Text size="xs" c="dimmed">
+                            Código <span className="font-mono tabular-nums">{row.producerCode.code}</span>
+                          </Text>
+                        )}
+                        {row.customerReason && (
+                          <Text size="xs" mt={2} truncate title={row.customerReason}>
+                            El cliente dijo: «{row.customerReason}»
+                          </Text>
+                        )}
+                        {row.opportunity?.note && (
+                          <Text
+                            size="xs"
+                            c="dimmed"
+                            mt={2}
+                            className="flex items-start gap-1 truncate"
+                            title={row.opportunity.note}
+                          >
+                            <StickyNote className="mt-0.5 size-3 shrink-0" />
+                            <span className="truncate">{row.opportunity.note}</span>
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        <LastMessageCell candidate={row} />
+                        <FollowUpBadge candidate={row} />
+                      </Table.Td>
+                      <Table.Td maw={180}>
+                        <OpportunityCell opportunity={row.opportunity} />
+                      </Table.Td>
+                      <Table.Td pr="xs">
+                        <Menu position="bottom-end" withinPortal>
+                          <Menu.Target>
+                            <ActionIcon variant="subtle" color="gray" aria-label={`Seguimiento de ${row.client.name}`}>
+                              <MoreVertical className="size-4" />
+                            </ActionIcon>
+                          </Menu.Target>
+                          <Menu.Dropdown miw={176}>
+                            <Menu.Item
+                              leftSection={<UserPlus className="size-4" />}
+                              onClick={() => setAssigning([row.id])}
+                            >
+                              Asignar a…
+                            </Menu.Item>
+                            {!closed && (
+                              <Menu.Item
+                                leftSection={<Trophy className="size-4" />}
+                                onClick={() => setOutcome({ mode: 'won', candidate: row })}
+                              >
+                                Marcar como ganada…
+                              </Menu.Item>
+                            )}
+                            {!closed && (
+                              <Menu.Item
+                                leftSection={<XCircle className="size-4" />}
+                                onClick={() => setOutcome({ mode: 'lost', candidate: row })}
+                              >
+                                Marcar como perdida…
+                              </Menu.Item>
+                            )}
+                            {closed && (
+                              <Menu.Item
+                                leftSection={<RotateCcw className="size-4" />}
+                                onClick={() => saveOutcome(row, { status: 'CONTACTED' })}
+                              >
+                                Reabrir
+                              </Menu.Item>
+                            )}
+                            <Menu.Item
+                              leftSection={<StickyNote className="size-4" />}
+                              onClick={() => setOutcome({ mode: 'note', candidate: row })}
+                            >
+                              {row.opportunity?.note ? 'Editar la nota…' : 'Nota…'}
+                            </Menu.Item>
+                            {row.optedOut && (
+                              <Menu.Item leftSection={<Undo2 className="size-4" />} onClick={() => optInRow(row)}>
+                                Volver a escribirle
+                              </Menu.Item>
+                            )}
+                          </Menu.Dropdown>
+                        </Menu>
+                      </Table.Td>
+                    </Table.Tr>
+                  )
+                })}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </Paper>
 
       {!isLoading && !isError && total > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[12px] text-muted-foreground">
+        <Group justify="space-between" gap="sm" mt="sm">
+          <Text size="xs" c="dimmed">
             Mostrando{' '}
-            <span className="font-medium text-ink-3">
+            <span className="font-mono font-medium text-foreground tabular-nums">
               {rangeStart}–{rangeEnd}
             </span>{' '}
-            de <span className="font-medium text-ink-3">{total}</span> {total === 1 ? 'cliente' : 'clientes'}
-          </p>
+            de <span className="font-mono font-medium text-foreground tabular-nums">{total}</span>{' '}
+            {total === 1 ? 'cliente' : 'clientes'}
+          </Text>
           {totalPages > 1 && (
-            <div className="flex items-center gap-2">
+            <Group gap="xs">
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                size="xs"
+                variant="default"
                 disabled={page <= 1}
                 onClick={() => changePage(Math.max(1, page - 1))}
-                className="h-8 border-line-2 px-2.5 text-[12.5px]"
+                leftSection={<ChevronLeft className="size-4" />}
               >
-                <ChevronLeft className="size-4" />
                 Anterior
               </Button>
-              <span className="text-[12.5px] text-muted-foreground">
-                Página <span className="font-medium text-ink-3">{page}</span> de {totalPages}
-              </span>
+              <Text size="xs" c="dimmed">
+                Página <span className="font-mono font-medium text-foreground tabular-nums">{page}</span> de{' '}
+                <span className="font-mono tabular-nums">{totalPages}</span>
+              </Text>
               <Button
                 type="button"
-                size="sm"
-                variant="outline"
+                size="xs"
+                variant="default"
                 disabled={page >= totalPages}
                 onClick={() => changePage(Math.min(totalPages, page + 1))}
-                className="h-8 border-line-2 px-2.5 text-[12.5px]"
+                rightSection={<ChevronRight className="size-4" />}
               >
                 Siguiente
-                <ChevronRight className="size-4" />
               </Button>
-            </div>
+            </Group>
           )}
-        </div>
+        </Group>
       )}
 
       <SendDialog
@@ -1203,26 +1284,30 @@ export function CampaignClientsTab({ campaign }: { campaign: Campaign }) {
         />
       )}
 
-      <AlertDialog open={confirmOptOut} onOpenChange={open => !open && setConfirmOptOut(false)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {selected.length === 1
-                ? 'No escribirle más a 1 cliente'
-                : `No escribirles más a ${selected.length} clientes`}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              No les vamos a ofrecer ninguna campaña más. Los avisos de rechazos y de pólizas vencidas no cambian.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={optOutSelected} disabled={optOut.isPending}>
-              No escribirles más
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Modal
+        opened={confirmOptOut}
+        onClose={() => !optOut.isPending && setConfirmOptOut(false)}
+        closeOnClickOutside={!optOut.isPending}
+        closeOnEscape={!optOut.isPending}
+        withCloseButton={false}
+        centered
+        title={
+          <Text fw={600}>
+            {selected.length === 1
+              ? 'No escribirle más a 1 cliente'
+              : `No escribirles más a ${selected.length} clientes`}
+          </Text>
+        }
+      >
+        <Text size="sm" c="dimmed">
+          No les vamos a ofrecer ninguna campaña más. Los avisos de rechazos y de pólizas vencidas no cambian.
+        </Text>
+        <DialogFooter onClose={() => setConfirmOptOut(false)} busy={optOut.isPending}>
+          <Button type="button" loading={optOut.isPending} onClick={optOutSelected}>
+            No escribirles más
+          </Button>
+        </DialogFooter>
+      </Modal>
     </>
   )
 }

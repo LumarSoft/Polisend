@@ -1,29 +1,23 @@
 'use client'
 
-import { useState } from 'react'
-import { cn } from '@/lib/utils'
-import {
-  AlertCircle,
-  CheckCheck,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  Loader2,
-  Phone,
-  RotateCcw,
-  Send,
-} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { AlertCircle, CheckCheck, Eye, EyeOff, Phone, RotateCcw, Send } from 'lucide-react'
 import { toast } from 'sonner'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import {
+  ActionIcon,
+  Avatar,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Modal,
+  Paper,
+  Table,
+  Text,
+  TextInput,
+  Tooltip,
+} from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { ApiError } from '@/lib/api-client'
 import type { CobranzasScopeQuery } from '@/types/api/cobranzas'
 import type {
@@ -36,8 +30,9 @@ import { usePlanFeature } from '../hooks/use-billing'
 import { useExpiredPolicies, useExpiredPolicyActions } from '../hooks/use-expired-policies'
 import { useProfile } from '../hooks/use-profile'
 import { formatDate, initials, policyName, RISK_LABELS, RiskIcon } from '../lib/asegurados-ui'
-import { CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
+import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
 import { InboxMessageText } from './inbox-message-text'
+import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 25
 
@@ -95,62 +90,67 @@ function summarizeSend(result: SendExpiryNoticesResponse): string {
 
 function NoticeCell({ policy }: { policy: ExpiredPolicy }) {
   const notice = policy.notice
-  if (!notice) return <span className="text-[12px] text-muted-foreground">—</span>
-  const when = formatDate(notice.sentAt ?? notice.createdAt)
+  if (!notice) return <span className="text-muted-foreground">—</span>
+  const when = <span className="font-mono tabular-nums">{formatDate(notice.sentAt ?? notice.createdAt)}</span>
   switch (notice.status) {
     case 'SENDING':
       return (
-        <span className="inline-flex items-center gap-1 text-[12px] text-muted-foreground">
-          <Loader2 className="size-3.5 animate-spin" />
-          Enviando…
-        </span>
+        <Group gap={6} wrap="nowrap">
+          <Loader size={12} />
+          <Text size="xs" c="dimmed">
+            Enviando…
+          </Text>
+        </Group>
       )
     case 'SENT': {
       // Meta took it; only its later callbacks say the client got it.
       const delivered = !!notice.deliveredAt
       return (
-        <div
-          className={cn(
-            'text-[12px]',
-            delivered ? 'text-emerald-700 dark:text-emerald-400' : 'text-sky-700 dark:text-sky-300',
-          )}
-        >
-          <span className="inline-flex items-center gap-1">
+        <div>
+          <Text size="xs" c={delivered ? 'green' : 'blue'} className="inline-flex items-center gap-1">
             <WhatsAppIcon className="size-3.5" />
             {notice.readAt ? 'Leído' : delivered ? 'Entregado' : 'Enviado, sin entregar'}
-          </span>
-          <div className="text-[11px] text-muted-foreground">{when}</div>
+          </Text>
+          <Text fz={11} c="dimmed">
+            {when}
+          </Text>
         </div>
       )
     }
     case 'MARKED':
       return (
-        <div className="text-[12px] text-emerald-700 dark:text-emerald-400">
-          <span className="inline-flex items-center gap-1">
+        <div>
+          <Text size="xs" c="green" className="inline-flex items-center gap-1">
             <CheckCheck className="size-3.5" />
             Avisado a mano
-          </span>
-          <div className="text-[11px] text-muted-foreground">{when}</div>
+          </Text>
+          <Text fz={11} c="dimmed">
+            {when}
+          </Text>
         </div>
       )
     case 'FAILED':
       return (
-        <TooltipProvider delayDuration={150}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span className="inline-flex cursor-default items-center gap-1 text-[12px] text-destructive">
-                <AlertCircle className="size-3.5" />
-                {notice.sentAt ? 'No se entregó' : 'No se envió'}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent className="max-w-xs">{notice.error ?? 'No se pudo enviar el aviso.'}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <Tooltip label={notice.error ?? 'No se pudo enviar el aviso.'} openDelay={150} multiline maw={320}>
+          <Text size="xs" c="red" className="inline-flex cursor-default items-center gap-1">
+            <AlertCircle className="size-3.5" />
+            {notice.sentAt ? 'No se entregó' : 'No se envió'}
+          </Text>
+        </Tooltip>
       )
   }
 }
 
 // ─── Row ────────────────────────────────────────────────────────────────────────
+
+/** An action of a row: an icon button or link with its tooltip. */
+function RowAction({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Tooltip label={label} openDelay={150}>
+      {children}
+    </Tooltip>
+  )
+}
 
 function ExpiredPolicyRow({
   policy,
@@ -176,14 +176,14 @@ function ExpiredPolicyRow({
   const fullName = `${policy.client.lastName}, ${policy.client.firstName}`
   const label = policyName({ riskType: policy.riskType, product: policy.product })
   const canTick = !showingHidden && policy.notice?.status !== 'SENDING'
+  const hideLabel = showingHidden ? 'Volver a mostrar' : 'Ocultar: no se renueva'
   return (
-    <TableRow
+    <Table.Tr
       role="button"
       tabIndex={0}
       aria-label={`Ver detalle de ${fullName}`}
-      className={`group cursor-pointer hover:bg-ember-soft/40 focus-visible:bg-ember-soft/40 focus-visible:outline-none ${
-        selected ? 'bg-ember-soft/30' : ''
-      }`}
+      bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
+      className="group cursor-pointer focus-visible:bg-(--mantine-primary-color-light) focus-visible:outline-none"
       onClick={onSelect}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -193,146 +193,140 @@ function ExpiredPolicyRow({
       }}
     >
       {!showingHidden && (
-        <TableCell className="w-10 pl-4 pr-0" onClick={e => e.stopPropagation()}>
-          <input
-            type="checkbox"
+        <Table.Td w={40} pl="md" pr={0} onClick={e => e.stopPropagation()}>
+          <Checkbox
+            size="xs"
             checked={selected}
             disabled={!canTick}
             onChange={onToggle}
             aria-label={`Elegir la póliza ${policy.certificateNumber}`}
-            className="size-4 accent-ember"
           />
-        </TableCell>
+        </Table.Td>
       )}
 
-      <TableCell className="py-3 pl-3">
-        <div className="flex items-center gap-3">
-          <Avatar className="size-9 shrink-0">
-            <AvatarFallback className="bg-ember-soft text-[12px] font-semibold text-ember-2">
+      <Table.Td pl={showingHidden ? 'md' : 'xs'}>
+        <Group gap="sm" wrap="nowrap">
+          <Avatar size={30} radius="xl" color="violet" variant="light" className="shrink-0">
+            <span className="text-[11px] font-semibold">
               {initials(policy.client.firstName, policy.client.lastName)}
-            </AvatarFallback>
+            </span>
           </Avatar>
           <div className="min-w-0">
-            <div className="truncate text-[14px] font-medium text-ink">{fullName}</div>
-            <div className="text-[12px] text-muted-foreground">
-              DNI {policy.client.dni}
+            <Text size="sm" fw={500} truncate>
+              {fullName}
+            </Text>
+            <Text size="xs" c="dimmed">
+              DNI <span className="font-mono tabular-nums">{policy.client.dni}</span>
               {!policy.client.phone && <span className="text-amber-700 dark:text-amber"> · sin teléfono</span>}
-            </div>
+            </Text>
           </div>
-        </div>
-      </TableCell>
+        </Group>
+      </Table.Td>
 
-      <TableCell>
-        <div className="flex items-center gap-2.5">
+      <Table.Td>
+        <Group gap={10} wrap="nowrap">
           <span
             title={RISK_LABELS[policy.riskType]}
-            className="flex size-6 shrink-0 items-center justify-center rounded-md border border-line-2 bg-secondary/60 text-ink-3"
+            className="flex size-6 shrink-0 items-center justify-center rounded-sm border border-line-2 bg-secondary/60 text-ink-3"
           >
             <RiskIcon type={policy.riskType} className="size-3.5" />
           </span>
           <div className="min-w-0">
-            <div className="truncate text-[13px] text-ink">
+            <Text size="sm" truncate>
               {policy.licensePlate ? (
                 <span className="font-mono font-medium tracking-wider">{policy.licensePlate}</span>
               ) : (
                 label
               )}
               {policy.vehicle && <span className="text-muted-foreground"> · {policy.vehicle}</span>}
-            </div>
-            <div className="text-[11.5px] text-muted-foreground">
-              Póliza {policy.certificateNumber}
-              {policy.producerCode ? ` · ${policy.producerCode.code}` : ''}
-            </div>
+            </Text>
+            <Text size="xs" c="dimmed">
+              Póliza <span className="font-mono tabular-nums">{policy.certificateNumber}</span>
+              {policy.producerCode ? (
+                <>
+                  {' · '}
+                  <span className="font-mono tabular-nums">{policy.producerCode.code}</span>
+                </>
+              ) : null}
+            </Text>
           </div>
-        </div>
-      </TableCell>
+        </Group>
+      </Table.Td>
 
-      <TableCell>
-        <div className="text-[13px] font-medium text-destructive">{expiredLabel(policy.daysExpired)}</div>
-        <div className="text-[11.5px] text-muted-foreground">{formatDate(policy.validTo)}</div>
-      </TableCell>
+      <Table.Td>
+        <Text size="sm" fw={500} c="red" className="whitespace-nowrap">
+          {expiredLabel(policy.daysExpired)}
+        </Text>
+        <Text size="xs" c="dimmed" className="font-mono tabular-nums">
+          {formatDate(policy.validTo)}
+        </Text>
+      </Table.Td>
 
-      <TableCell className="hidden lg:table-cell">
-        <div className="text-[12.5px] text-ink-3">{policy.paymentMethod ?? '—'}</div>
+      <Table.Td className="hidden lg:table-cell">
+        <Text size="sm" c="dimmed">
+          {policy.paymentMethod ?? '—'}
+        </Text>
         {policy.unpaidInstallments > 0 && (
-          <div className="text-[11px] text-amber-700 dark:text-amber">
-            {policy.unpaidInstallments} {policy.unpaidInstallments === 1 ? 'cuota sin pagar' : 'cuotas sin pagar'}
-          </div>
+          <Text fz={11} className="text-amber-700 dark:text-amber">
+            <span className="font-mono tabular-nums">{policy.unpaidInstallments}</span>{' '}
+            {policy.unpaidInstallments === 1 ? 'cuota sin pagar' : 'cuotas sin pagar'}
+          </Text>
         )}
         {showingHidden && policy.hiddenReason && (
-          <div className="text-[11px] text-muted-foreground">Oculta: {policy.hiddenReason}</div>
+          <Text fz={11} c="dimmed">
+            Oculta: {policy.hiddenReason}
+          </Text>
         )}
-      </TableCell>
+      </Table.Td>
 
-      <TableCell className="hidden md:table-cell">
+      <Table.Td className="hidden md:table-cell">
         <NoticeCell policy={policy} />
-      </TableCell>
+      </Table.Td>
 
-      <TableCell className="pr-4 text-right">
-        <TooltipProvider delayDuration={150}>
-          <div className="flex items-center justify-end gap-1" onClick={e => e.stopPropagation()}>
-            {policy.client.phone && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    asChild
-                    size="icon"
-                    variant="ghost"
-                    className="size-8 rounded-full text-ink-3 hover:bg-ember-soft hover:text-ember-2"
-                  >
-                    <a href={renewalWhatsappUrl(policy, orgName)} target="_blank" rel="noopener noreferrer">
-                      <WhatsAppIcon className="size-4" />
-                      <span className="sr-only">Escribir desde tu WhatsApp</span>
-                    </a>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Escribir desde tu WhatsApp</TooltipContent>
-              </Tooltip>
-            )}
-            {policy.client.phone && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    asChild
-                    size="icon"
-                    variant="ghost"
-                    className="size-8 rounded-full text-ink-3 hover:bg-ember-soft hover:text-ember-2"
-                  >
-                    <a href={`tel:${policy.client.phone}`}>
-                      <Phone className="size-4" />
-                      <span className="sr-only">Llamar</span>
-                    </a>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Llamar</TooltipContent>
-              </Tooltip>
-            )}
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={showingHidden ? onUnhide : onHide}
-                  className="size-8 rounded-full text-ink-3 hover:bg-ember-soft hover:text-ember-2"
-                >
-                  {busy ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : showingHidden ? (
-                    <RotateCcw className="size-4" />
-                  ) : (
-                    <EyeOff className="size-4" />
-                  )}
-                  <span className="sr-only">{showingHidden ? 'Volver a mostrar' : 'Ocultar: no se renueva'}</span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{showingHidden ? 'Volver a mostrar' : 'Ocultar: no se renueva'}</TooltipContent>
-            </Tooltip>
-          </div>
-        </TooltipProvider>
-      </TableCell>
-    </TableRow>
+      <Table.Td pr="md" ta="right">
+        <Group gap={2} justify="flex-end" wrap="nowrap" onClick={e => e.stopPropagation()}>
+          {policy.client.phone && (
+            <RowAction label="Escribir desde tu WhatsApp">
+              <ActionIcon
+                component="a"
+                href={renewalWhatsappUrl(policy, orgName)}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="subtle"
+                color="gray"
+                aria-label="Escribir desde tu WhatsApp"
+              >
+                <WhatsAppIcon className="size-4" />
+              </ActionIcon>
+            </RowAction>
+          )}
+          {policy.client.phone && (
+            <RowAction label="Llamar">
+              <ActionIcon
+                component="a"
+                href={`tel:${policy.client.phone}`}
+                variant="subtle"
+                color="gray"
+                aria-label="Llamar"
+              >
+                <Phone className="size-4" />
+              </ActionIcon>
+            </RowAction>
+          )}
+          <RowAction label={hideLabel}>
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              loading={busy}
+              onClick={showingHidden ? onUnhide : onHide}
+              aria-label={hideLabel}
+            >
+              {showingHidden ? <RotateCcw className="size-4" /> : <EyeOff className="size-4" />}
+            </ActionIcon>
+          </RowAction>
+        </Group>
+      </Table.Td>
+    </Table.Tr>
   )
 }
 
@@ -355,52 +349,51 @@ function HideDialog({
     onClose()
   }
   return (
-    <Dialog open={policy !== null} onOpenChange={open => !open && close()}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Ocultar póliza vencida</DialogTitle>
-          <DialogDescription>
-            {policy
-              ? `La póliza ${policy.certificateNumber} de ${policy.client.firstName} ${policy.client.lastName} sale de la lista. Podés volver a verla en "Ocultas".`
-              : ''}
-          </DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3">
-          <div className="flex flex-wrap gap-1.5">
-            {HIDE_REASONS.map(preset => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setReason(preset)}
-                className={`rounded-full border px-2.5 py-1 text-[12px] transition-colors ${
-                  reason === preset
-                    ? 'border-ember bg-ember-soft text-ember-2'
-                    : 'border-line-2 text-ink-3 hover:bg-secondary'
-                }`}
-              >
-                {preset}
-              </button>
-            ))}
-          </div>
-          <Input
-            placeholder="Motivo (opcional)"
-            value={reason}
-            maxLength={120}
-            onChange={e => setReason(e.target.value)}
-            className="h-10 border-line-2 text-[13px]"
-          />
-        </div>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={close} className="border-line-2">
-            Cancelar
+    <Modal
+      opened={policy !== null}
+      onClose={close}
+      closeOnClickOutside={!pending}
+      closeOnEscape={!pending}
+      centered
+      size="md"
+      title={<Text fw={600}>Ocultar póliza vencida</Text>}
+    >
+      <Text size="sm" c="dimmed">
+        {policy
+          ? `La póliza ${policy.certificateNumber} de ${policy.client.firstName} ${policy.client.lastName} sale de la lista. Podés volver a verla en "Ocultas".`
+          : ''}
+      </Text>
+      <Group gap={6} mt="md">
+        {HIDE_REASONS.map(preset => (
+          <Button
+            key={preset}
+            size="compact-sm"
+            variant={reason === preset ? 'light' : 'default'}
+            aria-pressed={reason === preset}
+            fw={500}
+            onClick={() => setReason(preset)}
+          >
+            {preset}
           </Button>
-          <Button type="button" disabled={pending} onClick={() => onConfirm(reason)}>
-            {pending && <Loader2 className="size-4 animate-spin" />}
-            Ocultar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+        ))}
+      </Group>
+      <TextInput
+        size="sm"
+        mt="sm"
+        placeholder="Motivo (opcional)"
+        value={reason}
+        maxLength={120}
+        onChange={e => setReason(e.currentTarget.value)}
+      />
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={close}>
+          Cancelar
+        </Button>
+        <Button loading={pending} onClick={() => onConfirm(reason)}>
+          Ocultar
+        </Button>
+      </Group>
+    </Modal>
   )
 }
 
@@ -420,33 +413,44 @@ function SendDialog({
 }) {
   const sample = policies[0]
   return (
-    <Dialog open={policies.length > 0} onOpenChange={open => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {policies.length === 1 ? 'Enviar 1 aviso por WhatsApp' : `Enviar ${policies.length} avisos por WhatsApp`}
-          </DialogTitle>
-          <DialogDescription>
-            Cada cliente recibe este mensaje con sus datos, desde el número por el que ya habla con la oficina. Lo que
-            responda llega a la bandeja de Whatsapp.
-          </DialogDescription>
-        </DialogHeader>
-        {sample && (
-          <div className="rounded-lg border border-line-2 bg-secondary/40 p-3 text-[13px] leading-relaxed text-ink-3">
-            <InboxMessageText text={noticeText(sample, orgName)} />
-          </div>
-        )}
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onClose} className="border-line-2">
-            Cancelar
-          </Button>
-          <Button type="button" disabled={pending} onClick={onConfirm}>
-            {pending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            Enviar
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+    <Modal
+      opened={policies.length > 0}
+      onClose={onClose}
+      closeOnClickOutside={!pending}
+      closeOnEscape={!pending}
+      centered
+      size={512}
+      title={
+        <Text fw={600}>
+          {policies.length === 1 ? 'Enviar 1 aviso por WhatsApp' : `Enviar ${policies.length} avisos por WhatsApp`}
+        </Text>
+      }
+    >
+      <Text size="sm" c="dimmed">
+        Cada cliente recibe este mensaje con sus datos, desde el número por el que ya habla con la oficina. Lo que
+        responda llega a la bandeja de Whatsapp.
+      </Text>
+      {sample && (
+        <Paper
+          withBorder
+          radius="md"
+          p="sm"
+          mt="md"
+          bg="var(--color-secondary)"
+          className="text-[13px] leading-relaxed"
+        >
+          <InboxMessageText text={noticeText(sample, orgName)} />
+        </Paper>
+      )}
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={onClose}>
+          Cancelar
+        </Button>
+        <Button loading={pending} onClick={onConfirm} leftSection={<Send className="size-4" />}>
+          Enviar
+        </Button>
+      </Group>
+    </Modal>
   )
 }
 
@@ -566,217 +570,140 @@ export function ExpiredPoliciesTab({
       },
     )
 
-  const columns = showingHiddenColumns(showHidden)
+  const sendBlocked = !notices.included
+    ? notices.byRole
+      ? 'Tu usuario no tiene habilitado el envío de avisos de pólizas vencidas. Lo define el soporte de la plataforma.'
+      : `El plan de tus números no incluye el envío de avisos de pólizas vencidas${
+          notices.availableIn ? `: está desde el plan ${notices.availableIn}` : ''
+        }. El plan de cada número se elige en Facturación.`
+    : !templateReady
+      ? 'La plantilla de WhatsApp todavía está en revisión de Meta.'
+      : null
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="max-w-xl text-[13px] text-muted-foreground">
+      <Group justify="space-between" gap="sm" mb="md">
+        <Text size="sm" c="dimmed" maw={576}>
           Pólizas que vencieron en el último año y no se renovaron, sin las anuladas por Triunfo ni las que ya tienen
           otra póliza vigente.
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
+        </Text>
+        <Group gap="xs">
           {!showHidden && (
             <>
-              <TooltipProvider delayDuration={150}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span data-help="vencidas-enviar">
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={selected.length === 0 || !notices.included || !templateReady || send.isPending}
-                        onClick={() => setConfirmSend(true)}
-                        className="h-9 text-[12.5px]"
-                      >
-                        <Send className="size-4" />
-                        Enviar aviso{selected.length > 0 ? ` (${selected.length})` : ''}
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  {!notices.included ? (
-                    <TooltipContent className="max-w-xs">
-                      {notices.byRole
-                        ? 'Tu usuario no tiene habilitado el envío de avisos de pólizas vencidas. Lo define el soporte de la plataforma.'
-                        : `El plan de tus números no incluye el envío de avisos de pólizas vencidas${
-                            notices.availableIn ? `: está desde el plan ${notices.availableIn}` : ''
-                          }. El plan de cada número se elige en Facturación.`}
-                    </TooltipContent>
-                  ) : (
-                    !templateReady && (
-                      <TooltipContent>La plantilla de WhatsApp todavía está en revisión de Meta.</TooltipContent>
-                    )
-                  )}
-                </Tooltip>
-              </TooltipProvider>
+              <Tooltip label={sendBlocked} disabled={!sendBlocked} openDelay={150} multiline maw={320}>
+                <span data-help="vencidas-enviar">
+                  <Button
+                    size="sm"
+                    disabled={selected.length === 0 || !notices.included || !templateReady || send.isPending}
+                    onClick={() => setConfirmSend(true)}
+                    leftSection={<Send className="size-4" />}
+                  >
+                    Enviar aviso{selected.length > 0 ? ` (${selected.length})` : ''}
+                  </Button>
+                </span>
+              </Tooltip>
               <Button
-                type="button"
                 size="sm"
-                variant="outline"
-                disabled={selected.length === 0 || mark.isPending}
+                variant="default"
+                disabled={selected.length === 0}
+                loading={mark.isPending}
                 onClick={markSelected}
-                className="h-9 border-line-2 text-[12.5px]"
+                leftSection={<CheckCheck className="size-4" />}
               >
-                {mark.isPending ? <Loader2 className="size-4 animate-spin" /> : <CheckCheck className="size-4" />}
                 Avisados a mano{selected.length > 0 ? ` (${selected.length})` : ''}
               </Button>
             </>
           )}
           <CobranzasSortSelect value={sort} onChange={changeSort} />
           <Button
-            type="button"
             size="sm"
-            variant={showHidden ? 'default' : 'outline'}
+            variant={showHidden ? 'filled' : 'default'}
             onClick={toggleHidden}
-            className={showHidden ? 'h-9 text-[12.5px]' : 'h-9 border-line-2 text-[12.5px]'}
+            leftSection={showHidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
           >
-            {showHidden ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
             {showHidden ? 'Volver a la lista' : `Ocultas (${hiddenCount})`}
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Group>
 
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line-2 hover:bg-transparent">
-              {!showHidden && (
-                <TableHead data-help="vencidas-tildar" className="h-11 w-10 pl-4 pr-0">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    disabled={selectable.length === 0}
-                    onChange={toggleAll}
-                    aria-label="Elegir todas las pólizas de la página"
-                    className="size-4 accent-ember"
+      {isError ? (
+        <PanelState kind="error" title="No se pudieron cargar las pólizas vencidas." />
+      ) : isLoading ? (
+        <PanelState kind="loading" />
+      ) : rows.length === 0 ? (
+        <PanelState
+          kind="empty"
+          title={
+            showHidden
+              ? 'No hay pólizas ocultas.'
+              : search
+                ? 'No se encontraron pólizas vencidas para esa búsqueda.'
+                : 'No hay pólizas vencidas sin renovar. Tu cartera está al día.'
+          }
+        />
+      ) : (
+        <Paper withBorder radius="md" className="overflow-hidden">
+          <Table.ScrollContainer minWidth={720}>
+            <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+              <Table.Thead className="bg-secondary/40">
+                <Table.Tr className={COBRANZAS_HEAD_ROW}>
+                  {!showHidden && (
+                    <Table.Th data-help="vencidas-tildar" w={40} pl="md" pr={0}>
+                      <Checkbox
+                        size="xs"
+                        checked={allSelected}
+                        disabled={selectable.length === 0}
+                        onChange={toggleAll}
+                        aria-label="Elegir todas las pólizas de la página"
+                      />
+                    </Table.Th>
+                  )}
+                  <Table.Th pl={showHidden ? 'md' : 'xs'}>Asegurado</Table.Th>
+                  <Table.Th>Póliza</Table.Th>
+                  <Table.Th>Venció</Table.Th>
+                  <Table.Th className="hidden lg:table-cell">Medio de pago</Table.Th>
+                  <Table.Th className="hidden md:table-cell">Aviso</Table.Th>
+                  <Table.Th pr="md" ta="right">
+                    Acciones
+                  </Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                {rows.map(policy => (
+                  <ExpiredPolicyRow
+                    key={policy.id}
+                    policy={policy}
+                    orgName={orgName}
+                    showingHidden={showHidden}
+                    selected={selectedIds.has(policy.id)}
+                    busy={busyId === policy.id}
+                    onToggle={() => toggle(policy.id)}
+                    onSelect={() => onSelectClient(policy.client.id)}
+                    onHide={() => setToHide(policy)}
+                    onUnhide={() => restore(policy)}
                   />
-                </TableHead>
-              )}
-              <TableHead className="h-11 pl-3 text-[11px] uppercase tracking-[0.12em] text-faint">Asegurado</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-[0.12em] text-faint">Póliza</TableHead>
-              <TableHead className="text-[11px] uppercase tracking-[0.12em] text-faint">Venció</TableHead>
-              <TableHead className="hidden text-[11px] uppercase tracking-[0.12em] text-faint lg:table-cell">
-                Medio de pago
-              </TableHead>
-              <TableHead className="hidden text-[11px] uppercase tracking-[0.12em] text-faint md:table-cell">
-                Aviso
-              </TableHead>
-              <TableHead className="pr-5 text-right text-[11px] uppercase tracking-[0.12em] text-faint">
-                Acciones
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-            {isLoading &&
-              Array.from({ length: 6 }).map((_, i) => (
-                <TableRow key={i}>
-                  {!showHidden && <TableCell className="pl-4 pr-0" />}
-                  <TableCell className="py-3 pl-3">
-                    <div className="flex items-center gap-3">
-                      <Skeleton className="size-9 rounded-full" />
-                      <div className="space-y-1.5">
-                        <Skeleton className="h-3.5 w-32" />
-                        <Skeleton className="h-3 w-20" />
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-6 w-36 rounded-md" />
-                  </TableCell>
-                  <TableCell>
-                    <Skeleton className="h-5 w-24" />
-                  </TableCell>
-                  <TableCell className="hidden lg:table-cell">
-                    <Skeleton className="h-5 w-24" />
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <Skeleton className="h-5 w-20" />
-                  </TableCell>
-                  <TableCell className="pr-5">
-                    <Skeleton className="ml-auto h-8 w-24 rounded-full" />
-                  </TableCell>
-                </TableRow>
-              ))}
-
-            {isError && (
-              <TableRow>
-                <TableCell colSpan={columns} className="py-14 text-center text-[14px] text-destructive">
-                  No se pudieron cargar las pólizas vencidas.
-                </TableCell>
-              </TableRow>
-            )}
-
-            {!isLoading && !isError && rows.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={columns} className="py-16 text-center text-[14px] text-muted-foreground">
-                  {showHidden
-                    ? 'No hay pólizas ocultas.'
-                    : search
-                      ? 'No se encontraron pólizas vencidas para esa búsqueda.'
-                      : 'No hay pólizas vencidas sin renovar. Tu cartera está al día.'}
-                </TableCell>
-              </TableRow>
-            )}
-
-            {!isLoading &&
-              rows.map(policy => (
-                <ExpiredPolicyRow
-                  key={policy.id}
-                  policy={policy}
-                  orgName={orgName}
-                  showingHidden={showHidden}
-                  selected={selectedIds.has(policy.id)}
-                  busy={busyId === policy.id}
-                  onToggle={() => toggle(policy.id)}
-                  onSelect={() => onSelectClient(policy.client.id)}
-                  onHide={() => setToHide(policy)}
-                  onUnhide={() => restore(policy)}
-                />
-              ))}
-          </TableBody>
-        </Table>
-      </Card>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
+      )}
 
       {!isLoading && !isError && total > 0 && (
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[12px] text-muted-foreground">
-            Mostrando{' '}
-            <span className="font-medium text-ink-3">
-              {rangeStart}–{rangeEnd}
-            </span>{' '}
-            de <span className="font-medium text-ink-3">{total}</span> {total === 1 ? 'póliza' : 'pólizas'}
-          </p>
-
-          {totalPages > 1 && (
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={page <= 1}
-                onClick={() => changePage(Math.max(1, page - 1))}
-                className="h-8 border-line-2 px-2.5 text-[12.5px]"
-              >
-                <ChevronLeft className="size-4" />
-                Anterior
-              </Button>
-              <span className="text-[12.5px] text-muted-foreground">
-                Página <span className="font-medium text-ink-3">{page}</span> de {totalPages}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={page >= totalPages}
-                onClick={() => changePage(Math.min(totalPages, page + 1))}
-                className="h-8 border-line-2 px-2.5 text-[12.5px]"
-              >
-                Siguiente
-                <ChevronRight className="size-4" />
-              </Button>
-            </div>
-          )}
-        </div>
+        <CobranzasPager
+          page={page}
+          totalPages={totalPages}
+          onPage={changePage}
+          summary={
+            <>
+              Mostrando{' '}
+              <span className="font-mono text-ink-3 tabular-nums">
+                {rangeStart}–{rangeEnd}
+              </span>{' '}
+              de <span className="font-mono text-ink-3 tabular-nums">{total}</span> {total === 1 ? 'póliza' : 'pólizas'}
+            </>
+          }
+        />
       )}
 
       <HideDialog policy={toHide} pending={hide.isPending} onConfirm={confirmHide} onClose={() => setToHide(null)} />
@@ -789,9 +716,4 @@ export function ExpiredPoliciesTab({
       />
     </>
   )
-}
-
-/** How many columns a full-width cell spans: the checkbox column is only there for the visible list. */
-function showingHiddenColumns(showHidden: boolean): number {
-  return showHidden ? 6 : 7
 }

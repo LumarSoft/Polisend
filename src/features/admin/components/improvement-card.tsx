@@ -1,4 +1,5 @@
 import { Bot, Calculator, LayoutDashboard, MessageSquare, UserRound, type LucideIcon } from 'lucide-react'
+import { Badge, Group, Paper, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { IMPROVEMENT_AREA_LABEL, type Improvement, type ImprovementArea } from '@/types/api/improvements'
 
@@ -42,20 +43,29 @@ function parseExample(example: string): ExampleLine[] {
     })
 }
 
+/** The small uppercase label of a block inside the card (Antes, Ahora, Ejemplo). */
+function BlockLabel({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
+  return (
+    <Text fz={11} fw={600} tt="uppercase" lts="0.06em" c={accent ? 'violet' : 'dimmed'}>
+      {children}
+    </Text>
+  )
+}
+
 function ExampleChat({ example }: { example: string }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-line-2 bg-paper-2 p-3">
-      <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-faint">Ejemplo</span>
+    <Paper withBorder radius="md" p="sm" className="flex flex-col gap-2 bg-secondary/40">
+      <BlockLabel>Ejemplo</BlockLabel>
       {parseExample(example).map((line, i) =>
         line.kind === 'note' ? (
-          <p key={i} className="text-center text-[12px] italic text-faint">
+          <Text key={i} size="xs" c="dimmed" ta="center" fs="italic">
             {line.text}
-          </p>
+          </Text>
         ) : (
           <div
             key={i}
             className={cn(
-              'max-w-[85%] rounded-2xl px-3 py-2 text-[13px] leading-snug whitespace-pre-line',
+              'max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-snug whitespace-pre-line',
               line.kind === 'customer'
                 ? 'self-start rounded-bl-sm border border-line-2 bg-card text-ink'
                 : 'self-end rounded-br-sm bg-ember-soft text-ink',
@@ -63,8 +73,8 @@ function ExampleChat({ example }: { example: string }) {
           >
             <span
               className={cn(
-                'mb-0.5 block text-[10.5px] font-semibold',
-                line.kind === 'customer' ? 'text-faint' : 'text-ember-2',
+                'mb-0.5 block text-[11px] font-semibold',
+                line.kind === 'customer' ? 'text-muted-foreground' : 'text-ember-2',
               )}
             >
               {line.speaker}
@@ -73,7 +83,7 @@ function ExampleChat({ example }: { example: string }) {
           </div>
         ),
       )}
-    </div>
+    </Paper>
   )
 }
 
@@ -93,53 +103,67 @@ export function ImprovementCard({ improvement, isNew, meta, actions }: Improveme
   const hasAfter = !!improvement.afterText
 
   return (
-    <article
-      className={cn(
-        'flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm',
-        isNew ? 'border-ember/60' : 'border-line-2',
-      )}
+    <Paper
+      component="article"
+      withBorder
+      radius="md"
+      p="md"
+      className={cn('flex flex-col gap-3', isNew && 'border-ember/60')}
     >
-      <div className="flex flex-wrap items-center gap-2 text-[12px]">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-paper-2 px-2.5 py-1 font-medium text-ink-3">
-          <Icon className="size-3.5" />
+      <Group gap={8} className="text-[12px]">
+        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" leftSection={<Icon className="size-3.5" />}>
           {IMPROVEMENT_AREA_LABEL[improvement.area]}
-        </span>
-        {date && <span className="text-faint">{date}</span>}
+        </Badge>
+        {date && (
+          <Text size="xs" c="dimmed" className="font-mono tabular-nums">
+            {date}
+          </Text>
+        )}
         {isNew && (
-          <span className="rounded-full bg-ember px-2 py-0.5 text-[11px] font-semibold text-on-ember">Nueva</span>
+          <Badge variant="light" color="violet" size="sm" radius="sm">
+            Nueva
+          </Badge>
         )}
         {meta}
-      </div>
+      </Group>
 
       <div>
-        <h2 className="font-display text-[17px] font-semibold tracking-tight text-ink">{improvement.title}</h2>
-        <p className="mt-1.5 text-[14px] leading-relaxed text-ink-3">{improvement.summary}</p>
+        <Text component="h2" fz={15} fw={600}>
+          {improvement.title}
+        </Text>
+        <Text size="sm" c="dimmed" mt={4} className="leading-relaxed">
+          {improvement.summary}
+        </Text>
       </div>
 
       {(hasBefore || hasAfter) && (
         <div className={cn('grid gap-3', hasBefore && hasAfter && 'md:grid-cols-2')}>
           {hasBefore && (
-            <div className="rounded-xl border border-line-2 p-3.5">
-              <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-faint">Antes</span>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed whitespace-pre-line text-ink-3">
+            <Paper withBorder radius="md" p="sm">
+              <BlockLabel>Antes</BlockLabel>
+              <Text size="sm" c="dimmed" mt={4} className="leading-relaxed whitespace-pre-line">
                 {improvement.beforeText}
-              </p>
-            </div>
+              </Text>
+            </Paper>
           )}
           {hasAfter && (
-            <div className="rounded-xl border border-ember/30 bg-ember-soft p-3.5">
-              <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ember-2">Ahora</span>
-              <p className="mt-1.5 text-[13.5px] leading-relaxed whitespace-pre-line text-ink">
+            <Paper withBorder radius="md" p="sm" bg="var(--mantine-primary-color-light)" className="border-ember/30">
+              <BlockLabel accent>Ahora</BlockLabel>
+              <Text size="sm" mt={4} className="leading-relaxed whitespace-pre-line">
                 {improvement.afterText}
-              </p>
-            </div>
+              </Text>
+            </Paper>
           )}
         </div>
       )}
 
       {improvement.example && <ExampleChat example={improvement.example} />}
 
-      {actions && <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">{actions}</div>}
-    </article>
+      {actions && (
+        <Group gap="xs" pt="sm" className="border-t border-line-2">
+          {actions}
+        </Group>
+      )}
+    </Paper>
   )
 }

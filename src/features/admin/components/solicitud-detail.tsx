@@ -1,11 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { FileText, Loader2, MessageCircle, ClipboardList } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { FileText, MessageCircle, ClipboardList } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Group, Paper, SimpleGrid, Skeleton, Stack, Tabs, Text, Textarea, ThemeIcon } from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
 import type {
   CotizacionCoverageView,
@@ -47,45 +45,45 @@ export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetai
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-start gap-3 border-b border-line-2 px-5 py-4 pr-12">
+      <Group
+        component="header"
+        align="flex-start"
+        gap="sm"
+        wrap="nowrap"
+        px="md"
+        py="sm"
+        pr={48}
+        className="border-b border-line-2"
+      >
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[17px] tracking-tight text-ink">
+          <Text component="h2" fz={16} fw={600} lts="-0.01em">
             {data ? productLabel(detailProductType(data)) : 'Solicitud de cotización'}
-          </h2>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+          </Text>
+          <Text size="xs" c="dimmed" mt={2}>
             {data
               ? `${data.kind === 'lead' ? 'Lead / asesor' : 'Cotización online'} · ${timeAgo(data.createdAt)}`
               : '…'}
-          </p>
+          </Text>
         </div>
         {data && <StatusPill status={data.status} className="mt-0.5" />}
-      </header>
+      </Group>
 
-      <div role="tablist" className="grid shrink-0 grid-cols-2 gap-1 border-b border-line-2 bg-secondary/40 px-5 py-2">
-        {TABS.map(t => (
-          <button
-            key={t.value}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.value}
-            onClick={() => setTab(t.value)}
-            className={cn(
-              'flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-[12.5px] font-medium transition-colors',
-              tab === t.value ? 'bg-card text-ink shadow-sm dark:bg-canvas-3' : 'text-muted-foreground hover:text-ink',
-            )}
-          >
-            <t.icon className="size-3.5" />
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)} className="shrink-0">
+        <Tabs.List grow px="md">
+          {TABS.map(t => (
+            <Tabs.Tab key={t.value} value={t.value} leftSection={<t.icon className="size-3.5" />}>
+              {t.label}
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+      </Tabs>
 
       {isLoading || !data || !target ? (
-        <div className="flex flex-col gap-4 p-5">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-5 w-56" />
-          <Skeleton className="h-20 w-full" />
-        </div>
+        <Stack gap="md" p="md">
+          <Skeleton h={20} w={160} radius="md" />
+          <Skeleton h={20} w={224} radius="md" />
+          <Skeleton h={80} radius="md" />
+        </Stack>
       ) : tab === 'chat' ? (
         <SolicitudChat data={data} active />
       ) : (
@@ -102,10 +100,21 @@ export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetai
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-line-2 bg-paper px-3.5 py-2.5">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">{label}</span>
-      <span className="text-[13.5px] text-ink">{value}</span>
-    </div>
+    <Paper withBorder radius="md" px="sm" py={8}>
+      <FieldLabel>{label}</FieldLabel>
+      <Text size="sm" mt={2}>
+        {value}
+      </Text>
+    </Paper>
+  )
+}
+
+/** The small uppercase title of a field or a section of the detail. */
+function FieldLabel({ children, component = 'span' }: { children: React.ReactNode; component?: 'span' | 'h3' }) {
+  return (
+    <Text component={component} size="xs" c="dimmed" tt="uppercase" fw={600} lts="0.06em" display="block">
+      {children}
+    </Text>
   )
 }
 
@@ -137,34 +146,42 @@ function SolicitudEditor({
   const whatsappUrl = buildSolicitudWhatsappUrl(contactPhone, contactName, detailProductType(data), brand.signature)
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-5">
+    <Stack gap="lg" p="md" className="mx-auto max-w-2xl">
       <section>
-        <h3 className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-faint">Datos de contacto</h3>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <div className="mb-2">
+          <FieldLabel component="h3">Datos de contacto</FieldLabel>
+        </div>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
           <Row label="Contacto" value={contactName} />
           <Row label="Teléfono" value={contactPhone} />
           <Row label="Email" value={data.kind === 'lead' ? data.email : data.applicantEmail} />
           {data.kind === 'lead' && <Row label="Canal" value={data.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web'} />}
-        </div>
+        </SimpleGrid>
         {whatsappUrl && (
-          <Button asChild className="mt-3 h-10 w-full gap-2 bg-[#25D366] text-white hover:bg-[#1ebe5b] sm:w-auto">
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
-              <WhatsAppIcon className="size-4" />
-              Hablar por WhatsApp
-            </a>
+          <Button
+            component="a"
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            color="green"
+            mt="sm"
+            leftSection={<WhatsAppIcon className="size-4" />}
+            className="w-full sm:w-auto"
+          >
+            Hablar por WhatsApp
           </Button>
         )}
       </section>
 
       <section>
-        <h3 className="mb-2.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-faint">
-          Detalle de la cobertura
-        </h3>
+        <div className="mb-2">
+          <FieldLabel component="h3">Detalle de la cobertura</FieldLabel>
+        </div>
         {data.kind === 'lead' ? (
           <LeadExtra data={data} />
         ) : (
-          <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <Stack gap="md">
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
               <Row label="Cobertura elegida" value={data.selectedCoverage} />
               <Row label="N° presupuesto" value={data.quote.quoteNumber} />
               <Row label="Vehículo" value={`${data.quote.vehicleType} ${data.quote.manufactureYear}`} />
@@ -172,65 +189,47 @@ function SolicitudEditor({
               <Row label="Documento" value={`${data.applicantDocType} ${data.applicantDocNumber}`} />
               <Row label="Dirección" value={data.applicantAddress} />
               <Row label="Pago" value={data.paymentMethod} />
-            </div>
+            </SimpleGrid>
             <CoveragesList coverages={data.coverages} selected={data.selectedCoverage} />
-          </div>
+          </Stack>
         )}
       </section>
 
-      <section data-help="solicitud-gestion" className="flex flex-col gap-2.5">
-        <h3 className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-faint">Estado</h3>
-        <div className="flex flex-wrap gap-2">
+      <Stack component="section" data-help="solicitud-gestion" gap="xs">
+        <FieldLabel component="h3">Estado</FieldLabel>
+        <Group gap={6}>
           {STATUS_ORDER.map(s => (
-            <button
+            <Button
               key={s}
-              type="button"
+              size="compact-sm"
+              variant={status === s ? 'light' : 'default'}
+              aria-pressed={status === s}
+              fw={500}
               onClick={() => setStatus(s)}
-              className={`rounded-full border px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${
-                status === s
-                  ? 'border-ember bg-ember-soft text-ember-2'
-                  : 'border-line-2 text-ink-3 hover:bg-secondary/50'
-              }`}
             >
               {STATUS_LABELS[s]}
-            </button>
+            </Button>
           ))}
-        </div>
-      </section>
+        </Group>
+      </Stack>
 
-      <section className="flex flex-col gap-2.5">
-        <label htmlFor="solicitud-notes" className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-faint">
-          Notas internas
-        </label>
-        <textarea
-          id="solicitud-notes"
-          value={notes}
-          onChange={e => setNotes(e.target.value)}
-          rows={4}
-          maxLength={2000}
-          placeholder="Anotá el seguimiento de esta solicitud…"
-          className="w-full rounded-xl border border-line-2 bg-paper px-3.5 py-3 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow] focus:border-ember focus:shadow-[0_0_0_3px_var(--color-ember-soft)]"
-        />
-      </section>
+      <Textarea
+        id="solicitud-notes"
+        label="Notas internas"
+        value={notes}
+        onChange={e => setNotes(e.target.value)}
+        rows={4}
+        maxLength={2000}
+        placeholder="Anotá el seguimiento de esta solicitud…"
+        size="sm"
+      />
 
-      <div className="flex justify-end">
-        <Button
-          type="button"
-          data-help="solicitud-guardar"
-          onClick={handleSave}
-          disabled={update.isPending}
-          className="h-10 px-6"
-        >
-          {update.isPending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" /> Guardando…
-            </>
-          ) : (
-            'Guardar cambios'
-          )}
+      <Group justify="flex-end">
+        <Button type="button" data-help="solicitud-guardar" onClick={handleSave} loading={update.isPending}>
+          Guardar cambios
         </Button>
-      </div>
-    </div>
+      </Group>
+    </Stack>
   )
 }
 
@@ -240,47 +239,55 @@ const ars = (n: number) => n.toLocaleString('es-AR', { style: 'currency', curren
 function CoveragesList({ coverages, selected }: { coverages: CotizacionCoverageView[]; selected: string }) {
   if (!coverages || coverages.length === 0) return null
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">
-        Coberturas cotizadas (mismos precios que vio el cliente)
-      </span>
-      <div className="flex flex-col gap-2">
+    <Stack gap="xs">
+      <FieldLabel>Coberturas cotizadas (mismos precios que vio el cliente)</FieldLabel>
+      <Stack gap="xs">
         {coverages.map(c => {
           const isSel = c.code === selected
           const prices = c.paymentOptions.map(p => p.premium).filter(p => p > 0)
           const best = prices.length ? Math.min(...prices) : null
           return (
-            <div
+            <Paper
               key={c.code}
-              className={`rounded-xl border px-3.5 py-2.5 ${isSel ? 'border-ember bg-ember-soft' : 'border-line-2 bg-paper'}`}
+              withBorder
+              radius="md"
+              px="sm"
+              py={8}
+              className={isSel ? 'border-ember-ring bg-ember-soft' : undefined}
             >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[13.5px] font-medium text-ink">
+              <Group justify="space-between" gap="xs" wrap="nowrap">
+                <Text size="sm" fw={500}>
                   Cobertura {c.code}
                   {isSel ? ' · elegida' : ''}
-                </span>
+                </Text>
                 {best !== null && (
-                  <span className="text-[14px] font-semibold text-ink">
+                  <Text size="sm" fw={600} className="font-mono whitespace-nowrap tabular-nums">
                     {ars(best)}
-                    <span className="text-[11px] font-normal text-muted-foreground"> /mes</span>
-                  </span>
+                    <Text span size="xs" fw={400} c="dimmed">
+                      {' '}
+                      /mes
+                    </Text>
+                  </Text>
                 )}
-              </div>
+              </Group>
               {c.paymentOptions.length > 1 && (
                 <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11.5px] text-muted-foreground">
                   {c.paymentOptions.map((p, i) => (
                     <span key={`${p.name}-${i}`}>
-                      {p.name}: {ars(p.premium)}
-                      {p.installments > 1 ? ` (${p.installments}×${ars(p.installmentValue)})` : ''}
+                      {p.name}:{' '}
+                      <span className="font-mono tabular-nums">
+                        {ars(p.premium)}
+                        {p.installments > 1 ? ` (${p.installments}×${ars(p.installmentValue)})` : ''}
+                      </span>
                     </span>
                   ))}
                 </div>
               )}
-            </div>
+            </Paper>
           )
         })}
-      </div>
-    </div>
+      </Stack>
+    </Stack>
   )
 }
 
@@ -332,22 +339,30 @@ function LeadDocument({ adjunto }: { adjunto: LeadAdjunto }) {
   const url = adjuntoUrl(adjunto)
   const label = (adjunto.tipo && DOC_LABELS[adjunto.tipo]) || adjunto.originalName
   return (
-    <a
+    <Paper
+      component="a"
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex flex-col gap-1.5 rounded-xl border border-line-2 bg-paper p-2 transition-colors hover:border-ember-ring hover:bg-ember-soft"
+      withBorder
+      radius="md"
+      p={8}
+      className="group flex flex-col gap-1.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
       {adjunto.mimeType?.startsWith('image/') ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={label} className="aspect-[4/3] w-full rounded-lg object-cover" />
+        <img src={url} alt={label} className="aspect-[4/3] w-full rounded-sm object-cover" />
       ) : (
-        <div className="flex aspect-[4/3] w-full items-center justify-center rounded-lg bg-secondary text-muted-foreground">
-          <FileText className="size-5" />
+        <div className="flex aspect-[4/3] w-full items-center justify-center rounded-sm bg-secondary">
+          <ThemeIcon variant="light" color="gray" size={32} radius="sm">
+            <FileText className="size-4" />
+          </ThemeIcon>
         </div>
       )}
-      <span className="truncate px-1 text-[12px] font-medium text-ink-3 group-hover:text-ember-2">{label}</span>
-    </a>
+      <Text size="xs" fw={500} c="dimmed" truncate px={4} className="group-hover:text-ember-2">
+        {label}
+      </Text>
+    </Paper>
   )
 }
 
@@ -355,7 +370,7 @@ function LeadExtra({ data }: { data: LeadDetail }) {
   const documents = leadAdjuntos(data.payload)
   const entries = Object.entries(data.payload ?? {}).filter(([k, v]) => k !== 'adjuntos' && v !== null && v !== '')
   return (
-    <div className="flex flex-col gap-2.5">
+    <Stack gap="xs">
       {data.selectedPlan && (
         <Row
           label="Plan elegido"
@@ -367,30 +382,28 @@ function LeadExtra({ data }: { data: LeadDetail }) {
         />
       )}
       {entries.length > 0 ? (
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
           {entries.map(([k, v]) => (
             <Row key={k} label={PAYLOAD_LABELS[k] ?? k} value={String(v)} />
           ))}
-        </div>
+        </SimpleGrid>
       ) : (
         !data.selectedPlan && (
-          <p className="text-[13px] text-muted-foreground">
+          <Text size="sm" c="dimmed">
             Sin datos adicionales — el cliente pidió que lo contacten.
-          </p>
+          </Text>
         )
       )}
       {documents.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">
-            Documentación enviada por WhatsApp
-          </span>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <Stack gap="xs">
+          <FieldLabel>Documentación enviada por WhatsApp</FieldLabel>
+          <SimpleGrid cols={{ base: 2, sm: 3 }} spacing="xs">
             {documents.map((a, i) => (
               <LeadDocument key={`${a.url}-${i}`} adjunto={a} />
             ))}
-          </div>
-        </div>
+          </SimpleGrid>
+        </Stack>
       )}
-    </div>
+    </Stack>
   )
 }

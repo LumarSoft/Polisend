@@ -2,12 +2,9 @@
 
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { CalendarDays, Car, FileText, Loader2, Paperclip } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { CalendarDays, Car, FileText, Paperclip } from 'lucide-react'
+import { Button, Group, Modal, Paper, SimpleGrid, Skeleton, Stack, Text, TextInput, ThemeIcon } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import { ApiError } from '@/lib/api-client'
 import {
   adjuntoUrl,
@@ -36,33 +33,50 @@ interface SiniestroSheetProps {
 
 function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <h3 className="mb-2.5 flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-faint">
+    <Text
+      component="h3"
+      size="xs"
+      c="dimmed"
+      tt="uppercase"
+      fw={600}
+      lts="0.06em"
+      mb={8}
+      className="flex items-center gap-1.5"
+    >
       {children}
-    </h3>
+    </Text>
   )
 }
 
 function Field({ label, value }: { label: string; value: ReactNode }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-line-2 bg-paper px-3.5 py-2.5">
-      <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-faint">{label}</span>
-      <span className="text-[13.5px] text-ink">{value}</span>
-    </div>
+    <Paper withBorder radius="md" px="sm" py={8}>
+      <Text size="xs" c="dimmed" tt="uppercase" fw={600} lts="0.06em">
+        {label}
+      </Text>
+      <Text size="sm" mt={2}>
+        {value}
+      </Text>
+    </Paper>
   )
 }
 
 function KeyFact({ icon, label, value, mono }: { icon: ReactNode; label: string; value: string; mono?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-ember-ring bg-ember-soft px-4 py-3">
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-ember-2">{icon}</div>
+    <Paper withBorder radius="md" px="md" py="sm" className="flex items-center gap-3 border-ember-ring bg-ember-soft">
+      <ThemeIcon variant="light" size={32} radius="sm">
+        {icon}
+      </ThemeIcon>
       <div className="min-w-0">
-        <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ember-2">{label}</div>
-        <div className={`truncate text-[17px] font-semibold text-ink ${mono ? 'font-mono tracking-wider' : ''}`}>
+        <Text size="xs" tt="uppercase" fw={600} lts="0.06em" className="text-ember-2">
+          {label}
+        </Text>
+        <Text fz={16} fw={600} truncate className={cn(mono && 'font-mono tracking-wider tabular-nums')}>
           {value}
-        </div>
+        </Text>
       </div>
-    </div>
+    </Paper>
   )
 }
 
@@ -71,24 +85,29 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
   const isImage = adjunto.mimeType.startsWith('image/')
 
   return (
-    <a
+    <Paper
+      component="a"
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="group flex items-center gap-2.5 rounded-xl border border-line-2 bg-paper px-3 py-2 transition-colors hover:border-ember-ring hover:bg-ember-soft"
+      withBorder
+      radius="md"
+      px="sm"
+      py={8}
+      className="group flex items-center gap-2.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
       {isImage ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={adjunto.originalName} className="size-10 shrink-0 rounded-md object-cover" />
+        <img src={url} alt={adjunto.originalName} className="size-10 shrink-0 rounded-sm object-cover" />
       ) : (
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-md bg-secondary text-muted-foreground">
+        <ThemeIcon variant="light" color="gray" size={40} radius="sm">
           <FileText className="size-4" />
-        </div>
+        </ThemeIcon>
       )}
-      <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-3 group-hover:text-ember-2">
+      <Text size="xs" truncate className="min-w-0 flex-1 text-ink-3 group-hover:text-ember-2">
         {adjunto.originalName}
-      </span>
-    </a>
+      </Text>
+    </Paper>
   )
 }
 
@@ -120,12 +139,24 @@ function SiniestroContent({ siniestro }: { siniestro: AdminSiniestroDetail }) {
   return (
     <>
       {/* ── Header ─────────────────────────────────────────────── */}
-      <header className="flex items-start justify-between gap-3 border-b border-line-2 px-6 pb-5 pt-6 pr-12">
+      <Group
+        component="header"
+        justify="space-between"
+        align="flex-start"
+        gap="sm"
+        wrap="nowrap"
+        px="md"
+        py="sm"
+        pr={48}
+        className="border-b border-line-2"
+      >
         <div className="min-w-0">
-          <DialogTitle className="font-display text-[19px] leading-tight tracking-tight text-ink">
-            Siniestro #{siniestro.id} · {tipoLabel(siniestro.type)}
-          </DialogTitle>
-          <div className="mt-1 text-[12.5px] text-muted-foreground">Recibido el {formatDate(siniestro.createdAt)}</div>
+          <Modal.Title fz={16} fw={600} lh={1.3}>
+            Siniestro <span className="font-mono tabular-nums">#{siniestro.id}</span> · {tipoLabel(siniestro.type)}
+          </Modal.Title>
+          <Text size="xs" c="dimmed" mt={2}>
+            Recibido el <span className="font-mono tabular-nums">{formatDate(siniestro.createdAt)}</span>
+          </Text>
           <AskAssistantButton
             question="¿Qué falta para avanzar con este siniestro?"
             label="Próximos pasos"
@@ -133,42 +164,52 @@ function SiniestroContent({ siniestro }: { siniestro: AdminSiniestroDetail }) {
           />
         </div>
         <EstadoBadge estado={estado} className="mt-0.5 shrink-0" />
-      </header>
+      </Group>
 
       {/* ── Body (scrollable) ──────────────────────────────────── */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-        <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+        <Stack gap="lg" className="mx-auto max-w-2xl">
           <ClaimCoverageBanner check={siniestro.coverageCheck} />
 
-          <div className={`grid grid-cols-1 gap-2.5 ${vehiculo ? 'sm:grid-cols-2' : ''}`}>
+          <SimpleGrid cols={{ base: 1, sm: vehiculo ? 2 : 1 }} spacing="xs">
             {vehiculo && (
               <KeyFact
-                icon={<Car className="size-4.5" />}
+                icon={<Car className="size-4" />}
                 label="Patente"
                 value={vehiculo.licensePlate || 'Sin patente cargada'}
                 mono={!!vehiculo.licensePlate}
               />
             )}
-            <KeyFact icon={<CalendarDays className="size-4.5" />} label="Fecha del hecho" value={fechaHecho} />
-          </div>
+            <KeyFact icon={<CalendarDays className="size-4" />} label="Fecha del hecho" value={fechaHecho} mono />
+          </SimpleGrid>
 
           <section>
             <SectionTitle>Asegurado y póliza</SectionTitle>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
               <Field label="Cliente" value={`${siniestro.client.firstName} ${siniestro.client.lastName}`} />
-              <Field label="DNI" value={siniestro.client.dni} />
-              <Field label="Teléfono" value={siniestro.client.phone} />
+              <Field label="DNI" value={mono(siniestro.client.dni)} />
+              <Field label="Teléfono" value={mono(siniestro.client.phone)} />
               <Field label="Email" value={siniestro.client.email ?? '—'} />
-              <Field label="Póliza" value={`#${siniestro.policy.certificateNumber} · ${siniestro.policy.company}`} />
+              <Field
+                label="Póliza"
+                value={
+                  <>
+                    <span className="font-mono tabular-nums">#{siniestro.policy.certificateNumber}</span> ·{' '}
+                    {siniestro.policy.company}
+                  </>
+                }
+              />
               <Field label="Vehículo" value={vehiculoLabel} />
-            </div>
+            </SimpleGrid>
           </section>
 
           <section>
             <SectionTitle>Descripción</SectionTitle>
-            <p className="whitespace-pre-wrap rounded-xl border border-line-2 bg-paper px-3.5 py-3 text-[13.5px] leading-relaxed text-ink-3">
-              {siniestro.description}
-            </p>
+            <Paper withBorder radius="md" px="sm" py="xs">
+              <Text size="sm" lh={1.6} className="whitespace-pre-wrap text-ink-3">
+                {siniestro.description}
+              </Text>
+            </Paper>
           </section>
 
           {siniestro.attachments && siniestro.attachments.length > 0 && (
@@ -177,75 +218,88 @@ function SiniestroContent({ siniestro }: { siniestro: AdminSiniestroDetail }) {
                 <Paperclip className="size-3" />
                 Adjuntos ({siniestro.attachments.length})
               </SectionTitle>
-              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
                 {siniestro.attachments.map(a => (
                   <AdjuntoCard key={a.filename} adjunto={a} />
                 ))}
-              </div>
+              </SimpleGrid>
             </section>
           )}
 
           {/* ── Gestión ──────────────────────────────────────────── */}
-          <section data-help="siniestro-gestion" className="rounded-xl border border-line-2 bg-secondary/20 p-4">
+          <Paper
+            component="section"
+            data-help="siniestro-gestion"
+            withBorder
+            radius="md"
+            p="md"
+            className="bg-secondary/20"
+          >
             <SectionTitle>Gestión del reclamo</SectionTitle>
 
-            <div className="flex flex-col gap-1.5">
-              <Label className="text-[12px] text-muted-foreground">Estado</Label>
-              <div className="grid grid-cols-3 gap-1.5">
-                {ESTADO_ORDER.map(opt => {
-                  const active = estado === opt
-                  const meta = ESTADO_META[opt]
-                  return (
-                    <button
-                      key={opt}
-                      type="button"
-                      onClick={() => setEstado(opt)}
-                      className={`flex h-9 items-center justify-center gap-1.5 rounded-lg border text-[12.5px] font-medium transition-colors ${
-                        active ? meta.badge : 'border-line-2 text-ink-3 hover:bg-secondary/60'
-                      }`}
-                    >
-                      <span className={`size-1.5 rounded-full ${meta.dot}`} />
-                      {meta.label}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+            <Text size="xs" c="dimmed" mb={6}>
+              Estado
+            </Text>
+            <SimpleGrid cols={3} spacing={6}>
+              {ESTADO_ORDER.map(opt => {
+                const active = estado === opt
+                const meta = ESTADO_META[opt]
+                return (
+                  <Button
+                    key={opt}
+                    type="button"
+                    size="sm"
+                    variant={active ? 'light' : 'default'}
+                    color={active ? meta.color : undefined}
+                    aria-pressed={active}
+                    fw={500}
+                    onClick={() => setEstado(opt)}
+                    leftSection={
+                      <span
+                        className="size-1.5 rounded-full"
+                        style={{ background: `var(--mantine-color-${meta.color}-filled)` }}
+                      />
+                    }
+                  >
+                    {meta.label}
+                  </Button>
+                )
+              })}
+            </SimpleGrid>
 
-            <div className="mt-4 flex flex-col gap-1.5">
-              <Label htmlFor="nro-compania" className="text-[12px] text-muted-foreground">
-                N° de siniestro de la compañía
-              </Label>
-              <Input
-                id="nro-compania"
-                value={nro}
-                onChange={e => setNro(e.target.value)}
-                placeholder="Cargar tras presentarlo en Triunfo"
-                maxLength={50}
-                className="h-9 bg-paper"
-              />
-            </div>
+            <TextInput
+              id="nro-compania"
+              label="N° de siniestro de la compañía"
+              mt="md"
+              size="sm"
+              value={nro}
+              onChange={e => setNro(e.target.value)}
+              placeholder="Cargar tras presentarlo en Triunfo"
+              maxLength={50}
+              classNames={{ input: 'font-mono tabular-nums', label: 'text-[12px] font-normal text-muted-foreground' }}
+            />
 
             <Button
               type="button"
               data-help="siniestro-guardar"
-              className="mt-4 h-9 w-full"
-              disabled={!dirty || update.isPending}
+              mt="md"
+              fullWidth
+              disabled={!dirty}
+              loading={update.isPending}
               onClick={handleSave}
             >
-              {update.isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" /> Guardando…
-                </>
-              ) : (
-                'Guardar cambios'
-              )}
+              Guardar cambios
             </Button>
-          </section>
-        </div>
+          </Paper>
+        </Stack>
       </div>
     </>
   )
+}
+
+/** A number (DNI, phone) in the panel's mono digits; empty stays empty so the field hides. */
+function mono(value: string | null | undefined) {
+  return value ? <span className="font-mono tabular-nums">{value}</span> : value
 }
 
 export function SiniestroSheet({ siniestroId, onClose }: SiniestroSheetProps) {
@@ -255,43 +309,50 @@ export function SiniestroSheet({ siniestroId, onClose }: SiniestroSheetProps) {
   useAssistantRecord(siniestroId !== null && !invalidReference ? { kind: 'siniestro', id: siniestroId } : null)
 
   return (
-    <Dialog open={siniestroId !== null} onOpenChange={open => !open && onClose()}>
-      <DialogContent
-        aria-describedby={undefined}
-        className="flex max-h-[88vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
-      >
-        {invalidReference || isError || (!isLoading && !isFetching && !siniestro) ? (
-          <div className="space-y-4 p-6" role="alert">
-            <DialogTitle className="font-display text-[19px] text-ink">
-              {notFound ? 'Siniestro no encontrado' : 'No se pudo cargar el siniestro'}
-            </DialogTitle>
-            <p className="text-[13px] text-muted-foreground">
-              {notFound
-                ? 'La referencia no corresponde a un siniestro disponible. Podés cerrar esta ventana y revisar la novedad.'
-                : 'Hubo un problema al consultar el detalle. Podés volver a intentarlo.'}
-            </p>
-            <div className="flex gap-2">
-              {!notFound && (
-                <Button disabled={isFetching} onClick={() => void refetch()}>
-                  Reintentar
+    <Modal.Root
+      opened={siniestroId !== null}
+      onClose={onClose}
+      centered
+      size={672}
+      classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}
+    >
+      <Modal.Overlay />
+      <Modal.Content>
+        <Modal.CloseButton className="absolute top-3 right-3 z-10" aria-label="Cerrar" />
+        <Modal.Body p={0} className="flex min-h-0 flex-1 flex-col">
+          {invalidReference || isError || (!isLoading && !isFetching && !siniestro) ? (
+            <Stack gap="md" p="lg" role="alert">
+              <Modal.Title fz={16} fw={600}>
+                {notFound ? 'Siniestro no encontrado' : 'No se pudo cargar el siniestro'}
+              </Modal.Title>
+              <Text size="sm" c="dimmed">
+                {notFound
+                  ? 'La referencia no corresponde a un siniestro disponible. Podés cerrar esta ventana y revisar la novedad.'
+                  : 'Hubo un problema al consultar el detalle. Podés volver a intentarlo.'}
+              </Text>
+              <Group gap="xs">
+                {!notFound && (
+                  <Button size="sm" disabled={isFetching} onClick={() => void refetch()}>
+                    Reintentar
+                  </Button>
+                )}
+                <Button size="sm" variant="default" onClick={onClose}>
+                  Cerrar
                 </Button>
-              )}
-              <Button variant="outline" onClick={onClose}>
-                Cerrar
-              </Button>
-            </div>
-          </div>
-        ) : isLoading || !siniestro ? (
-          <div className="flex flex-col gap-4 p-6">
-            <DialogTitle className="sr-only">Cargando siniestro</DialogTitle>
-            <Skeleton className="h-6 w-56" />
-            <Skeleton className="h-24 w-full rounded-xl" />
-            <Skeleton className="h-32 w-full rounded-xl" />
-          </div>
-        ) : (
-          <SiniestroContent key={siniestro.id} siniestro={siniestro} />
-        )}
-      </DialogContent>
-    </Dialog>
+              </Group>
+            </Stack>
+          ) : isLoading || !siniestro ? (
+            <Stack gap="md" p="lg">
+              <Modal.Title className="sr-only">Cargando siniestro</Modal.Title>
+              <Skeleton h={24} w={224} radius="md" />
+              <Skeleton h={96} radius="md" />
+              <Skeleton h={128} radius="md" />
+            </Stack>
+          ) : (
+            <SiniestroContent key={siniestro.id} siniestro={siniestro} />
+          )}
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   )
 }

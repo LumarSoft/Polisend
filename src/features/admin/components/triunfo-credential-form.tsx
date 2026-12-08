@@ -2,11 +2,9 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { UseMutationResult } from '@tanstack/react-query'
-import { CheckCircle2, Loader2, LockKeyhole, PlugZap, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, LockKeyhole, PlugZap, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Alert, Button, Group, Paper, PasswordInput, Stack, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { SaveTriunfoCredentialRequest, TriunfoCredentialStatus } from '@/types/api/triunfo'
 import { formatDayTime } from '../lib/triunfo-errors'
@@ -62,29 +60,37 @@ export function TriunfoCredentialStatusView({
 
   return (
     <>
-      <p className={`flex items-start gap-2 text-[13px] ${line.ok ? 'text-muted-foreground' : 'text-destructive'}`}>
+      <Group gap={8} wrap="nowrap" align="flex-start">
         {healthy ? (
-          <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+          <Text c="green" component="span" className="mt-0.5 shrink-0">
+            <CheckCircle2 className="size-4" />
+          </Text>
         ) : line.ok ? null : (
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
+          <Text c="red" component="span" className="mt-0.5 shrink-0">
+            <TriangleAlert className="size-4" />
+          </Text>
         )}
-        {line.text}
-      </p>
+        <Text fz={13} c={line.ok ? 'dimmed' : 'red'}>
+          {line.text}
+        </Text>
+      </Group>
 
       {status.failingSince && (
-        <p
+        <Alert
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-[13px] text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+          variant="light"
+          color="red"
+          radius="md"
+          icon={<TriangleAlert className="size-4" />}
+          styles={{ message: { fontSize: 13 } }}
         >
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          <span>
-            <span className="font-semibold">
-              Triunfo rechaza estas credenciales desde el {formatDayTime(status.failingSince)}
-            </span>
-            {status.failureMessage ? `: «${status.failureMessage}»` : ''}. Probablemente cambiaron la contraseña en
-            TriunfoNet: cargá la nueva acá abajo y todo vuelve a andar.
+          <span className="font-semibold">
+            Triunfo rechaza estas credenciales desde el{' '}
+            <span className="font-mono tabular-nums">{formatDayTime(status.failingSince)}</span>
           </span>
-        </p>
+          {status.failureMessage ? `: «${status.failureMessage}»` : ''}. Probablemente cambiaron la contraseña en
+          TriunfoNet: cargá la nueva acá abajo y todo vuelve a andar.
+        </Alert>
       )}
     </>
   )
@@ -127,50 +133,43 @@ export function TriunfoCredentialForm({
   return (
     <>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="triunfo-productor" className="text-[11px]">
-            Código de productor
-          </Label>
-          <Input
-            id="triunfo-productor"
-            inputMode="numeric"
-            required
-            value={productor}
-            onChange={e => setProductor(e.target.value)}
-            placeholder={status.productor ?? 'Ej: 10484'}
-            className="h-9 w-36"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="triunfo-usuario" className="text-[11px]">
-            Usuario de TriunfoNet
-          </Label>
-          <Input
-            id="triunfo-usuario"
-            required
-            autoComplete="off"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            placeholder={status.username ?? 'Usuario'}
-            className="h-9 w-48"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="triunfo-password" className="text-[11px]">
-            Contraseña de TriunfoNet
-          </Label>
-          <Input
-            id="triunfo-password"
-            type="password"
-            required
-            autoComplete="new-password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            className="h-9 w-48"
-          />
-        </div>
-        <Button type="submit" size="sm" className="h-9" disabled={save.isPending}>
-          {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
+        <TextInput
+          id="triunfo-productor"
+          label="Código de productor"
+          size="sm"
+          inputMode="numeric"
+          required
+          withAsterisk={false}
+          value={productor}
+          onChange={e => setProductor(e.target.value)}
+          placeholder={status.productor ?? 'Ej: 10484'}
+          className="w-36"
+          classNames={{ input: 'font-mono tabular-nums' }}
+        />
+        <TextInput
+          id="triunfo-usuario"
+          label="Usuario de TriunfoNet"
+          size="sm"
+          required
+          withAsterisk={false}
+          autoComplete="off"
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+          placeholder={status.username ?? 'Usuario'}
+          className="w-48"
+        />
+        <PasswordInput
+          id="triunfo-password"
+          label="Contraseña de TriunfoNet"
+          size="sm"
+          required
+          withAsterisk={false}
+          autoComplete="new-password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          className="w-48"
+        />
+        <Button type="submit" size="sm" loading={save.isPending} leftSection={<PlugZap className="size-4" />}>
           {status.configured ? 'Reemplazar y validar' : 'Validar y guardar'}
         </Button>
         {children}
@@ -190,20 +189,30 @@ export function TriunfoCredentialForm({
  */
 export function TriunfoPasswordNote({ children }: { children: ReactNode }) {
   return (
-    <div className="flex items-start gap-2 rounded-lg border border-line-2 bg-paper-2 p-3 text-[12px] text-muted-foreground">
-      <LockKeyhole className="mt-0.5 size-4 shrink-0 text-ember-2" />
-      <div className="flex flex-col gap-1">
-        <p>{children}</p>
-        <p>
-          <span className="font-medium text-ink">La contraseña no sale de este navegador.</span> Antes de enviarse se
-          convierte acá mismo a un código (MD5), que es lo que piden los servicios de Triunfo. De la contraseña solo se
-          envía ese código: se valida con Triunfo, queda guardado cifrado y no se vuelve a mostrar.
-        </p>
-        <p>
-          Usá una contraseña larga, de 12 caracteres o más: de una corta se puede deducir la original a partir de su
-          código. Después de tres intentos rechazados hay que esperar 15 minutos, para que Triunfo no bloquee el acceso.
-        </p>
-      </div>
-    </div>
+    <Paper withBorder radius="md" p="sm" className="bg-paper-2">
+      <Group gap={8} wrap="nowrap" align="flex-start">
+        <Text c="violet" component="span" className="mt-0.5 shrink-0">
+          <LockKeyhole className="size-4" />
+        </Text>
+        <Stack gap={4}>
+          <Text fz={12} c="dimmed">
+            {children}
+          </Text>
+          <Text fz={12} c="dimmed">
+            <Text span fz={12} fw={500} c="var(--mantine-color-text)">
+              La contraseña no sale de este navegador.
+            </Text>{' '}
+            Antes de enviarse se convierte acá mismo a un código (MD5), que es lo que piden los servicios de Triunfo. De
+            la contraseña solo se envía ese código: se valida con Triunfo, queda guardado cifrado y no se vuelve a
+            mostrar.
+          </Text>
+          <Text fz={12} c="dimmed">
+            Usá una contraseña larga, de 12 caracteres o más: de una corta se puede deducir la original a partir de su
+            código. Después de tres intentos rechazados hay que esperar 15 minutos, para que Triunfo no bloquee el
+            acceso.
+          </Text>
+        </Stack>
+      </Group>
+    </Paper>
   )
 }

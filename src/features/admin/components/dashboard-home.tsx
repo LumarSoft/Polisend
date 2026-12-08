@@ -1,10 +1,8 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { motion } from 'framer-motion'
-import { AlertTriangle, Bot, FileText, ShieldAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Bot, FileText, ShieldAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { SimpleGrid, Skeleton, Stack, Text } from '@mantine/core'
 import { formatCurrency } from '@/features/admin/lib/asegurados-ui'
 import { useDashboard, useZoneDashboard } from '../hooks/use-dashboard'
 import { useActingPrincipal } from '../context/acting-principal-context'
@@ -16,6 +14,7 @@ import type { DashboardData } from '@/types/api/dashboard'
 import { PlanLimitAlerts } from './plan-limit-alerts'
 import { useRole } from '../hooks/use-role'
 import { AskAssistantButton } from './assistant-launcher'
+import { PageContainer, PageHeader, PanelState, StatStrip, type PanelColor, type Stat } from './panel-ui'
 
 // Recharts is heavy and never needed on first paint — load it lazily.
 const DashboardCharts = dynamic(() => import('./dashboard-charts').then(m => m.DashboardCharts), {
@@ -24,6 +23,9 @@ const DashboardCharts = dynamic(() => import('./dashboard-charts').then(m => m.D
 })
 
 type KpiTone = 'ember' | 'emerald' | 'red' | 'amber'
+
+/** Each tone as a Mantine color: `violet` is the panel's accent (ember), see PanelMantineProvider. */
+const TONE_COLORS: Record<KpiTone, PanelColor> = { ember: 'violet', emerald: 'green', red: 'red', amber: 'yellow' }
 
 interface Kpi {
   key: string
@@ -42,13 +44,6 @@ const KPI_QUESTIONS: Record<string, string> = {
   solicitudes: '¿Qué solicitudes nuevas hay y cuáles conviene atender primero?',
   deuda: 'Explicame la deuda por cobrar: cuánto está vencido, de qué productores y con cuánto atraso.',
   siniestros: '¿Qué siniestros abiertos necesitan atención y qué falta en cada uno?',
-}
-
-const TONES: Record<KpiTone, string> = {
-  ember: 'border-ember-ring bg-ember-soft text-ember-2',
-  emerald: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400',
-  red: 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400',
-  amber: 'bg-amber/15 text-amber-700 dark:text-amber',
 }
 
 function buildKpis(data: DashboardData): Kpi[] {
@@ -135,64 +130,46 @@ function buildOwnerKpis(data: DashboardData): Kpi[] {
   ]
 }
 
-function KpiCard({ kpi }: { kpi: Kpi }) {
-  const Icon = kpi.icon
-  const question = kpi.ask ?? KPI_QUESTIONS[kpi.key]
-  return (
-    <Card className="group/kpi relative border-line-2 p-4 shadow-sm">
-      {question && (
+/** The four numbers as one strip with dividers (PanelUI's StatStrip), each with its question to the assistant. */
+function KpiRow({ data, owner }: { data: DashboardData; owner: boolean }) {
+  const stats: Stat[] = (owner ? buildOwnerKpis(data) : buildKpis(data)).map(kpi => {
+    const question = kpi.ask ?? KPI_QUESTIONS[kpi.key]
+    return {
+      key: kpi.key,
+      label: kpi.label,
+      value: kpi.value,
+      hint: kpi.hint,
+      icon: kpi.icon,
+      color: TONE_COLORS[kpi.tone],
+      corner: question ? (
         <AskAssistantButton
           question={question}
           label={`Preguntarle al asistente por ${kpi.label.toLowerCase()}`}
           variant="icon"
-          className="absolute top-3 right-3 opacity-60 transition-opacity group-hover/kpi:opacity-100 focus-visible:opacity-100"
         />
-      )}
-      <span
-        className={`flex size-10 items-center justify-center rounded-xl border border-transparent ${TONES[kpi.tone]}`}
-      >
-        <Icon className="size-5" />
-      </span>
-      <CardContent className="mt-3 p-0">
-        <div className="font-display text-[28px] leading-none text-ink">{kpi.value}</div>
-        <div className="mt-1.5 text-[13px] font-medium text-ink">{kpi.label}</div>
-        <div className="text-[12px] text-muted-foreground">{kpi.hint}</div>
-      </CardContent>
-    </Card>
-  )
-}
-
-function KpiRow({ data, owner }: { data: DashboardData; owner: boolean }) {
-  return (
-    <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {(owner ? buildOwnerKpis(data) : buildKpis(data)).map(kpi => (
-        <KpiCard key={kpi.key} kpi={kpi} />
-      ))}
-    </div>
-  )
+      ) : undefined,
+    }
+  })
+  return <StatStrip stats={stats} className="mt-6" />
 }
 
 function ChartsSkeleton() {
   return (
-    <div className="mt-5 grid gap-4">
-      <Skeleton className="h-[360px] rounded-xl" />
-      <div className="grid gap-4 lg:grid-cols-2">
+    <Stack gap="md" mt="md">
+      <Skeleton h={340} radius="md" />
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-[320px] rounded-xl" />
+          <Skeleton key={i} h={300} radius="md" />
         ))}
-      </div>
-    </div>
+      </SimpleGrid>
+    </Stack>
   )
 }
 
 function DashboardSkeleton() {
   return (
     <>
-      <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-[122px] rounded-xl" />
-        ))}
-      </div>
+      <Skeleton h={104} radius="md" mt="lg" />
       <ChartsSkeleton />
     </>
   )
@@ -210,33 +187,24 @@ export function DashboardHome() {
   const zoneQuery = useZoneDashboard(zoneId)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="flex flex-wrap items-start justify-between gap-4"
+    <PageContainer>
+      <PageHeader
+        title="Hola de nuevo"
+        description={
+          isOwner
+            ? `Cuánto se usa el panel en ${zoneId !== null ? 'toda la zona' : 'este principal'}: asegurados, solicitudes, el bot y siniestros. Solo cantidades.`
+            : 'Un resumen en vivo de tu operación: asegurados, solicitudes, cobranzas y siniestros.'
+        }
+        actions={<SectionScopeFilter value={scope} onChange={setScope} allowZoneTotal={isOwner} />}
       >
-        <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Dashboard</div>
-          <h1 className="mt-2 font-display text-[clamp(28px,4vw,40px)] tracking-[-0.035em] text-ink">
-            Hola de nuevo 👋
-          </h1>
-          <p className="mt-2 text-[14.5px] text-muted-foreground">
-            {isOwner
-              ? `Cuánto se usa el panel en ${zoneId !== null ? 'toda la zona' : 'este principal'}: asegurados, solicitudes, el bot y siniestros. Solo cantidades.`
-              : 'Un resumen en vivo de tu operación: asegurados, solicitudes, cobranzas y siniestros.'}
-          </p>
-          {!isOwner && (
-            <AskAssistantButton
-              question="Resumime lo más importante de hoy: pendientes, deuda vencida, pólizas que vencen y siniestros abiertos."
-              label="Resumime el día"
-              className="mt-3"
-            />
-          )}
-        </div>
-        <SectionScopeFilter value={scope} onChange={setScope} allowZoneTotal={isOwner} />
-      </motion.div>
+        {!isOwner && (
+          <AskAssistantButton
+            question="Resumime lo más importante de hoy: pendientes, deuda vencida, pólizas que vencen y siniestros abiertos."
+            label="Resumime el día"
+            className="mt-3"
+          />
+        )}
+      </PageHeader>
 
       {zoneId !== null ? (
         <ZoneTotal zoneName={acting.zone?.name ?? ''} query={zoneQuery} />
@@ -247,25 +215,13 @@ export function DashboardHome() {
           {isLoading ? <DashboardSkeleton /> : null}
 
           {isError ? (
-            <Card className="mt-8 border-line-2 shadow-sm">
-              <CardContent className="flex flex-col items-center gap-4 py-14 text-center">
-                <span className="flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400">
-                  <AlertTriangle className="size-6" />
-                </span>
-                <div>
-                  <h2 className="font-display text-[20px] text-ink">No pudimos cargar las métricas</h2>
-                  <p className="mx-auto mt-1.5 max-w-[380px] text-[13.5px] text-muted-foreground">
-                    Revisá tu conexión e intentá de nuevo.
-                  </p>
-                </div>
-                <button
-                  onClick={() => refetch()}
-                  className="rounded-lg border border-ember-ring bg-ember-soft px-4 py-2 text-[13px] font-medium text-ember-2 transition-colors hover:bg-ember/15"
-                >
-                  Reintentar
-                </button>
-              </CardContent>
-            </Card>
+            <PanelState
+              kind="error"
+              title="No pudimos cargar las métricas"
+              hint="Revisá tu conexión e intentá de nuevo."
+              onRetry={() => refetch()}
+              className="mt-6"
+            />
           ) : null}
 
           {data ? (
@@ -276,7 +232,7 @@ export function DashboardHome() {
           ) : null}
         </RequirePrincipal>
       )}
-    </div>
+    </PageContainer>
   )
 }
 
@@ -285,25 +241,13 @@ function ZoneTotal({ zoneName, query }: { zoneName: string; query: ReturnType<ty
   const { data, isLoading, isError, refetch } = query
   if (isLoading) return <DashboardSkeleton />
   if (isError || !data) {
-    return (
-      <Card className="mt-8 border-line-2 shadow-sm">
-        <CardContent className="flex flex-col items-center gap-4 py-14 text-center">
-          <h2 className="font-display text-[20px] text-ink">No pudimos sumar la zona</h2>
-          <button
-            onClick={() => refetch()}
-            className="rounded-lg border border-ember-ring bg-ember-soft px-4 py-2 text-[13px] font-medium text-ember-2 transition-colors hover:bg-ember/15"
-          >
-            Reintentar
-          </button>
-        </CardContent>
-      </Card>
-    )
+    return <PanelState kind="error" title="No pudimos sumar la zona" onRetry={() => refetch()} className="mt-6" />
   }
   return (
     <>
-      <p className="mt-6 text-[13px] text-muted-foreground">
+      <Text size="sm" c="dimmed" mt="lg">
         Toda la zona {zoneName} sumada: sus principales y sus productores independientes. Solo cantidades.
-      </p>
+      </Text>
       <KpiRow data={data} owner />
       <DashboardCharts data={data} amounts={false} />
     </>

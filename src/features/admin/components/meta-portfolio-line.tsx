@@ -1,4 +1,5 @@
 import { BadgeCheck, Briefcase, ExternalLink } from 'lucide-react'
+import { Anchor } from '@mantine/core'
 import type { MetaPortfolio } from '@/types/api/phone-numbers'
 
 const VERIFICATION: Record<string, { label: string; tone: string }> = {
@@ -28,17 +29,20 @@ export function MetaPortfolioLine({ portfolio }: { portfolio?: MetaPortfolio | n
     .join(' · ')
   return (
     <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11.5px] text-muted-foreground">
-      <a
+      <Anchor
         href={`https://business.facebook.com/settings/info?business_id=${portfolio.businessId}`}
         target="_blank"
         rel="noreferrer"
         title={detail}
-        className="inline-flex items-center gap-1 font-medium text-ink-3 hover:text-ink hover:underline"
+        fz={11.5}
+        fw={500}
+        c="dimmed"
+        className="inline-flex items-center gap-1 hover:text-ink"
       >
         <Briefcase className="size-3 shrink-0" />
         {portfolio.businessName ?? `Portfolio ${portfolio.businessId}`}
         <ExternalLink className="size-2.5" />
-      </a>
+      </Anchor>
       {verification && (
         <span className={`inline-flex items-center gap-0.5 ${verification.tone}`}>
           <BadgeCheck className="size-3" />

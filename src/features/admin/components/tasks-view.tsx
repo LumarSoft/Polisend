@@ -1,19 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { ListTodo, Loader2, Plus } from 'lucide-react'
+import { ListTodo, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { cn } from '@/lib/utils'
+import { Badge, Button, Group, Modal, Paper, SegmentedControl, Select, Text } from '@mantine/core'
 import type { Task, TaskView } from '@/types/api/tasks'
 import { useProfile } from '../hooks/use-profile'
 import { useRole } from '../hooks/use-role'
@@ -27,6 +17,10 @@ import { TaskFormDialog } from './task-form-dialog'
 import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
 import { useUrlTab } from '../hooks/use-panel-link'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
+
+/** The «everyone» option of the person filter, which the state keeps as ''. */
+const ALL_PEOPLE = 'all'
 
 const VIEWS: { key: TaskView; label: string }[] = [
   { key: 'mine', label: 'Para mí' },
@@ -78,117 +72,112 @@ export function TasksView() {
     })
   }
 
+  const personOptions = [
+    { value: ALL_PEOPLE, label: 'Todas las personas' },
+    ...people.map(person => ({ value: String(person.id), label: personName(person) })),
+  ]
+
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-[22px] tracking-tight text-ink">
-            <ListTodo className="size-5 text-ember-2" />
-            Tareas
-          </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Lo que el equipo se deja para hacer: llamados para devolver, envíos y pendientes que no pasan por el bot.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <NetworkFilter showProducer={false} />
-          {tenantEnabled && (
-            <Button data-help="tareas-nueva" onClick={() => setEditing('new')}>
-              <Plus className="size-4" /> Nueva tarea
-            </Button>
-          )}
-        </div>
-      </header>
+    <PageContainer>
+      <PageHeader
+        title="Tareas"
+        icon={ListTodo}
+        description="Lo que el equipo se deja para hacer: llamados para devolver, envíos y pendientes que no pasan por el bot."
+        actions={
+          <>
+            <NetworkFilter showProducer={false} />
+            {tenantEnabled && (
+              <Button
+                data-help="tareas-nueva"
+                onClick={() => setEditing('new')}
+                leftSection={<Plus className="size-4" />}
+              >
+                Nueva tarea
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <RequirePrincipal showFilter={false}>
-        <div className="overflow-hidden rounded-xl border border-line-2 bg-card">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line-2 p-3">
-            <div className="flex gap-0.5 rounded-lg bg-secondary/70 p-0.5">
-              {VIEWS.filter(item => views.includes(item.key)).map(item => (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => {
-                    setView(item.key)
-                    setPersonId('')
-                  }}
-                  className={cn(
-                    'flex items-center gap-1.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors',
-                    view === item.key
-                      ? 'bg-card text-ink shadow-sm dark:bg-canvas-3'
-                      : 'text-muted-foreground hover:text-ink-3',
-                  )}
-                >
-                  {item.label}
-                  {item.key === 'mine' && (stats?.open ?? 0) > 0 && (
-                    <span className="rounded-full bg-ember-soft px-1.5 text-[11px] tabular-nums text-ember-2">
-                      {stats?.open}
-                    </span>
-                  )}
-                </button>
-              ))}
-            </div>
+        <Paper withBorder radius="md" className="overflow-hidden">
+          <Group gap="xs" p="sm" className="border-b border-line-2">
+            <SegmentedControl
+              size="sm"
+              value={view}
+              onChange={value => {
+                setView(value as TaskView)
+                setPersonId('')
+              }}
+              data={VIEWS.filter(item => views.includes(item.key)).map(item => ({
+                value: item.key,
+                label: (
+                  <span className="flex items-center gap-1.5">
+                    {item.label}
+                    {item.key === 'mine' && (stats?.open ?? 0) > 0 && (
+                      <Badge variant="light" size="xs" radius="sm" tt="none" className="font-mono tabular-nums">
+                        {stats?.open}
+                      </Badge>
+                    )}
+                  </span>
+                ),
+              }))}
+            />
 
-            <div className="flex gap-0.5 rounded-lg bg-secondary/70 p-0.5">
-              {(['open', 'done'] as const).map(key => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setStatus(key)}
-                  className={cn(
-                    'rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors',
-                    status === key
-                      ? 'bg-card text-ink shadow-sm dark:bg-canvas-3'
-                      : 'text-muted-foreground hover:text-ink-3',
-                  )}
-                >
-                  {key === 'open' ? 'Por hacer' : 'Hechas'}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              size="sm"
+              value={status}
+              onChange={value => setStatus(value as 'open' | 'done')}
+              data={[
+                { value: 'open', label: 'Por hacer' },
+                { value: 'done', label: 'Hechas' },
+              ]}
+            />
 
             {view !== 'mine' && (
-              <select
+              <Select
                 aria-label="Filtrar por persona"
-                value={personId}
-                onChange={e => setPersonId(e.target.value ? Number(e.target.value) : '')}
-                className="h-9 rounded-md border border-line-2 bg-card px-2 text-[13px] text-ink"
-              >
-                <option value="">Todas las personas</option>
-                {people.map(person => (
-                  <option key={person.id} value={person.id}>
-                    {personName(person)}
-                  </option>
-                ))}
-              </select>
+                size="sm"
+                w={200}
+                data={personOptions}
+                allowDeselect={false}
+                value={personId === '' ? ALL_PEOPLE : String(personId)}
+                onChange={value => setPersonId(!value || value === ALL_PEOPLE ? '' : Number(value))}
+              />
             )}
-          </div>
+          </Group>
 
           {isError ? (
-            <p role="alert" className="p-10 text-center text-destructive">
-              No se pudieron cargar las tareas.
-            </p>
+            <PanelState kind="error" bare title="No se pudieron cargar las tareas." />
           ) : isLoading ? (
-            <p className="flex items-center justify-center gap-2 p-10 text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" /> Cargando tareas…
-            </p>
+            <PanelState kind="loading" title="Cargando tareas…" />
           ) : visible.length === 0 ? (
-            <div className="p-12 text-center">
-              <p className="text-[14px] text-ink-3">
-                {status === 'done'
+            <PanelState
+              kind="empty"
+              bare
+              icon={ListTodo}
+              title={
+                status === 'done'
                   ? 'Todavía no hay tareas hechas.'
                   : view === 'mine'
                     ? 'No tenés tareas pendientes.'
-                    : 'No hay tareas pendientes.'}
-              </p>
-              {status === 'open' && (
-                <Button variant="outline" className="mt-4" onClick={() => setEditing('new')}>
-                  <Plus className="size-4" /> Dejar una tarea
-                </Button>
-              )}
-            </div>
+                    : 'No hay tareas pendientes.'
+              }
+              action={
+                status === 'open' ? (
+                  <Button
+                    variant="default"
+                    size="xs"
+                    onClick={() => setEditing('new')}
+                    leftSection={<Plus className="size-4" />}
+                  >
+                    Dejar una tarea
+                  </Button>
+                ) : undefined
+              }
+            />
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-line-2">
               {visible.map(task => (
                 <TaskCard
                   key={task.id}
@@ -202,7 +191,7 @@ export function TasksView() {
               ))}
             </ul>
           )}
-        </div>
+        </Paper>
       </RequirePrincipal>
 
       {editing && (
@@ -215,26 +204,27 @@ export function TasksView() {
         />
       )}
 
-      <AlertDialog
-        open={deleteTarget !== null}
-        onOpenChange={open => !open && !remove.isPending && setDeleteTarget(null)}
+      <Modal
+        opened={deleteTarget !== null}
+        onClose={() => !remove.isPending && setDeleteTarget(null)}
+        closeOnClickOutside={!remove.isPending}
+        closeOnEscape={!remove.isPending}
+        withCloseButton={false}
+        centered
+        title={<Text fw={600}>¿Eliminar esta tarea?</Text>}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar esta tarea?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se eliminará «{deleteTarget?.title}» con sus respuestas. Si ya está resuelta, mejor marcala como hecha.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>Cancelar</AlertDialogCancel>
-            <Button variant="destructive" onClick={confirmDelete} disabled={remove.isPending}>
-              {remove.isPending && <Loader2 className="size-4 animate-spin" />}
-              Sí, eliminar
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        <Text size="sm" c="dimmed">
+          Se eliminará «{deleteTarget?.title}» con sus respuestas. Si ya está resuelta, mejor marcala como hecha.
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={() => setDeleteTarget(null)} disabled={remove.isPending}>
+            Cancelar
+          </Button>
+          <Button color="red" onClick={confirmDelete} loading={remove.isPending}>
+            Sí, eliminar
+          </Button>
+        </Group>
+      </Modal>
+    </PageContainer>
   )
 }

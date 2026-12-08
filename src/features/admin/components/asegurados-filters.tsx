@@ -1,13 +1,7 @@
 'use client'
 
 import { ArrowDownAZ, ArrowUpDown, Check, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { Button, Group, Menu } from '@mantine/core'
 import type { ClientEstadoFilter, ClientSort, RiskType } from '@/types/api/clients'
 import { RiskIcon } from '../lib/asegurados-ui'
 
@@ -51,75 +45,83 @@ export function AseguradosFilters({
   const hasFilters = !!riskType || !!estado
 
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <Group gap="xs" mb="sm">
+      <Group gap={6}>
         {RAMOS.map(ramo => {
           const active = riskType === ramo.value
           return (
             <Button
               key={ramo.value}
               type="button"
-              size="sm"
-              variant={active ? 'default' : 'outline'}
+              size="compact-sm"
+              variant={active ? 'light' : 'default'}
+              aria-pressed={active}
+              fw={500}
               onClick={() => onRiskTypeChange(active ? undefined : ramo.value)}
-              className="h-8 rounded-full border-line-2 px-3 text-[12.5px]"
+              leftSection={<RiskIcon type={ramo.value} className="size-3.5" />}
             >
-              <RiskIcon type={ramo.value} className="size-3.5" />
               {ramo.label}
             </Button>
           )
         })}
-      </div>
+      </Group>
 
       {estado && (
         <Button
           type="button"
-          size="sm"
-          variant="secondary"
+          size="compact-sm"
+          variant="light"
+          fw={500}
           onClick={() => onEstadoChange(undefined)}
-          className="h-8 gap-1 rounded-full bg-ember-soft px-3 text-[12.5px] text-ember-2 hover:bg-ember-soft/80"
+          rightSection={<X className="size-3.5" />}
         >
           {ESTADO_LABELS[estado]}
-          <X className="size-3.5" />
         </Button>
       )}
 
-      <div className="ml-auto flex items-center gap-2">
+      <Group gap="xs" ml="auto">
         {hasFilters && (
           <Button
             type="button"
-            size="sm"
-            variant="ghost"
+            size="compact-sm"
+            variant="subtle"
+            color="gray"
+            fw={500}
             onClick={() => {
               onRiskTypeChange(undefined)
               onEstadoChange(undefined)
             }}
-            className="h-8 px-2.5 text-[12.5px] text-muted-foreground"
           >
             Limpiar
           </Button>
         )}
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button type="button" size="sm" variant="outline" className="h-8 border-line-2 px-3 text-[12.5px]">
-              <ArrowUpDown className="size-3.5" />
+        <Menu position="bottom-end" width={192}>
+          <Menu.Target>
+            <Button
+              type="button"
+              size="compact-sm"
+              variant="default"
+              fw={500}
+              leftSection={<ArrowUpDown className="size-3.5" />}
+            >
               {SORT_LABELS[sort]}
             </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-48">
+          </Menu.Target>
+          <Menu.Dropdown>
             {(Object.keys(SORT_LABELS) as ClientSort[]).map(value => (
-              <DropdownMenuItem key={value} onClick={() => onSortChange(value)} className="justify-between">
-                <span className="flex items-center gap-2">
-                  <ArrowDownAZ className="size-3.5 text-muted-foreground" />
-                  {SORT_LABELS[value]}
-                </span>
-                {sort === value && <Check className="size-3.5 text-ember-2" />}
-              </DropdownMenuItem>
+              <Menu.Item
+                key={value}
+                onClick={() => onSortChange(value)}
+                leftSection={<ArrowDownAZ className="size-3.5 text-muted-foreground" />}
+                rightSection={sort === value ? <Check className="size-3.5 text-ember-2" /> : null}
+              >
+                {SORT_LABELS[value]}
+              </Menu.Item>
             ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </div>
+          </Menu.Dropdown>
+        </Menu>
+      </Group>
+    </Group>
   )
 }

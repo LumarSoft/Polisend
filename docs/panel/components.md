@@ -6,6 +6,11 @@
 - Separate logic from rendering: extract business logic into custom hooks
 - No business logic inside a component's JSX — the component should only render
 
+## Mantine (panel screens)
+
+- New and rebuilt panel screens use Mantine 9 and the building blocks of `features/admin/components/panel-ui.tsx`;
+  see `docs/panel/mantine-compact.md`. shadcn/ui stays for the screens not migrated yet and the shared pieces.
+
 ## shadcn/ui
 
 - Use shadcn/ui components as the UI base whenever a suitable component exists

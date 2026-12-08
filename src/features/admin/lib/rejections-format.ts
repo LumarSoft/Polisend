@@ -6,34 +6,35 @@ const OPEN: RejectionStatus[] = ['READY', 'SKIPPED', 'FAILED']
 export const isOpen = (row: Rejection): boolean => OPEN.includes(row.status)
 export const canSend = (row: Rejection): boolean => isOpen(row) && row.waId !== null
 
+/** Mantine colors of the badges; `violet` is the panel's accent (ember), see PanelMantineProvider. */
 const TONES = {
-  ready: 'border-ember-ring bg-ember-soft text-ember-2',
-  muted: 'border-line-2 bg-secondary text-muted-foreground',
-  busy: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-300',
-  ok: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400',
-  bad: 'border-destructive/30 bg-destructive/10 text-destructive',
+  ready: 'violet',
+  muted: 'gray',
+  busy: 'blue',
+  ok: 'green',
+  bad: 'red',
 } as const
 
 /** The badge of a row: what happened with its notice. */
-export function statusLabel(row: Rejection): { text: string; tone: string } {
+export function statusLabel(row: Rejection): { text: string; color: (typeof TONES)[keyof typeof TONES] } {
   switch (row.status) {
     case 'READY':
-      return { text: 'Para enviar', tone: TONES.ready }
+      return { text: 'Para enviar', color: TONES.ready }
     case 'SENDING':
-      return { text: 'Enviando…', tone: TONES.busy }
+      return { text: 'Enviando…', color: TONES.busy }
     case 'SENT':
       // Meta took it; only its later callbacks say the client got it.
-      if (row.readAt) return { text: 'Leído', tone: TONES.ok }
-      if (row.deliveredAt) return { text: 'Entregado', tone: TONES.ok }
-      return { text: 'Enviado, sin entregar', tone: TONES.busy }
+      if (row.readAt) return { text: 'Leído', color: TONES.ok }
+      if (row.deliveredAt) return { text: 'Entregado', color: TONES.ok }
+      return { text: 'Enviado, sin entregar', color: TONES.busy }
     case 'MARKED':
-      return { text: 'Avisado a mano', tone: TONES.ok }
+      return { text: 'Avisado a mano', color: TONES.ok }
     case 'FAILED':
-      return { text: row.sentAt ? 'No se entregó' : 'No se envió', tone: TONES.bad }
+      return { text: row.sentAt ? 'No se entregó' : 'No se envió', color: TONES.bad }
     case 'SKIPPED':
-      if (row.skipReason === 'NO_PHONE') return { text: 'Sin WhatsApp', tone: TONES.muted }
-      if (row.skipReason === 'ALREADY_PAID') return { text: 'Ya pagada', tone: TONES.muted }
-      return { text: 'Ya avisado', tone: TONES.muted }
+      if (row.skipReason === 'NO_PHONE') return { text: 'Sin WhatsApp', color: TONES.muted }
+      if (row.skipReason === 'ALREADY_PAID') return { text: 'Ya pagada', color: TONES.muted }
+      return { text: 'Ya avisado', color: TONES.muted }
   }
 }
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { LifeBuoy } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button, Group, Text } from '@mantine/core'
 import { useSupport } from '../context/support-context'
 import { useProfile } from '../hooks/use-profile'
 import { ROLES, roleLabel } from '../lib/roles'
@@ -20,24 +20,33 @@ export function SupportBanner() {
   const role = roleLabel(profile.managedGroups?.length ? ROLES.superAdmin : profile.role)
   const where = profile.organization?.displayName ?? profile.organization?.name
   return (
-    <div
+    <Group
       role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-amber/40 bg-amber/15 px-4 py-2 text-[13px] text-ink"
+      gap="sm"
+      px="md"
+      py={8}
+      bg="var(--mantine-color-yellow-light)"
+      className="border-b border-line-2"
     >
       <LifeBuoy className="size-4 shrink-0 text-ink-3" />
-      <span className="min-w-0 flex-1">
-        <span className="font-semibold">Modo soporte</span> · Estás en el panel de{' '}
-        <span className="font-medium">{who}</span>
-        <span className="text-ink-3">
+      <Text size="sm" className="min-w-0 flex-1">
+        <Text span fw={600} inherit>
+          Modo soporte
+        </Text>{' '}
+        · Estás en el panel de{' '}
+        <Text span fw={500} inherit>
+          {who}
+        </Text>
+        <Text span c="dimmed" inherit>
           {' '}
           ({role}
           {where ? ` de ${where}` : ''})
-        </span>
+        </Text>
         . Lo que hagas queda registrado a tu nombre.
-      </span>
-      <Button size="sm" variant="outline" className="h-8 bg-background" onClick={exit}>
+      </Text>
+      <Button size="xs" variant="default" onClick={exit}>
         Salir del soporte
       </Button>
-    </div>
+    </Group>
   )
 }

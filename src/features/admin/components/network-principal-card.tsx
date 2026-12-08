@@ -13,8 +13,7 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Badge, Button, Group, Paper, Text, UnstyledButton } from '@mantine/core'
 import type { NetworkTreeGroup, NetworkTreePrincipal } from '@/types/api/hierarchy'
 import { useShowHiddenCodes, visibleCodes } from '../hooks/use-hidden-codes'
 import { networkUsersHref } from '../lib/network-links'
@@ -23,16 +22,72 @@ import { PrincipalCodesBlock } from './principal-codes-block'
 const int = (n: number) => n.toLocaleString('es-AR')
 const day = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
 
-function plural(n: number, one: string, many: string): string {
-  return `${int(n)} ${n === 1 ? one : many}`
+/** A count and its noun, the number in the panel's mono figures. */
+function plural(n: number, one: string, many: string): ReactNode {
+  return (
+    <>
+      <span className="font-mono tabular-nums">{int(n)}</span> {n === 1 ? one : many}
+    </>
+  )
 }
 
 function Stat({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return (
-    <span className="flex items-center gap-1.5 text-[12.5px] text-ink-3 [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
+    <span className="flex items-center gap-1.5 text-[12.5px] [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
       {icon}
-      {children}
+      <span>{children}</span>
     </span>
+  )
+}
+
+/** The badges next to a principal's name. */
+function HomeBadge() {
+  return (
+    <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
+      Tu principal
+    </Badge>
+  )
+}
+
+function ActingBadge() {
+  return (
+    <Badge variant="light" size="sm" radius="sm" tt="none">
+      Trabajando acá
+    </Badge>
+  )
+}
+
+function InactiveBadge() {
+  return (
+    <Badge variant="outline" color="gray" size="sm" radius="sm" tt="none">
+      Inactivo
+    </Badge>
+  )
+}
+
+/** The «Productores (n)» toggle at the foot of a card. */
+function CodesToggle({
+  open,
+  disabled,
+  count,
+  onToggle,
+}: {
+  open: boolean
+  disabled: boolean
+  count: number
+  onToggle: () => void
+}) {
+  const Chevron = open ? ChevronDown : ChevronRight
+  return (
+    <UnstyledButton
+      onClick={onToggle}
+      disabled={disabled}
+      aria-expanded={open}
+      className="flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground disabled:cursor-default"
+    >
+      <Chevron className="size-4" />
+      Productores (<span className="font-mono tabular-nums">{count}</span>)
+    </UnstyledButton>
   )
 }
 
@@ -59,43 +114,44 @@ export function NetworkPrincipalCard({
   const [showHidden] = useShowHiddenCodes()
   const visibleCount = visibleCodes(principal.codes, showHidden).length
   const showCodes = codesOpen || onlyCodeId !== null
-  const Chevron = showCodes ? ChevronDown : ChevronRight
   const { users, numbers, triunfo } = principal
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line-2 bg-paper p-4" data-help="principal-red">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Paper withBorder radius="md" p="md" className="flex flex-col gap-3" data-help="principal-red">
+      <Group justify="space-between" align="flex-start" gap="sm">
         <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold text-ink">{principal.name}</h3>
-            {principal.isHome && (
-              <Badge variant="secondary" className="text-[10.5px]">
-                Tu principal
-              </Badge>
+          <Group gap={8}>
+            <Text component="h3" fz={15} fw={600}>
+              {principal.name}
+            </Text>
+            {principal.isHome && <HomeBadge />}
+            {isActing && <ActingBadge />}
+            {!principal.isActive && <InactiveBadge />}
+          </Group>
+          <Text size="xs" c="dimmed">
+            {principal.masterCode ? (
+              <>
+                master <span className="font-mono tabular-nums">{principal.masterCode}</span> ·{' '}
+              </>
+            ) : (
+              ''
             )}
-            {isActing && (
-              <Badge className="bg-ember-soft text-[10.5px] text-ember-2 hover:bg-ember-soft">Trabajando acá</Badge>
-            )}
-            {!principal.isActive && (
-              <Badge variant="outline" className="border-line-2 text-[10.5px] text-muted-foreground">
-                Inactivo
-              </Badge>
-            )}
-          </div>
-          <span className="text-[12px] text-muted-foreground">
-            {principal.masterCode ? `master ${principal.masterCode} · ` : ''}
             {principal.plan ? `Plan ${principal.plan}` : 'Sin plan asignado'}
-          </span>
+          </Text>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="outline" size="sm" className="h-8" asChild>
-            <Link href={networkUsersHref(principal.id)}>
-              <Users className="size-3.5" /> Ver usuarios
-            </Link>
+        <Group gap={6}>
+          <Button
+            component={Link}
+            href={networkUsersHref(principal.id)}
+            variant="default"
+            size="xs"
+            leftSection={<Users className="size-3.5" />}
+          >
+            Ver usuarios
           </Button>
           <EnterButton name={principal.name} canEnter={canEnter} onEnter={onEnter} />
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       <div className="flex flex-wrap gap-x-5 gap-y-1.5">
         {users.superAdmins === 0 ? (
@@ -115,18 +171,23 @@ export function NetworkPrincipalCard({
         <Stat icon={<Phone />}>
           {plural(numbers.total, 'número', 'números')}
           {numbers.failing > 0 && (
-            <span className="text-destructive">
+            <Text component="span" c="red" inherit>
+              {' '}
               · {numbers.failing === 1 ? '1 con falla' : `${int(numbers.failing)} con falla`}
-            </span>
+            </Text>
           )}
         </Stat>
         <Stat icon={<ShieldCheck />}>{plural(principal.clients, 'asegurado', 'asegurados')}</Stat>
         <Stat icon={<MessageSquare />}>{plural(principal.messagesThisMonth, 'token', 'tokens')} este mes</Stat>
         <Stat icon={<PlugZap />}>
           {!triunfo.configured ? (
-            <span className="text-muted-foreground">Triunfo sin configurar</span>
+            <Text component="span" c="dimmed" inherit>
+              Triunfo sin configurar
+            </Text>
           ) : triunfo.failingSince ? (
-            <span className="text-destructive">Triunfo con falla desde el {day(triunfo.failingSince)}</span>
+            <Text component="span" c="red" inherit>
+              Triunfo con falla desde el <span className="font-mono tabular-nums">{day(triunfo.failingSince)}</span>
+            </Text>
           ) : (
             'Triunfo conectado'
           )}
@@ -134,16 +195,12 @@ export function NetworkPrincipalCard({
       </div>
 
       <div className="border-t border-line-2 pt-2">
-        <button
-          type="button"
-          onClick={() => setCodesOpen(!codesOpen)}
+        <CodesToggle
+          open={showCodes}
           disabled={onlyCodeId !== null}
-          aria-expanded={showCodes}
-          className="flex items-center gap-1.5 text-[13px] font-medium text-ink-3 hover:text-ink disabled:cursor-default"
-        >
-          <Chevron className="size-4 text-muted-foreground" />
-          Productores ({visibleCount})
-        </button>
+          count={visibleCount}
+          onToggle={() => setCodesOpen(!codesOpen)}
+        />
         {showCodes && (
           <div className="mt-3">
             <PrincipalCodesBlock
@@ -155,7 +212,7 @@ export function NetworkPrincipalCard({
           </div>
         )}
       </div>
-    </div>
+    </Paper>
   )
 }
 
@@ -167,13 +224,13 @@ export function hasPlatformUsers(users: { superAdmins: number; admins: number } 
 function EnterButton({ name, canEnter, onEnter }: { name: string; canEnter: boolean; onEnter: () => void }) {
   return (
     <Button
-      size="sm"
-      className="h-8"
+      size="xs"
       onClick={onEnter}
       disabled={!canEnter}
       title={canEnter ? `Trabajar en ${name}` : 'Actualizando tu red…'}
+      leftSection={<LogIn className="size-3.5" />}
     >
-      <LogIn className="size-3.5" /> Entrar
+      Entrar
     </Button>
   )
 }
@@ -200,33 +257,42 @@ export function NetworkGroupCard({ holder, group, onlyCodeId, isActing, canEnter
   const codes = holder.codes.filter(code => code.groupId === group.id)
   const visibleCount = visibleCodes(codes, showHidden).length
   const showCodes = codesOpen || onlyCodeId !== null
-  const Chevron = showCodes ? ChevronDown : ChevronRight
   const users = group.users ?? { superAdmins: 0, admins: 0 }
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-line-2 bg-paper p-4" data-help="principal-red">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Paper withBorder radius="md" p="md" className="flex flex-col gap-3" data-help="principal-red">
+      <Group justify="space-between" align="flex-start" gap="sm">
         <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[15px] font-semibold text-ink">{group.name}</h3>
-            {isActing && (
-              <Badge className="bg-ember-soft text-[10.5px] text-ember-2 hover:bg-ember-soft">Trabajando acá</Badge>
+          <Group gap={8}>
+            <Text component="h3" fz={15} fw={600}>
+              {group.name}
+            </Text>
+            {isActing && <ActingBadge />}
+          </Group>
+          <Text size="xs" c="dimmed">
+            {group.organizerCode ? (
+              <>
+                organizador <span className="font-mono tabular-nums">{group.organizerCode}</span> ·{' '}
+              </>
+            ) : (
+              ''
             )}
-          </div>
-          <span className="text-[12px] text-muted-foreground">
-            {group.organizerCode ? `organizador ${group.organizerCode} · ` : ''}
-            {codes.length === 1 ? 'Productor independiente' : `${int(codes.length)} productores`}
-          </span>
+            {codes.length === 1 ? 'Productor independiente' : plural(codes.length, 'productor', 'productores')}
+          </Text>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="outline" size="sm" className="h-8" asChild>
-            <Link href={networkUsersHref(holder.id, { groupId: group.id })}>
-              <Users className="size-3.5" /> Ver usuarios
-            </Link>
+        <Group gap={6}>
+          <Button
+            component={Link}
+            href={networkUsersHref(holder.id, { groupId: group.id })}
+            variant="default"
+            size="xs"
+            leftSection={<Users className="size-3.5" />}
+          >
+            Ver usuarios
           </Button>
           <EnterButton name={group.name} canEnter={canEnter} onEnter={onEnter} />
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       <div className="flex flex-wrap gap-x-5 gap-y-1.5">
         {users.superAdmins === 0 ? (
@@ -244,16 +310,12 @@ export function NetworkGroupCard({ holder, group, onlyCodeId, isActing, canEnter
       </div>
 
       <div className="border-t border-line-2 pt-2">
-        <button
-          type="button"
-          onClick={() => setCodesOpen(!codesOpen)}
+        <CodesToggle
+          open={showCodes}
           disabled={onlyCodeId !== null}
-          aria-expanded={showCodes}
-          className="flex items-center gap-1.5 text-[13px] font-medium text-ink-3 hover:text-ink disabled:cursor-default"
-        >
-          <Chevron className="size-4 text-muted-foreground" />
-          Productores ({visibleCount})
-        </button>
+          count={visibleCount}
+          onToggle={() => setCodesOpen(!codesOpen)}
+        />
         {showCodes && (
           <div className="mt-3">
             <PrincipalCodesBlock
@@ -267,7 +329,7 @@ export function NetworkGroupCard({ holder, group, onlyCodeId, isActing, canEnter
           </div>
         )}
       </div>
-    </div>
+    </Paper>
   )
 }
 
@@ -283,35 +345,32 @@ export function NetworkPrincipalRow({ principal, onlyCodeId, isActing, canEnter,
   const Chevron = expanded ? ChevronDown : ChevronRight
 
   return (
-    <div className="rounded-lg border border-line-2 bg-paper" data-help="principal-red-sin-usuarios">
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
-        <button
-          type="button"
+    <Paper withBorder radius="md" data-help="principal-red-sin-usuarios">
+      <Group gap={8} px="sm" py={8}>
+        <UnstyledButton
           onClick={() => setOpen(!open)}
           disabled={onlyCodeId !== null}
           aria-expanded={expanded}
           className="flex min-w-0 flex-1 items-center gap-1.5 text-left disabled:cursor-default"
         >
           <Chevron className="size-4 shrink-0 text-muted-foreground" />
-          <span className="truncate text-[13.5px] font-medium text-ink">{principal.name}</span>
-          <span className="shrink-0 text-[12px] text-muted-foreground">
-            {principal.masterCode ? `master ${principal.masterCode} · ` : ''}
+          <Text size="sm" fw={500} truncate>
+            {principal.name}
+          </Text>
+          <Text size="xs" c="dimmed" className="shrink-0">
+            {principal.masterCode ? (
+              <>
+                master <span className="font-mono tabular-nums">{principal.masterCode}</span> ·{' '}
+              </>
+            ) : (
+              ''
+            )}
             {plural(visibleCount, 'productor', 'productores')}
-          </span>
-          {principal.isHome && (
-            <Badge variant="secondary" className="text-[10.5px]">
-              Tu principal
-            </Badge>
-          )}
-          {isActing && (
-            <Badge className="bg-ember-soft text-[10.5px] text-ember-2 hover:bg-ember-soft">Trabajando acá</Badge>
-          )}
-          {!principal.isActive && (
-            <Badge variant="outline" className="border-line-2 text-[10.5px] text-muted-foreground">
-              Inactivo
-            </Badge>
-          )}
-        </button>
+          </Text>
+          {principal.isHome && <HomeBadge />}
+          {isActing && <ActingBadge />}
+          {!principal.isActive && <InactiveBadge />}
+        </UnstyledButton>
         <Link
           href={networkUsersHref(principal.id, { newSuperAdmin: true })}
           className="flex items-center gap-1 text-[12.5px] font-medium text-amber-700 hover:underline dark:text-amber-400"
@@ -319,7 +378,7 @@ export function NetworkPrincipalRow({ principal, onlyCodeId, isActing, canEnter,
           <UserPlus className="size-3.5" /> Crear SuperAdmin
         </Link>
         <EnterButton name={principal.name} canEnter={canEnter} onEnter={onEnter} />
-      </div>
+      </Group>
       {expanded && (
         <div className="border-t border-line-2 px-3 py-3">
           <PrincipalCodesBlock
@@ -330,6 +389,6 @@ export function NetworkPrincipalRow({ principal, onlyCodeId, isActing, canEnter,
           />
         </div>
       )}
-    </div>
+    </Paper>
   )
 }

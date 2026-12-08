@@ -1,11 +1,9 @@
 'use client'
 
 import { useState, type KeyboardEvent } from 'react'
-import { CalendarOff, Loader2, Trash2 } from 'lucide-react'
+import { CalendarOff, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { ActionIcon, Badge, Button, Paper, Text, TextInput } from '@mantine/core'
 import type { Closure } from '@/types/api/business-hours'
 import { useNumberClosures } from '../hooks/use-number-assistant'
 
@@ -71,30 +69,35 @@ export function NumberClosures({
       {closures.length > 0 ? (
         <ul className="flex flex-col gap-2">
           {shown.map(c => (
-            <li
+            <Paper
               key={c.id}
-              className="flex items-center justify-between gap-3 rounded-xl border border-line-2 px-3 py-2"
+              component="li"
+              withBorder
+              radius="md"
+              px="sm"
+              py={8}
+              className="flex items-center justify-between gap-3"
             >
               <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
+                <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink">
                   <CalendarOff className="size-4 shrink-0 text-ember" />
-                  {fmtRange(c)}
+                  <span className="font-mono tabular-nums">{fmtRange(c)}</span>
                   {c.holiday && (
-                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+                    <Badge variant="light" color="gray" size="sm" radius="sm" tt="none">
                       Feriado nacional
-                    </span>
+                    </Badge>
                   )}
                 </div>
-                <div className="mt-0.5 truncate text-[12.5px] text-muted-foreground">
+                <Text size="xs" c="dimmed" mt={2} truncate>
                   {c.holiday ? c.reason.replace(/^feriado nacional:\s*/i, '') : c.reason}
-                </div>
+                </Text>
               </div>
               {canEdit && (
-                <Button
+                <ActionIcon
                   type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="size-9 shrink-0 text-muted-foreground hover:text-destructive"
+                  variant="subtle"
+                  color="gray"
+                  className="shrink-0"
                   onClick={() =>
                     removeClosure.mutate(c.id, {
                       onSuccess: () => toast.success('Este número atiende ese día'),
@@ -103,79 +106,68 @@ export function NumberClosures({
                   }
                   disabled={removeClosure.isPending}
                   aria-label={c.holiday ? 'Atender este feriado' : 'Quitar pausa'}
+                  title={c.holiday ? 'Atender este feriado' : 'Quitar pausa'}
                 >
                   <Trash2 className="size-4" />
-                </Button>
+                </ActionIcon>
               )}
-            </li>
+            </Paper>
           ))}
           {(hidden > 0 || showAll) && closures.length > FIRST_SHOWN && (
             <li>
-              <button
-                type="button"
-                onClick={() => setShowAll(all => !all)}
-                className="text-[12.5px] font-medium text-ember-2 underline-offset-2 hover:underline"
-              >
+              <Button type="button" variant="subtle" size="compact-sm" onClick={() => setShowAll(all => !all)}>
                 {showAll ? 'Ver menos' : `Ver ${hidden} más`}
-              </button>
+              </Button>
             </li>
           )}
         </ul>
       ) : (
-        <p className="text-[12.5px] text-muted-foreground">No hay feriados ni pausas próximos en este número.</p>
+        <Text size="xs" c="dimmed">
+          No hay feriados ni pausas próximos en este número.
+        </Text>
       )}
 
       {canEdit && (
-        <div className="grid grid-cols-1 gap-3 rounded-xl border border-dashed border-line-2 p-3 sm:grid-cols-2">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="closure-start">Desde</Label>
-            <Input
-              id="closure-start"
-              type="date"
-              value={startDate}
-              onChange={e => setStartDate(e.target.value)}
-              onKeyDown={addOnEnter}
-              className="h-10"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="closure-end">
-              Hasta <span className="text-muted-foreground">(opcional)</span>
-            </Label>
-            <Input
-              id="closure-end"
-              type="date"
-              value={endDate}
-              onChange={e => setEndDate(e.target.value)}
-              onKeyDown={addOnEnter}
-              className="h-10"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5 sm:col-span-2">
-            <Label htmlFor="closure-reason">Motivo</Label>
-            <Input
-              id="closure-reason"
-              type="text"
-              maxLength={160}
-              placeholder="Ej: Vacaciones de la sucursal"
-              value={reason}
-              onChange={e => setReason(e.target.value)}
-              onKeyDown={addOnEnter}
-              className="h-10"
-            />
-          </div>
+        <Paper withBorder radius="md" p="sm" className="grid grid-cols-1 gap-3 border-dashed sm:grid-cols-2">
+          <TextInput
+            id="closure-start"
+            label="Desde"
+            type="date"
+            value={startDate}
+            onChange={e => setStartDate(e.target.value)}
+            onKeyDown={addOnEnter}
+            classNames={{ input: 'font-mono tabular-nums' }}
+          />
+          <TextInput
+            id="closure-end"
+            label={
+              <>
+                Hasta <span className="font-normal text-muted-foreground">(opcional)</span>
+              </>
+            }
+            type="date"
+            value={endDate}
+            onChange={e => setEndDate(e.target.value)}
+            onKeyDown={addOnEnter}
+            classNames={{ input: 'font-mono tabular-nums' }}
+          />
+          <TextInput
+            id="closure-reason"
+            label="Motivo"
+            type="text"
+            maxLength={160}
+            placeholder="Ej: Vacaciones de la sucursal"
+            value={reason}
+            onChange={e => setReason(e.target.value)}
+            onKeyDown={addOnEnter}
+            className="sm:col-span-2"
+          />
           <div className="sm:col-span-2">
-            <Button type="button" variant="outline" onClick={add} disabled={addClosure.isPending} className="h-9">
-              {addClosure.isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" /> Agregando…
-                </>
-              ) : (
-                'Agregar pausa'
-              )}
+            <Button type="button" variant="default" size="xs" onClick={add} loading={addClosure.isPending}>
+              Agregar pausa
             </Button>
           </div>
-        </div>
+        </Paper>
       )}
     </div>
   )

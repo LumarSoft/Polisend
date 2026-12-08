@@ -2,19 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, ReceiptText, Search, Trash2, Loader2 } from 'lucide-react'
+import { Bell, ReceiptText, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
 import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogCancel,
-} from '@/components/ui/alert-dialog'
-import { Input } from '@/components/ui/input'
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  Paper,
+  Select,
+  Text,
+  TextInput,
+  ThemeIcon,
+  UnstyledButton,
+} from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import {
@@ -40,9 +42,20 @@ import { SiniestroSheet } from './siniestro-sheet'
 import { AseguradoSheet } from './asegurado-sheet'
 import { BlockedClaimBadge } from './blocked-claim-badge'
 import { inboxConversationHref } from './inbox-view'
+import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 const categories = Object.keys(MATTER_LABELS) as MatterCategory[]
-const selectClass = 'h-9 rounded-md border border-line-2 bg-card px-2 text-[12px] text-ink'
+
+/** The «all matters» option of the category filter, which the state keeps as ''. */
+const ALL_CATEGORIES = 'all-categories'
+const CATEGORY_OPTIONS = categories.map(key => ({ value: key, label: MATTER_LABELS[key] }))
+const CATEGORY_FILTER_OPTIONS = [{ value: ALL_CATEGORIES, label: 'Todos los asuntos' }, ...CATEGORY_OPTIONS]
+const STATUS_OPTIONS = Object.entries(MATTER_STATUS_LABELS).map(([value, label]) => ({ value, label }))
+const STATUS_FILTER_OPTIONS = [
+  { value: 'actionable', label: 'Por atender' },
+  { value: 'all', label: 'Todos los estados' },
+  ...STATUS_OPTIONS,
+]
 
 export function NovedadesView() {
   const [confirmClear, setConfirmClear] = useState(false)
@@ -120,36 +133,48 @@ export function NovedadesView() {
   }
   const resetPage = () => setPageNumber(1)
 
+  const runClearAll = () =>
+    clearAll.mutate(undefined, {
+      onSuccess: result => {
+        setConfirmClear(false)
+        setPageNumber(1)
+        toast.success(`${result.clearedCount} novedades limpiadas`)
+      },
+      onError: () => toast.error('No se pudieron limpiar las novedades. Intentá nuevamente.'),
+    })
+
   return (
-    <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 font-display text-[22px] tracking-tight text-ink">
-            <Bell className="size-5 text-ember-2" />
-            Asuntos pendientes
-          </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
-            Lo que necesita atención del equipo. Leer una conversación no resuelve el asunto.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* An Owner's Zona › Principal › Productor; the office keeps its filter in the list's toolbar. */}
-          {isOwner && (
-            <SectionScopeFilter
-              value={scope}
-              onChange={value => {
-                setScope(value)
-                resetPage()
-              }}
-            />
-          )}
-          {tenantEnabled && (
-            <Button variant="outline" className="text-destructive" onClick={() => setConfirmClear(true)}>
-              <Trash2 className="size-4" /> Limpiar todas
-            </Button>
-          )}
-        </div>
-      </header>
+    <PageContainer width="wide">
+      <PageHeader
+        title="Asuntos pendientes"
+        icon={Bell}
+        description="Lo que necesita atención del equipo. Leer una conversación no resuelve el asunto."
+        actions={
+          <>
+            {/* An Owner's Zona › Principal › Productor; the office keeps its filter in the list's toolbar. */}
+            {isOwner && (
+              <SectionScopeFilter
+                value={scope}
+                onChange={value => {
+                  setScope(value)
+                  resetPage()
+                }}
+              />
+            )}
+            {tenantEnabled && (
+              <Button
+                variant="default"
+                color="red"
+                c="red"
+                onClick={() => setConfirmClear(true)}
+                leftSection={<Trash2 className="size-4" />}
+              >
+                Limpiar todas
+              </Button>
+            )}
+          </>
+        }
+      />
       <RequirePrincipal showFilter={false}>
         <PaymentProofsCard
           count={stats?.actionablePaymentProofs}
@@ -161,66 +186,50 @@ export function NovedadesView() {
             resetPage()
           }}
         />
-        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-6">
-          {categories.map(key => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => {
-                setCategory(category === key ? '' : key)
-                setPaymentProof(false)
-                setStatus('actionable')
-                resetPage()
-              }}
-              className={cn(
-                'rounded-xl border bg-card p-4 text-left transition-colors hover:border-ember/50',
-                category === key ? 'border-ember bg-ember-soft' : 'border-line-2',
-              )}
-            >
-              <span className="block text-[12px] text-muted-foreground">{MATTER_LABELS[key]}</span>
-              <span className="mt-2 block text-2xl font-semibold tabular-nums text-ink">
-                {stats?.actionableByCategory[key] ?? '—'}
-              </span>
-              <span className="text-[11px] text-muted-foreground">por atender</span>
-            </button>
-          ))}
-        </div>
-        <div className="overflow-hidden rounded-xl border border-line-2 bg-card">
-          <div className="flex flex-wrap items-center gap-2 border-b border-line-2 p-3">
-            <select
+        <StatStrip
+          className="mb-4"
+          stats={categories.map(key => ({
+            key,
+            label: MATTER_LABELS[key],
+            value: stats?.actionableByCategory[key] ?? '—',
+            hint: 'por atender',
+            active: category === key,
+            onClick: () => {
+              setCategory(category === key ? '' : key)
+              setPaymentProof(false)
+              setStatus('actionable')
+              resetPage()
+            },
+          }))}
+        />
+        <Paper withBorder radius="md" className="overflow-hidden">
+          <Group gap="xs" p="sm" className="border-b border-line-2">
+            <Select
               aria-label="Filtrar por asunto"
-              className={selectClass}
-              value={category}
-              onChange={e => {
-                setCategory(e.target.value as MatterCategory | '')
+              size="sm"
+              w={180}
+              data={CATEGORY_FILTER_OPTIONS}
+              allowDeselect={false}
+              value={category || ALL_CATEGORIES}
+              onChange={value => {
+                setCategory(!value || value === ALL_CATEGORIES ? '' : (value as MatterCategory))
                 setPaymentProof(false)
                 resetPage()
               }}
-            >
-              <option value="">Todos los asuntos</option>
-              {categories.map(key => (
-                <option key={key} value={key}>
-                  {MATTER_LABELS[key]}
-                </option>
-              ))}
-            </select>
-            <select
+            />
+            <Select
               aria-label="Filtrar por estado"
-              className={selectClass}
+              size="sm"
+              w={180}
+              data={STATUS_FILTER_OPTIONS}
+              allowDeselect={false}
               value={status}
-              onChange={e => {
-                setStatus(e.target.value as typeof status)
+              onChange={value => {
+                if (!value) return
+                setStatus(value as typeof status)
                 resetPage()
               }}
-            >
-              <option value="actionable">Por atender</option>
-              <option value="all">Todos los estados</option>
-              {Object.entries(MATTER_STATUS_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            />
             {!isOwner && (
               <ScopeFilter
                 value={scope}
@@ -232,50 +241,44 @@ export function NovedadesView() {
               />
             )}
             {!isOwner && (
-              <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={sinceVisit}
-                  disabled={!previousVisit}
-                  onChange={e => {
-                    setSinceVisit(e.target.checked)
-                    resetPage()
-                  }}
-                />
-                Desde mi última visita
-              </label>
-            )}
-            <div className="relative sm:ml-auto sm:w-72">
-              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={searchInput}
+              <Checkbox
+                size="xs"
+                label="Desde mi última visita"
+                checked={sinceVisit}
+                disabled={!previousVisit}
                 onChange={e => {
-                  setSearchInput(e.target.value)
+                  setSinceVisit(e.currentTarget.checked)
                   resetPage()
                 }}
-                placeholder="Buscar cliente, teléfono o motivo"
-                className="h-9 pl-8.5 text-[13px]"
               />
-            </div>
-          </div>
+            )}
+            <TextInput
+              size="sm"
+              value={searchInput}
+              onChange={e => {
+                setSearchInput(e.target.value)
+                resetPage()
+              }}
+              placeholder="Buscar cliente, teléfono o motivo"
+              leftSection={<Search className="size-4" />}
+              className="w-full sm:ml-auto sm:w-72"
+            />
+          </Group>
           {isError ? (
-            <p role="alert" className="p-10 text-center text-destructive">
-              No se pudieron cargar los asuntos.
-            </p>
+            <PanelState kind="error" bare title="No se pudieron cargar los asuntos." />
           ) : isLoading ? (
-            <p className="p-10 text-center text-muted-foreground">Cargando asuntos…</p>
+            <PanelState kind="loading" title="Cargando asuntos…" />
           ) : !page?.data.length ? (
-            <p className="p-10 text-center text-muted-foreground">No hay asuntos que coincidan con estos filtros.</p>
+            <PanelState kind="empty" bare title="No hay asuntos que coincidan con estos filtros." />
           ) : (
-            <ul className="divide-y divide-line">
+            <ul className="divide-y divide-line-2">
               {page.data.map(matter => (
                 <li
                   key={matter.id}
-                  className={cn('flex flex-wrap items-start gap-4 p-4', !matter.readAt && 'bg-ember-soft/25')}
+                  className={cn('flex flex-wrap items-start gap-4 px-4 py-3', !matter.readAt && 'bg-ember-soft/25')}
                 >
                   <div className="min-w-0 flex-1 basis-64">
-                    <button
-                      type="button"
+                    <UnstyledButton
                       onClick={() => handleOpen(matter)}
                       className="text-left text-[14px] font-semibold text-ink hover:text-ember-2"
                     >
@@ -283,65 +286,73 @@ export function NovedadesView() {
                         <span className="mr-2 inline-block size-2 rounded-full bg-ember-2" aria-label="No leído" />
                       )}
                       {matter.title}
-                    </button>
+                    </UnstyledButton>
                     {(matter.blockedClaimReason || matter.paymentProofAt) && (
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      <Group gap={6} mt={6}>
                         {matter.blockedClaimReason && <BlockedClaimBadge reason={matter.blockedClaimReason} />}
                         {matter.paymentProofAt && <PaymentProofBadge at={matter.paymentProofAt} />}
-                      </div>
+                      </Group>
                     )}
-                    <p className="mt-1 line-clamp-3 max-w-2xl whitespace-pre-wrap break-words text-[13px] text-muted-foreground">
+                    <Text
+                      size="sm"
+                      c="dimmed"
+                      mt={4}
+                      maw={672}
+                      lineClamp={3}
+                      className="break-words whitespace-pre-wrap"
+                    >
                       {matter.body || 'Pidió atención de un asesor. Revisar la conversación para precisar el motivo.'}
-                    </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
+                    </Text>
+                    <Group gap="sm" mt={8} className="text-[11.5px] text-muted-foreground">
                       <span>
-                        Recibido: {formatDate(matter.createdAt)} ·{' '}
-                        {new Date(matter.createdAt).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}
+                        Recibido:{' '}
+                        <span className="font-mono tabular-nums">
+                          {formatDate(matter.createdAt)} ·{' '}
+                          {new Date(matter.createdAt).toLocaleTimeString('es-AR', {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </span>
                       </span>
                       {matter.client && (
-                        <button
-                          type="button"
+                        <UnstyledButton
                           onClick={() => setSelectedClientId(matter.client!.id)}
-                          className="hover:text-ember-2"
+                          className="text-[11.5px] text-muted-foreground hover:text-ember-2"
                         >
-                          DNI {matter.client.dni}
-                        </button>
+                          DNI <span className="font-mono tabular-nums">{matter.client.dni}</span>
+                        </UnstyledButton>
                       )}
                       {matter.status === 'resolved' && (
-                        <span className="text-emerald-700 dark:text-emerald-400">Resuelto</span>
+                        <Text span size="xs" c="green" fw={500}>
+                          Resuelto
+                        </Text>
                       )}
-                    </div>
+                    </Group>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <select
+                  <Group gap="xs">
+                    <Select
                       aria-label={`Categoría de ${matter.title}`}
-                      className={selectClass}
+                      size="xs"
+                      w={150}
+                      data={CATEGORY_OPTIONS}
+                      allowDeselect={false}
                       value={matter.category}
                       disabled={updateMatter.isPending}
-                      onChange={e => changeMatter(matter.id, { category: e.target.value as MatterCategory })}
-                    >
-                      {categories.map(key => (
-                        <option key={key} value={key}>
-                          {MATTER_LABELS[key]}
-                        </option>
-                      ))}
-                    </select>
-                    <select
+                      onChange={value => value && changeMatter(matter.id, { category: value as MatterCategory })}
+                    />
+                    <Select
                       data-help="asunto-estado"
                       aria-label={`Estado de ${matter.title}`}
-                      className={selectClass}
+                      size="xs"
+                      w={130}
+                      data={STATUS_OPTIONS}
+                      allowDeselect={false}
                       value={matter.status}
                       disabled={updateMatter.isPending}
-                      onChange={e => changeMatter(matter.id, { status: e.target.value as MatterStatus })}
-                    >
-                      {Object.entries(MATTER_STATUS_LABELS).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={value => value && changeMatter(matter.id, { status: value as MatterStatus })}
+                    />
                     {matter.type !== 'triunfo' && (
-                      <Button size="sm" variant="outline" onClick={() => handleOpen(matter)}>
+                      <Button size="xs" variant="default" onClick={() => handleOpen(matter)}>
                         {matter.type === 'handoff' || matter.type === 'baja_poliza'
                           ? 'Ver chat'
                           : matter.type === 'plan'
@@ -349,76 +360,66 @@ export function NovedadesView() {
                             : 'Ver detalle'}
                       </Button>
                     )}
-                  </div>
+                  </Group>
                 </li>
               ))}
             </ul>
           )}
-          <div className="flex items-center justify-between border-t border-line-2 p-3 text-[12px] text-muted-foreground">
-            <span>
-              {page?.total ?? 0} asuntos · Página {page?.page ?? 1} de {page?.totalPages ?? 1}
-            </span>
-            <div className="flex gap-2">
+          <Group justify="space-between" gap="xs" p="sm" className="border-t border-line-2">
+            <Text size="xs" c="dimmed">
+              <span className="font-mono tabular-nums">{page?.total ?? 0}</span> asuntos · Página{' '}
+              <span className="font-mono tabular-nums">{page?.page ?? 1}</span> de{' '}
+              <span className="font-mono tabular-nums">{page?.totalPages ?? 1}</span>
+            </Text>
+            <Group gap="xs">
               <Button
-                size="sm"
-                variant="outline"
+                size="xs"
+                variant="default"
                 disabled={pageNumber === 1 || isFetching}
                 onClick={() => setPageNumber(n => n - 1)}
               >
                 Anterior
               </Button>
               <Button
-                size="sm"
-                variant="outline"
+                size="xs"
+                variant="default"
                 disabled={!page || pageNumber >= page.totalPages || isFetching}
                 onClick={() => setPageNumber(n => n + 1)}
               >
                 Siguiente
               </Button>
-            </div>
-          </div>
-        </div>
+            </Group>
+          </Group>
+        </Paper>
       </RequirePrincipal>
-      <AlertDialog
-        open={confirmClear}
-        onOpenChange={open => {
-          if (!clearAll.isPending) setConfirmClear(open)
+      <Modal
+        opened={confirmClear}
+        onClose={() => {
+          if (!clearAll.isPending) setConfirmClear(false)
         }}
+        closeOnClickOutside={!clearAll.isPending}
+        closeOnEscape={!clearAll.isPending}
+        withCloseButton={false}
+        centered
+        title={<Text fw={600}>¿Limpiar todas las novedades?</Text>}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Limpiar todas las novedades?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Se quitarán todas las novedades a las que tenés acceso, incluidas las de otras páginas, estados y filtros.
-              Los chats, clientes, pólizas, siniestros y solicitudes se conservan, con sus estados actuales. Esta acción
-              no se puede deshacer desde el panel. Las nuevas novedades seguirán apareciendo normalmente.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={clearAll.isPending}>Cancelar</AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={clearAll.isPending}
-              onClick={() =>
-                clearAll.mutate(undefined, {
-                  onSuccess: result => {
-                    setConfirmClear(false)
-                    setPageNumber(1)
-                    toast.success(`${result.clearedCount} novedades limpiadas`)
-                  },
-                  onError: () => toast.error('No se pudieron limpiar las novedades. Intentá nuevamente.'),
-                })
-              }
-            >
-              {clearAll.isPending && <Loader2 className="size-4 animate-spin" />}
-              Sí, limpiar todas
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <Text size="sm" c="dimmed">
+          Se quitarán todas las novedades a las que tenés acceso, incluidas las de otras páginas, estados y filtros. Los
+          chats, clientes, pólizas, siniestros y solicitudes se conservan, con sus estados actuales. Esta acción no se
+          puede deshacer desde el panel. Las nuevas novedades seguirán apareciendo normalmente.
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={() => setConfirmClear(false)} disabled={clearAll.isPending}>
+            Cancelar
+          </Button>
+          <Button color="red" onClick={runClearAll} loading={clearAll.isPending}>
+            Sí, limpiar todas
+          </Button>
+        </Group>
+      </Modal>
       <SiniestroSheet siniestroId={selectedSiniestroId} onClose={() => setSelectedSiniestroId(null)} />
       <AseguradoSheet clientId={selectedClientId} onClose={() => setSelectedClientId(null)} />
-    </div>
+    </PageContainer>
   )
 }
 
@@ -438,52 +439,58 @@ function PaymentProofsCard({
 }) {
   const pending = (count ?? 0) > 0
   return (
-    <button
-      type="button"
+    <UnstyledButton
       data-help="novedades-comprobantes"
       aria-pressed={active}
       onClick={onToggle}
       className={cn(
-        'mb-3 flex w-full flex-wrap items-center gap-4 rounded-xl border p-4 text-left transition-colors',
+        'mb-3 flex w-full flex-wrap items-center gap-4 rounded-md border px-4 py-3 text-left transition-colors',
         active
-          ? 'border-ember bg-ember-soft'
+          ? 'border-ember-ring bg-ember-soft'
           : pending
             ? 'border-amber/40 bg-amber/10 hover:border-amber/60'
-            : 'border-line-2 bg-card hover:border-ember/50',
+            : 'border-line-2 bg-card hover:bg-secondary/60',
       )}
     >
-      <span
-        className={cn(
-          'flex size-10 shrink-0 items-center justify-center rounded-lg',
-          pending ? 'bg-amber/20 text-amber-700 dark:text-amber' : 'bg-secondary text-muted-foreground',
-        )}
-      >
-        <ReceiptText className="size-5" />
-      </span>
+      <ThemeIcon variant="light" color={pending ? 'yellow' : 'gray'} size={32} radius="sm">
+        <ReceiptText className="size-4" />
+      </ThemeIcon>
       <span className="min-w-0 flex-1 basis-60">
-        <span className="block text-[14px] font-semibold text-ink">Comprobantes de pago recibidos</span>
-        <span className="block text-[12px] text-muted-foreground">
+        <Text fz={14} fw={600}>
+          Comprobantes de pago recibidos
+        </Text>
+        <Text size="xs" c="dimmed" mt={2}>
           Los pagos por transferencia se acreditan cuando se los pasás a la compañía; los de link o QR se acreditan
           solos. {active ? 'Tocá de nuevo para ver todos los asuntos.' : 'Tocá para ver solo estos.'}
-        </span>
+        </Text>
       </span>
       <span className="text-right">
-        <span className="block text-2xl font-semibold tabular-nums text-ink">{count ?? '—'}</span>
-        <span className="text-[11px] text-muted-foreground">por atender</span>
+        <Text ff="monospace" fz={24} fw={600} lh={1.1} className="tabular-nums">
+          {count ?? '—'}
+        </Text>
+        <Text size="xs" c="dimmed">
+          por atender
+        </Text>
       </span>
-    </button>
+    </UnstyledButton>
   )
 }
 
 function PaymentProofBadge({ at }: { at: string }) {
   const when = new Date(at)
   return (
-    <span
+    <Badge
       title={`Último comprobante: ${formatDate(at)} ${when.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`}
-      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber/40 bg-amber/10 px-2 py-0.5 text-[11px] font-medium leading-4 text-amber-700 dark:text-amber"
+      variant="light"
+      color="yellow"
+      size="sm"
+      radius="sm"
+      tt="none"
+      fw={500}
+      leftSection={<ReceiptText className="size-3 shrink-0" aria-hidden />}
+      className="shrink-0"
     >
-      <ReceiptText className="size-3 shrink-0" aria-hidden />
       Comprobante de pago · pasarlo a la compañía
-    </span>
+    </Badge>
   )
 }

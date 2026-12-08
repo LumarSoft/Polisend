@@ -1,10 +1,15 @@
 'use client'
 
+import { Select, type ComboboxData, type ComboboxItem, type ComboboxItemGroup } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import { useOwnProducerCodes } from '../hooks/use-own-producer-codes'
 import { useProducerCodes } from '../hooks/use-producer-codes'
 import { usePhoneNumbers } from '../hooks/use-phone-numbers'
 import { useRole } from '../hooks/use-role'
 import { numberLabel } from '../lib/number-label'
+
+/** The "no filter" option (the native select's empty value). */
+const ALL = 'all'
 
 /** A section filter value: either a producer code OR a phone number (never both). */
 export interface ScopeFilterValue {
@@ -44,20 +49,19 @@ export function ScopeFilter({ value, onChange, className, allLabel = 'Todos', nu
   if (!canManageOrg) {
     if (ownCodes.length < 2) return null
     return (
-      <select
-        value={value.producerCodeId ?? ''}
-        onChange={e => onChange(e.target.value ? { producerCodeId: Number(e.target.value) } : {})}
-        className={`h-10 rounded-md border border-line-2 bg-background px-3 text-[13px] text-ink-3 ${className ?? ''}`}
-        aria-label="Filtrar por productor"
-      >
-        <option value="">{allLabel}</option>
-        {ownCodes.map(c => (
-          <option key={c.id} value={c.id}>
-            {c.code}
-            {c.holderName ? ` · ${c.holderName}` : ''}
-          </option>
-        ))}
-      </select>
+      <ScopeSelect
+        value={value.producerCodeId != null ? String(value.producerCodeId) : ALL}
+        data={[
+          { value: ALL, label: allLabel },
+          ...ownCodes.map(c => ({
+            value: String(c.id),
+            label: `${c.code}${c.holderName ? ` · ${c.holderName}` : ''}`,
+          })),
+        ]}
+        onChange={raw => onChange(raw !== ALL ? { producerCodeId: Number(raw) } : {})}
+        className={className}
+        label="Filtrar por productor"
+      />
     )
   }
 
@@ -68,44 +72,74 @@ export function ScopeFilter({ value, onChange, className, allLabel = 'Todos', nu
       ? `c:${value.producerCodeId}`
       : value.phoneNumberId != null
         ? `p:${value.phoneNumberId}`
-        : ''
+        : ALL
 
   const handle = (raw: string) => {
-    if (!raw) return onChange({})
+    if (raw === ALL) return onChange({})
     const [kind, idStr] = raw.split(':')
     const id = Number(idStr)
     onChange(kind === 'c' ? { producerCodeId: id } : { phoneNumberId: id })
   }
 
+  const data: Array<ComboboxItem | ComboboxItemGroup<ComboboxItem>> = [{ value: ALL, label: allLabel }]
+  if (numbers && numbers.length > 0) {
+    data.push({
+      group: 'Números / Sucursales',
+      items: numbers.map(n => ({
+        value: `p:${n.id}`,
+        label: `${numberLabel(n)}${!n.branchName && n.responsibleCode ? ` · ${n.responsibleCode.code}` : ''}`,
+      })),
+    })
+  }
+  if (!numbersOnly && codes && codes.length > 0) {
+    data.push({
+      group: 'Productores',
+      items: codes.map(c => ({
+        value: `c:${c.id}`,
+        label: `${c.code}${c.holderName ? ` · ${c.holderName}` : ''}${c.isMaster ? ' (master)' : ''}`,
+      })),
+    })
+  }
+
   return (
-    <select
+    <ScopeSelect
       value={selected}
-      onChange={e => handle(e.target.value)}
-      className={`h-10 rounded-md border border-line-2 bg-background px-3 text-[13px] text-ink-3 ${className ?? ''}`}
-      aria-label={numbersOnly ? 'Filtrar por número' : 'Filtrar por número o productor'}
-    >
-      <option value="">{allLabel}</option>
-      {numbers && numbers.length > 0 && (
-        <optgroup label="Números / Sucursales">
-          {numbers.map(n => (
-            <option key={`p${n.id}`} value={`p:${n.id}`}>
-              {numberLabel(n)}
-              {!n.branchName && n.responsibleCode ? ` · ${n.responsibleCode.code}` : ''}
-            </option>
-          ))}
-        </optgroup>
-      )}
-      {!numbersOnly && codes && codes.length > 0 && (
-        <optgroup label="Productores">
-          {codes.map(c => (
-            <option key={`c${c.id}`} value={`c:${c.id}`}>
-              {c.code}
-              {c.holderName ? ` · ${c.holderName}` : ''}
-              {c.isMaster ? ' (master)' : ''}
-            </option>
-          ))}
-        </optgroup>
-      )}
-    </select>
+      data={data}
+      onChange={handle}
+      className={className}
+      label={numbersOnly ? 'Filtrar por número' : 'Filtrar por número o productor'}
+    />
+  )
+}
+
+/**
+ * The select itself. The caller's `className` styles the field, as it styled the native select it replaces (its
+ * height, width, the Whatsapp pill of the inbox).
+ */
+function ScopeSelect({
+  value,
+  data,
+  onChange,
+  className,
+  label,
+}: {
+  value: string
+  data: ComboboxData
+  onChange: (value: string) => void
+  className?: string
+  label: string
+}) {
+  return (
+    <Select
+      size="sm"
+      searchable
+      value={value}
+      data={data}
+      allowDeselect={false}
+      onChange={next => next !== null && onChange(next)}
+      nothingFoundMessage="Sin resultados"
+      aria-label={label}
+      classNames={{ input: cn('w-64', className), dropdown: 'min-w-60' }}
+    />
   )
 }

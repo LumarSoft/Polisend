@@ -1,5 +1,6 @@
 'use client'
 
+import { Stack } from '@mantine/core'
 import { useBillingOverview } from '../hooks/use-billing'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { PlanLimitActions } from './plan-limit-actions'
@@ -10,10 +11,10 @@ export function PlanLimitAlerts() {
   const paused = data?.numbers.filter(n => n.limit?.paused) ?? []
   if (paused.length === 0) return null
   return (
-    <div className="mt-6 flex flex-col gap-3">
+    <Stack gap="sm" mt="lg">
       {paused.map(row => (
         <PlanLimitActions key={row.id} row={row} showNumber />
       ))}
-    </div>
+    </Stack>
   )
 }

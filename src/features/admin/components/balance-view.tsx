@@ -2,10 +2,8 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Download, Minus, ShieldCheck } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ArrowDownRight, ArrowUpRight, CalendarRange, Download, Minus, ShieldCheck } from 'lucide-react'
+import { Button, Paper, Select, SimpleGrid, Skeleton, Table, Text } from '@mantine/core'
 import { saveBlob } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import type { BalanceMetricKey, BalanceMonth } from '@/types/api/balance'
@@ -27,27 +25,28 @@ import {
 import { RequirePrincipal } from './require-principal'
 import { SectionScopeFilter } from './section-scope-filter'
 import { AskAssistantButton } from './assistant-launcher'
+import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 // Recharts is heavy and never needed on first paint — load it lazily.
 const BalanceCharts = dynamic(() => import('./balance-charts').then(m => m.BalanceCharts), {
   ssr: false,
   loading: () => (
-    <div className="mt-5 grid gap-4 lg:grid-cols-2">
+    <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md" mt="md">
       {Array.from({ length: 4 }).map((_, i) => (
-        <Skeleton key={i} className="h-[340px] rounded-xl" />
+        <Skeleton key={i} h={340} radius="md" />
       ))}
-    </div>
+    </SimpleGrid>
   ),
 })
 
-const MONTH_OPTIONS = [6, 12, 24]
+const MONTH_OPTIONS = [6, 12, 24].map(n => ({ value: String(n), label: `Últimos ${n} meses` }))
 /** The last month's numbers shown on top. */
 const HIGHLIGHTS: BalanceMetricKey[] = ['policiesInForce', 'policiesNew', 'quotes', 'claimsBlocked']
 
-const TONE_CLASSES: Record<ChangeTone, string> = {
-  good: 'text-emerald-700 dark:text-emerald-400',
-  bad: 'text-red-600 dark:text-red-400',
-  neutral: 'text-muted-foreground',
+const TONE_COLORS: Record<ChangeTone, string> = {
+  good: 'green',
+  bad: 'red',
+  neutral: 'dimmed',
 }
 
 const infoOf = (key: BalanceMetricKey) => BALANCE_METRIC_INFO.find(info => info.key === key) as BalanceMetricInfo
@@ -57,56 +56,56 @@ function Change({ info, month }: { info: BalanceMetricInfo; month: BalanceMonth 
   if (!change) return null
   const Icon = change.direction === 'up' ? ArrowUpRight : change.direction === 'down' ? ArrowDownRight : Minus
   return (
-    <span
-      className={cn('inline-flex items-center gap-0.5 text-[11.5px] tabular-nums', TONE_CLASSES[change.tone])}
+    <Text
+      span
+      c={TONE_COLORS[change.tone]}
+      className="inline-flex items-center gap-0.5 font-mono text-[11.5px] tabular-nums"
       title="Contra el mes anterior"
     >
       <Icon className="size-3.5" aria-hidden />
       {change.text}
-    </span>
+    </Text>
   )
 }
 
 function NoData() {
-  return <span className="text-[12.5px] italic text-muted-foreground">sin dato</span>
+  return (
+    <Text span size="xs" c="dimmed" fs="italic" ff="inherit">
+      sin dato
+    </Text>
+  )
 }
 
 function Highlights({ month }: { month: BalanceMonth }) {
   return (
-    <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-      {HIGHLIGHTS.map(key => {
+    <StatStrip
+      className="mt-3"
+      stats={HIGHLIGHTS.map(key => {
         const info = infoOf(key)
         const value = month.metrics[key].value
-        return (
-          <Card key={key} className="border-line-2 p-4 shadow-sm">
-            <CardContent className="p-0">
-              <div className="text-[12px] text-muted-foreground">{info.label}</div>
-              <div className="mt-1.5 font-display text-[28px] leading-none text-ink">
-                {value == null ? <NoData /> : formatBalanceValue(info, value)}
-              </div>
-              <div className="mt-2 min-h-4">
-                <Change info={info} month={month} />
-              </div>
-            </CardContent>
-          </Card>
-        )
+        return {
+          key,
+          label: info.label,
+          value: value == null ? <NoData /> : formatBalanceValue(info, value),
+          hint: <Change info={info} month={month} />,
+        }
       })}
-    </div>
+    />
   )
 }
 
 function MonthHeader({ month }: { month: BalanceMonth }) {
   return (
-    <th scope="col" className="min-w-[124px] px-3 py-3 text-right align-bottom font-medium text-ink">
-      <div className="text-[13px]">{periodLabel(month.period)}</div>
+    <Table.Th scope="col" miw={124} ta="right" className="align-bottom">
+      <div className="font-mono text-[12px] text-ink normal-case tabular-nums">{periodLabel(month.period)}</div>
       {!month.recorded ? (
-        <div className="text-[11px] font-normal text-muted-foreground">sin balance</div>
+        <div className="text-[11px] font-normal text-muted-foreground normal-case">sin balance</div>
       ) : month.backfilled ? (
-        <div className="text-[11px] font-normal text-amber-700 dark:text-amber" title={BACKFILL_NOTE}>
+        <Text span c="yellow" display="block" className="text-[11px] font-normal normal-case" title={BACKFILL_NOTE}>
           reconstruido
-        </div>
+        </Text>
       ) : null}
-    </th>
+    </Table.Th>
   )
 }
 
@@ -114,61 +113,62 @@ function BalanceTable({ months }: { months: BalanceMonth[] }) {
   // Newest first: the month just closed is the one read most.
   const columns = [...months].reverse()
   return (
-    <Card className="mt-5 overflow-hidden border-line-2 py-0 shadow-sm">
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse text-[13px]">
-          <thead>
-            <tr className="border-b border-line-2">
-              <th scope="col" className="sticky left-0 z-10 min-w-[220px] bg-card px-4 py-3 text-left font-medium">
+    <Paper withBorder radius="md" mt="md" className="overflow-hidden">
+      <Table.ScrollContainer minWidth={220 + columns.length * 124}>
+        <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" className="border-collapse">
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+              <Table.Th scope="col" miw={220} className="sticky left-0 z-10 bg-card">
                 <span className="sr-only">Métrica</span>
-              </th>
+              </Table.Th>
               {columns.map(month => (
                 <MonthHeader key={month.period} month={month} />
               ))}
-            </tr>
-          </thead>
+            </Table.Tr>
+          </Table.Thead>
           {BALANCE_SECTIONS.map(section => (
-            <tbody key={section.title}>
-              <tr className="bg-secondary/60">
-                <th
+            <Table.Tbody key={section.title}>
+              <Table.Tr className="bg-secondary/60">
+                <Table.Th
                   scope="rowgroup"
                   colSpan={columns.length + 1}
-                  className="sticky left-0 px-4 py-2 text-left text-[11px] font-medium uppercase tracking-[0.14em] text-ember-2"
+                  className="sticky left-0 text-[11px] font-medium tracking-wide text-ember-2 uppercase"
                 >
                   {section.title}
-                </th>
-              </tr>
+                </Table.Th>
+              </Table.Tr>
               {section.metrics.map(info => (
-                <tr key={info.key} className="border-b border-line last:border-b-0">
-                  <th
+                <Table.Tr key={info.key}>
+                  <Table.Th
                     scope="row"
-                    className={cn('sticky left-0 z-10 bg-card px-4 py-2.5 text-left font-normal', info.sub && 'pl-8')}
+                    pl={info.sub ? 32 : undefined}
+                    className="sticky left-0 z-10 bg-card text-left font-normal"
                   >
                     <div className={cn('text-ink', info.sub ? 'text-[12.5px] text-ink-3' : 'font-medium')}>
                       {info.label}
                     </div>
                     {info.hint && <div className="text-[11.5px] text-muted-foreground">{info.hint}</div>}
-                  </th>
+                  </Table.Th>
                   {columns.map(month => {
                     const value = month.metrics[info.key].value
                     return (
-                      <td key={month.period} className="px-3 py-2.5 text-right align-top">
+                      <Table.Td key={month.period} ta="right" className="align-top">
                         {value == null ? (
                           <NoData />
                         ) : (
-                          <div className="tabular-nums text-ink">{formatBalanceValue(info, value)}</div>
+                          <div className="font-mono text-ink tabular-nums">{formatBalanceValue(info, value)}</div>
                         )}
                         <Change info={info} month={month} />
-                      </td>
+                      </Table.Td>
                     )
                   })}
-                </tr>
+                </Table.Tr>
               ))}
-            </tbody>
+            </Table.Tbody>
           ))}
-        </table>
-      </div>
-    </Card>
+        </Table>
+      </Table.ScrollContainer>
+    </Paper>
   )
 }
 
@@ -182,106 +182,84 @@ function BalanceContent() {
   const latest = recorded.at(-1)
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Balance mensual</div>
-          <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">
-            Cómo viene cada mes
-          </h1>
-          <p className="mt-1.5 max-w-xl text-[14px] text-muted-foreground">
-            El cierre de cada mes: cartera, cobranzas, siniestros, ventas y atención. Las flechas comparan con el mes
-            anterior; verde es buena noticia y rojo es para mirar.
-          </p>
-          <AskAssistantButton
-            question="¿Cómo viene este mes contra el anterior: pólizas nuevas, terminadas y renovación, cotizaciones y deuda?"
-            label="Explicame el mes"
-            className="mt-3"
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <SectionScopeFilter value={scope} onChange={setScope} />
-          <select
-            value={months}
-            onChange={e => setMonths(Number(e.target.value))}
-            aria-label="Meses a mostrar"
-            className="h-10 rounded-md border border-line-2 bg-background px-3 text-[13px] text-ink-3"
-          >
-            {MONTH_OPTIONS.map(n => (
-              <option key={n} value={n}>
-                Últimos {n} meses
-              </option>
-            ))}
-          </select>
-          <Button
-            variant="outline"
-            className="h-10"
-            disabled={!recorded.length}
-            onClick={() => data && saveBlob(balanceCsvBlob(data.months), 'balance-mensual.csv')}
-          >
-            <Download className="size-4" />
-            Descargar CSV
-          </Button>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Cómo viene cada mes"
+        icon={CalendarRange}
+        description="El cierre de cada mes: cartera, cobranzas, siniestros, ventas y atención. Las flechas comparan con el mes anterior; verde es buena noticia y rojo es para mirar."
+        actions={
+          <>
+            <SectionScopeFilter value={scope} onChange={setScope} />
+            <Select
+              aria-label="Meses a mostrar"
+              size="sm"
+              w={170}
+              data={MONTH_OPTIONS}
+              allowDeselect={false}
+              value={String(months)}
+              onChange={value => value && setMonths(Number(value))}
+            />
+            <Button
+              variant="default"
+              disabled={!recorded.length}
+              onClick={() => data && saveBlob(balanceCsvBlob(data.months), 'balance-mensual.csv')}
+              leftSection={<Download className="size-4" />}
+            >
+              Descargar CSV
+            </Button>
+          </>
+        }
+      >
+        <AskAssistantButton
+          question="¿Cómo viene este mes contra el anterior: pólizas nuevas, terminadas y renovación, cotizaciones y deuda?"
+          label="Explicame el mes"
+          className="mt-3"
+        />
+      </PageHeader>
 
       <RequirePrincipal showFilter={false}>
-        {isLoading ? (
-          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton key={i} className="h-[112px] rounded-xl" />
-            ))}
-          </div>
-        ) : null}
+        {isLoading ? <Skeleton h={98} radius="md" /> : null}
 
         {isError ? (
-          <Card className="mt-8 border-line-2 shadow-sm">
-            <CardContent className="flex flex-col items-center gap-4 py-14 text-center">
-              <span className="flex size-12 items-center justify-center rounded-full bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400">
-                <AlertTriangle className="size-6" />
-              </span>
-              <div>
-                <h2 className="font-display text-[20px] text-ink">No pudimos cargar el balance</h2>
-                <p className="mx-auto mt-1.5 max-w-[380px] text-[13.5px] text-muted-foreground">
-                  Revisá tu conexión e intentá de nuevo.
-                </p>
-              </div>
-              <Button variant="outline" onClick={() => refetch()}>
-                Reintentar
-              </Button>
-            </CardContent>
-          </Card>
+          <PanelState
+            kind="error"
+            title="No pudimos cargar el balance"
+            hint="Revisá tu conexión e intentá de nuevo."
+            onRetry={() => void refetch()}
+          />
         ) : null}
 
         {data && !recorded.length ? (
-          <Card className="mt-8 border-line-2 shadow-sm">
-            <CardContent className="py-14 text-center">
-              <h2 className="font-display text-[20px] text-ink">Todavía no hay balances</h2>
-              <p className="mx-auto mt-1.5 max-w-[420px] text-[13.5px] text-muted-foreground">
-                El balance de cada mes se arma el día 1 del mes siguiente. Cuando esté el primero lo vas a ver acá.
-              </p>
-            </CardContent>
-          </Card>
+          <PanelState
+            kind="empty"
+            title="Todavía no hay balances"
+            hint="El balance de cada mes se arma el día 1 del mes siguiente. Cuando esté el primero lo vas a ver acá."
+          />
         ) : null}
 
         {data && latest ? (
           <>
-            <p className="mt-8 text-[12.5px] text-muted-foreground">
-              Último cierre: <span className="font-medium text-ink">{periodLabel(latest.period)}</span>
-            </p>
+            <Text size="xs" c="dimmed">
+              Último cierre:{' '}
+              <Text span inherit fw={500} c="var(--mantine-color-text)">
+                {periodLabel(latest.period)}
+              </Text>
+            </Text>
             <Highlights month={latest} />
             <BalanceCharts months={data.months} />
             <BalanceTable months={data.months} />
-            <p className="mt-3 text-[12px] text-muted-foreground">
+            <Text size="xs" c="dimmed" mt="sm">
               <span className="italic">sin dato</span>: ese mes no se registró. Los meses marcados{' '}
-              <span className="text-amber-700 dark:text-amber">reconstruido</span> se armaron después con lo que quedó
-              registrado: la deuda, las cuotas, los siniestros abiertos, las solicitudes cerradas y la prima vigente de
-              ese cierre no se pueden saber.
-            </p>
+              <Text span inherit c="yellow">
+                reconstruido
+              </Text>{' '}
+              se armaron después con lo que quedó registrado: la deuda, las cuotas, los siniestros abiertos, las
+              solicitudes cerradas y la prima vigente de ese cierre no se pueden saber.
+            </Text>
           </>
         ) : null}
       </RequirePrincipal>
-    </div>
+    </PageContainer>
   )
 }
 
@@ -291,17 +269,14 @@ export function BalanceView() {
   if (isLoading) return null
   if (!canManageOrg) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 py-16 text-center md:px-8">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-            <ShieldCheck className="size-5" />
-          </div>
-          <h1 className="font-display text-[22px] text-ink">Acceso restringido</h1>
-          <p className="text-[14px] text-muted-foreground">
-            Solo el SuperAdmin de la organización puede ver el balance mensual.
-          </p>
-        </div>
-      </div>
+      <PageContainer width="narrow" className="py-16">
+        <PanelState
+          kind="empty"
+          icon={ShieldCheck}
+          title="Acceso restringido"
+          hint="Solo el SuperAdmin de la organización puede ver el balance mensual."
+        />
+      </PageContainer>
     )
   }
   return <BalanceContent />

@@ -2,8 +2,8 @@
 
 import { Fragment, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { ClipboardList, Loader2, MessageSquareOff } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ClipboardList, MessageSquareOff } from 'lucide-react'
+import { Badge, Button, Group, Loader } from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
 import type { InboxMessage } from '@/types/api/inbox'
 import type { SolicitudConversation, SolicitudDetail, SolicitudKind } from '@/types/api/solicitudes'
@@ -11,6 +11,7 @@ import { useSolicitudMessages } from '../hooks/use-solicitudes'
 import { isSameDay, messageTime } from '../lib/inbox-format'
 import { inboxConversationHref } from './inbox-view'
 import { DayDivider, InboxMessageBubble, InboxNotice } from './inbox-message-bubble'
+import { PanelState } from './panel-ui'
 
 const CHAT_STATUS_LABEL: Record<SolicitudConversation['status'], string> = {
   open: 'Atendido por el bot',
@@ -54,26 +55,34 @@ export function SolicitudChat({ data, active }: Readonly<Props>) {
 function NoChat({ data }: { data: SolicitudDetail }) {
   const fromWeb = data.kind === 'cotizacion' || data.channel !== 'WHATSAPP'
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-      <div className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-        <MessageSquareOff className="size-5" />
-      </div>
-      <p className="max-w-sm text-[14px] text-muted-foreground">
-        {fromWeb
+    <PanelState
+      kind="empty"
+      bare
+      icon={MessageSquareOff}
+      className="flex flex-1 flex-col justify-center py-16"
+      hint={
+        fromWeb
           ? 'Esta solicitud llegó por la web, así que no tiene un chat de WhatsApp.'
-          : 'El chat de WhatsApp de esta solicitud ya no está en la bandeja.'}
-      </p>
-    </div>
+          : 'El chat de WhatsApp de esta solicitud ya no está en la bandeja.'
+      }
+    />
   )
 }
 
 function CreatedMarker({ iso, ref }: { iso: string; ref: React.Ref<HTMLDivElement> }) {
   return (
     <div ref={ref} className="my-3 flex justify-center">
-      <span className="flex items-center gap-1.5 rounded-full border border-ember-ring bg-ember-soft px-3 py-1 text-[12.5px] font-medium text-ember-2 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
-        <ClipboardList className="size-3.5" />
-        Solicitud creada · {messageTime(iso)}
-      </span>
+      <Badge
+        variant="light"
+        size="lg"
+        radius="xl"
+        tt="none"
+        fw={500}
+        leftSection={<ClipboardList className="size-3.5" />}
+        className="shadow-sm"
+      >
+        Solicitud creada · <span className="font-mono tabular-nums">{messageTime(iso)}</span>
+      </Badge>
     </div>
   )
 }
@@ -122,11 +131,15 @@ function ChatThread({
           <p className="text-[12px] text-(--wa-text-2)">{CHAT_STATUS_LABEL[conversation.status]}</p>
         </div>
         {conversation.status !== 'closed' && (
-          <Button asChild variant="outline" size="sm" className="shrink-0 gap-1.5">
-            <Link href={inboxConversationHref(conversation.id)}>
-              <WhatsAppIcon className="size-3.5" />
-              Abrir en Whatsapp
-            </Link>
+          <Button
+            component={Link}
+            href={inboxConversationHref(conversation.id)}
+            variant="default"
+            size="xs"
+            leftSection={<WhatsAppIcon className="size-3.5" />}
+            className="shrink-0"
+          >
+            Abrir en Whatsapp
           </Button>
         )}
       </div>
@@ -134,9 +147,9 @@ function ChatThread({
       <div ref={containerRef} className="wa-wallpaper min-h-0 flex-1 overflow-y-auto">
         <div className="flex flex-col px-[5%] pb-3 pt-2">
           {isLoading && (
-            <div className="flex justify-center py-8">
-              <Loader2 className="size-5 animate-spin text-(--wa-icon)" />
-            </div>
+            <Group justify="center" py="xl">
+              <Loader size="sm" color="gray" />
+            </Group>
           )}
           {isError && <InboxNotice tone="warning">No se pudo cargar el chat. Intentá de nuevo.</InboxNotice>}
           {loaded && messages.length === 0 && (

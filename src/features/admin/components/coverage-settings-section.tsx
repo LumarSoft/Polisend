@@ -1,25 +1,14 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { ArrowDown, ArrowUp, Eye, EyeOff, Loader2, Pencil, Save, Star } from 'lucide-react'
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Save, Star } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ActionIcon, Alert, Badge, Button, Group, Modal, Paper, Stack, Text, TextInput, Textarea } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import type { CoverageSetting, UpdateCoverageSettingRequest } from '@/types/api/coverage-settings'
 import { useCoverageSettings, useCoverageSettingsActions } from '../hooks/use-coverage-settings'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
+import { PanelState } from './panel-ui'
 
 const rangeLabel = (from: number | null, to: number | null): string | null => {
   if (from === null && to === null) return null
@@ -95,145 +84,132 @@ function EditCoverageDialog({ coverage, saving, onClose, onSave }: Readonly<Edit
   }
 
   return (
-    <Dialog open onOpenChange={open => !open && onClose()}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Cobertura {coverage.code}</DialogTitle>
-          <DialogDescription>
-            Así se muestra esta cobertura en el cotizador de la web y en el asistente de WhatsApp.
-          </DialogDescription>
-        </DialogHeader>
+    <Modal opened onClose={onClose} centered size={512} title={<Text fw={600}>Cobertura {coverage.code}</Text>}>
+      <Text size="sm" c="dimmed" mb="md">
+        Así se muestra esta cobertura en el cotizador de la web y en el asistente de WhatsApp.
+      </Text>
 
-        {coverage.needsReview && (
-          <p className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-            Todavía no se ofrece a los clientes: nadie confirmó qué cubre este código. Cargá qué incluye y qué no, y al
-            guardar empieza a aparecer en las cotizaciones.
-          </p>
+      {coverage.needsReview && (
+        <Alert variant="light" color="yellow" radius="md" mb="md" styles={{ message: { fontSize: 12 } }}>
+          Todavía no se ofrece a los clientes: nadie confirmó qué cubre este código. Cargá qué incluye y qué no, y al
+          guardar empieza a aparecer en las cotizaciones.
+        </Alert>
+      )}
+
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <TextInput
+          id="coverage-name"
+          label="Nombre"
+          value={name}
+          maxLength={80}
+          onChange={e => setName(e.target.value)}
+        />
+
+        <TextInput
+          id="coverage-tagline"
+          label="Bajada"
+          value={tagline}
+          maxLength={160}
+          placeholder="Ej.: RC + incendio total"
+          onChange={e => setTagline(e.target.value)}
+        />
+
+        <Textarea
+          id="coverage-benefits"
+          label="Beneficios"
+          value={benefits}
+          rows={5}
+          onChange={e => setBenefits(e.target.value)}
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+          description="Uno por línea. Máximo 12."
+        />
+
+        <Textarea
+          id="coverage-exclusions"
+          label="No incluye"
+          value={exclusions}
+          rows={3}
+          placeholder="Ej.: Destrucción total por accidente"
+          onChange={e => setExclusions(e.target.value)}
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+          description="Uno por línea. Es lo que distingue coberturas parecidas (por ejemplo, B y B1)."
+        />
+
+        <div className="flex flex-col gap-1">
+          <div className="grid grid-cols-2 gap-3">
+            <TextInput
+              id="coverage-year-from"
+              label="Año desde"
+              value={yearFrom}
+              inputMode="numeric"
+              placeholder="Sin límite"
+              onChange={e => setYearFrom(e.target.value)}
+              classNames={{ input: 'font-mono tabular-nums' }}
+            />
+            <TextInput
+              id="coverage-year-to"
+              label="Año hasta"
+              value={yearTo}
+              inputMode="numeric"
+              placeholder="Sin límite"
+              onChange={e => setYearTo(e.target.value)}
+              classNames={{ input: 'font-mono tabular-nums' }}
+            />
+          </div>
+          <Text size="xs" c="dimmed">
+            Dejalos vacíos para que aplique a todos los años del vehículo.
+          </Text>
+        </div>
+
+        <Button
+          type="button"
+          variant={highlighted ? 'filled' : 'default'}
+          onClick={() => setHighlighted(!highlighted)}
+          justify="flex-start"
+          leftSection={<Star className={cn('size-4', highlighted && 'fill-current')} />}
+        >
+          {highlighted ? 'Recomendada ("La más elegida")' : 'Marcar como recomendada ("La más elegida")'}
+        </Button>
+
+        {highlighted && (
+          <div className="flex flex-col gap-1">
+            <div className="grid grid-cols-2 gap-3">
+              <TextInput
+                id="coverage-highlight-from"
+                label="Recomendada desde el año"
+                value={highlightFrom}
+                inputMode="numeric"
+                placeholder="Sin límite"
+                onChange={e => setHighlightFrom(e.target.value)}
+                classNames={{ input: 'font-mono tabular-nums' }}
+              />
+              <TextInput
+                id="coverage-highlight-to"
+                label="Recomendada hasta el año"
+                value={highlightTo}
+                inputMode="numeric"
+                placeholder="Sin límite"
+                onChange={e => setHighlightTo(e.target.value)}
+                classNames={{ input: 'font-mono tabular-nums' }}
+              />
+            </div>
+            <Text size="xs" c="dimmed">
+              Para autos de esos años aparece primera y con el distintivo, en la web y en WhatsApp. Por ejemplo, desde
+              2010 para recomendarla a autos 2010 en adelante. Vacíos: recomendada para todos los años.
+            </Text>
+          </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="coverage-name">Nombre</Label>
-            <Input id="coverage-name" value={name} maxLength={80} onChange={e => setName(e.target.value)} />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="coverage-tagline">Bajada</Label>
-            <Input
-              id="coverage-tagline"
-              value={tagline}
-              maxLength={160}
-              placeholder="Ej.: RC + incendio total"
-              onChange={e => setTagline(e.target.value)}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="coverage-benefits">Beneficios</Label>
-            <textarea
-              id="coverage-benefits"
-              value={benefits}
-              rows={5}
-              onChange={e => setBenefits(e.target.value)}
-              className="border-input placeholder:text-muted-foreground focus-visible:ring-ring/50 min-h-[96px] w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
-            />
-            <p className="text-muted-foreground text-xs">Uno por línea. Máximo 12.</p>
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="coverage-exclusions">No incluye</Label>
-            <textarea
-              id="coverage-exclusions"
-              value={exclusions}
-              rows={3}
-              placeholder="Ej.: Destrucción total por accidente"
-              onChange={e => setExclusions(e.target.value)}
-              className="border-input placeholder:text-muted-foreground focus-visible:ring-ring/50 min-h-[72px] w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:ring-[3px]"
-            />
-            <p className="text-muted-foreground text-xs">
-              Uno por línea. Es lo que distingue coberturas parecidas (por ejemplo, B y B1).
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="coverage-year-from">Año desde</Label>
-              <Input
-                id="coverage-year-from"
-                value={yearFrom}
-                inputMode="numeric"
-                placeholder="Sin límite"
-                onChange={e => setYearFrom(e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="coverage-year-to">Año hasta</Label>
-              <Input
-                id="coverage-year-to"
-                value={yearTo}
-                inputMode="numeric"
-                placeholder="Sin límite"
-                onChange={e => setYearTo(e.target.value)}
-              />
-            </div>
-          </div>
-          <p className="text-muted-foreground -mt-2 text-xs">
-            Dejalos vacíos para que aplique a todos los años del vehículo.
-          </p>
-
-          <Button
-            type="button"
-            variant={highlighted ? 'default' : 'outline'}
-            onClick={() => setHighlighted(!highlighted)}
-            className="justify-start gap-2"
-          >
-            <Star className={`size-4 ${highlighted ? 'fill-current' : ''}`} />
-            {highlighted ? 'Recomendada ("La más elegida")' : 'Marcar como recomendada ("La más elegida")'}
+        <Group justify="flex-end" gap="xs" mt="xs">
+          <Button type="button" variant="default" onClick={onClose}>
+            Cancelar
           </Button>
-
-          {highlighted && (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="coverage-highlight-from">Recomendada desde el año</Label>
-                  <Input
-                    id="coverage-highlight-from"
-                    value={highlightFrom}
-                    inputMode="numeric"
-                    placeholder="Sin límite"
-                    onChange={e => setHighlightFrom(e.target.value)}
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="coverage-highlight-to">Recomendada hasta el año</Label>
-                  <Input
-                    id="coverage-highlight-to"
-                    value={highlightTo}
-                    inputMode="numeric"
-                    placeholder="Sin límite"
-                    onChange={e => setHighlightTo(e.target.value)}
-                  />
-                </div>
-              </div>
-              <p className="text-muted-foreground -mt-2 text-xs">
-                Para autos de esos años aparece primera y con el distintivo, en la web y en WhatsApp. Por ejemplo, desde
-                2010 para recomendarla a autos 2010 en adelante. Vacíos: recomendada para todos los años.
-              </p>
-            </>
-          )}
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={saving} className="gap-2">
-              {saving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-              Guardar
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          <Button type="submit" loading={saving} leftSection={<Save className="size-4" />}>
+            Guardar
+          </Button>
+        </Group>
+      </form>
+    </Modal>
   )
 }
 
@@ -283,110 +259,140 @@ export function CoverageSettingsSection({ canEdit }: { canEdit: boolean }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Coberturas de automotor</CardTitle>
-        <CardDescription>
-          Qué coberturas ve el cliente al cotizar, en qué orden y con qué texto. Las coberturas aparecen solas la
-          primera vez que Triunfo las cotiza — no se crean a mano. Qué coberturas ofrece Triunfo para cada vehículo y
-          año lo decide Triunfo; acá se elige cuáles de esas mostrar. Una cobertura nueva no se ofrece hasta que se
-          carga qué incluye y qué no. Las de motos se eligen aparte, más abajo.
-        </CardDescription>
-      </CardHeader>
+    <Paper withBorder radius="md" p="md">
+      <Text component="h2" fz={14} fw={600}>
+        Coberturas de automotor
+      </Text>
+      <Text fz={13} c="dimmed" mt={4}>
+        Qué coberturas ve el cliente al cotizar, en qué orden y con qué texto. Las coberturas aparecen solas la primera
+        vez que Triunfo las cotiza — no se crean a mano. Qué coberturas ofrece Triunfo para cada vehículo y año lo
+        decide Triunfo; acá se elige cuáles de esas mostrar. Una cobertura nueva no se ofrece hasta que se carga qué
+        incluye y qué no. Las de motos se eligen aparte, más abajo.
+      </Text>
 
-      <CardContent className="flex flex-col gap-2">
+      <Stack gap="xs" mt="md">
         {!canEdit && <SuperAdminOnlyNote />}
         <fieldset disabled={!canEdit} className="contents">
-          {isLoading && (
-            <>
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </>
-          )}
+          {isLoading && <PanelState kind="loading" bare />}
 
           {!isLoading && coverages?.length === 0 && (
-            <p className="text-muted-foreground py-6 text-center text-sm">
-              Todavía no se registró ninguna cobertura. Van a aparecer acá en cuanto se haga la primera cotización.
-            </p>
+            <PanelState
+              kind="empty"
+              title="Todavía no se registró ninguna cobertura. Van a aparecer acá en cuanto se haga la primera cotización."
+              bare
+            />
           )}
 
-          {coverages?.map((coverage, index) => (
-            <div
-              key={coverage.id}
-              className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 ${
-                coverage.isActive && !coverage.needsReview ? 'bg-card' : 'bg-muted/40 opacity-70'
-              }`}
-            >
-              <div className="flex flex-col gap-0.5">
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-6"
-                  disabled={index === 0 || reorder.isPending}
-                  onClick={() => move(index, -1)}
-                  aria-label="Subir"
-                >
-                  <ArrowUp className="size-3.5" />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-6"
-                  disabled={index === (coverages?.length ?? 0) - 1 || reorder.isPending}
-                  onClick={() => move(index, 1)}
-                  aria-label="Bajar"
-                >
-                  <ArrowDown className="size-3.5" />
-                </Button>
-              </div>
-
-              <Badge variant="outline" className="font-mono">
-                {coverage.code}
-              </Badge>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-sm font-medium">{coverage.name}</span>
-                  {coverage.highlighted && (
-                    <Badge variant="secondary" className="gap-1">
-                      <Star className="size-3 fill-current" />
-                      {recommendedLabel(coverage)}
-                    </Badge>
+          {coverages && coverages.length > 0 && (
+            <ul className="divide-y divide-line-2 overflow-hidden rounded-md border border-line-2">
+              {coverages.map((coverage, index) => (
+                <li
+                  key={coverage.id}
+                  className={cn(
+                    'flex items-center gap-3 px-3 py-2',
+                    !(coverage.isActive && !coverage.needsReview) && 'bg-muted/40 opacity-70',
                   )}
-                  {coverage.needsReview ? (
-                    <Badge
-                      variant="outline"
-                      className="border-amber-300 text-amber-800 dark:border-amber-800 dark:text-amber-300"
+                >
+                  <div className="flex flex-col">
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      size="sm"
+                      disabled={index === 0 || reorder.isPending}
+                      onClick={() => move(index, -1)}
+                      aria-label="Subir"
+                      title="Subir"
                     >
-                      Falta cargar qué cubre · no se ofrece
-                    </Badge>
-                  ) : (
-                    !coverage.isConfigured && <Badge variant="outline">Sin configurar</Badge>
-                  )}
-                  {yearLabel(coverage) && <Badge variant="outline">{yearLabel(coverage)}</Badge>}
-                  {!coverage.isActive && <Badge variant="outline">Oculta</Badge>}
-                </div>
-                {coverage.tagline && <p className="text-muted-foreground truncate text-xs">{coverage.tagline}</p>}
-              </div>
+                      <ArrowUp className="size-3.5" />
+                    </ActionIcon>
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      size="sm"
+                      disabled={index === (coverages?.length ?? 0) - 1 || reorder.isPending}
+                      onClick={() => move(index, 1)}
+                      aria-label="Bajar"
+                      title="Bajar"
+                    >
+                      <ArrowDown className="size-3.5" />
+                    </ActionIcon>
+                  </div>
 
-              <Button
-                size="icon"
-                variant="ghost"
-                onClick={() => toggleActive(coverage)}
-                disabled={update.isPending}
-                aria-label={coverage.isActive ? 'Ocultar' : 'Mostrar'}
-              >
-                {coverage.isActive ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
-              </Button>
+                  <Badge variant="light" color="gray" size="sm" radius="sm" ff="monospace" tt="none">
+                    {coverage.code}
+                  </Badge>
 
-              <Button size="icon" variant="ghost" onClick={() => setEditing(coverage)} aria-label="Editar">
-                <Pencil className="size-4" />
-              </Button>
-            </div>
-          ))}
+                  <div className="min-w-0 flex-1">
+                    <Group gap={6} wrap="wrap">
+                      <Text size="sm" fw={500} truncate>
+                        {coverage.name}
+                      </Text>
+                      {coverage.highlighted && (
+                        <Badge
+                          variant="light"
+                          color="violet"
+                          size="sm"
+                          radius="sm"
+                          leftSection={<Star className="size-3 fill-current" />}
+                        >
+                          {recommendedLabel(coverage)}
+                        </Badge>
+                      )}
+                      {coverage.needsReview ? (
+                        <Badge variant="light" color="yellow" size="sm" radius="sm">
+                          Falta cargar qué cubre · no se ofrece
+                        </Badge>
+                      ) : (
+                        !coverage.isConfigured && (
+                          <Badge variant="light" color="gray" size="sm" radius="sm">
+                            Sin configurar
+                          </Badge>
+                        )
+                      )}
+                      {yearLabel(coverage) && (
+                        <Badge variant="light" color="gray" size="sm" radius="sm" className="tabular-nums">
+                          {yearLabel(coverage)}
+                        </Badge>
+                      )}
+                      {!coverage.isActive && (
+                        <Badge variant="light" color="gray" size="sm" radius="sm">
+                          Oculta
+                        </Badge>
+                      )}
+                    </Group>
+                    {coverage.tagline && (
+                      <Text size="xs" c="dimmed" truncate>
+                        {coverage.tagline}
+                      </Text>
+                    )}
+                  </div>
+
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    onClick={() => toggleActive(coverage)}
+                    disabled={update.isPending}
+                    aria-label={coverage.isActive ? 'Ocultar' : 'Mostrar'}
+                    title={coverage.isActive ? 'Ocultar' : 'Mostrar'}
+                  >
+                    {coverage.isActive ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
+                  </ActionIcon>
+
+                  <ActionIcon
+                    variant="subtle"
+                    color="gray"
+                    onClick={() => setEditing(coverage)}
+                    aria-label="Editar"
+                    title="Editar"
+                  >
+                    <Pencil className="size-4" />
+                  </ActionIcon>
+                </li>
+              ))}
+            </ul>
+          )}
         </fieldset>
-      </CardContent>
+      </Stack>
 
       {editing && (
         <EditCoverageDialog
@@ -396,6 +402,6 @@ export function CoverageSettingsSection({ canEdit }: { canEdit: boolean }) {
           onSave={handleSave}
         />
       )}
-    </Card>
+    </Paper>
   )
 }

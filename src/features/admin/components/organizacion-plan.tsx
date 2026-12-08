@@ -1,11 +1,15 @@
 'use client'
 
 import { toast } from 'sonner'
+import { Paper, Select, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { OrganizationDetail } from '@/types/api/organizations'
 import { usePlatformPlans } from '../hooks/use-billing'
 import { useOrganizationMutations } from '../hooks/use-organizations'
 import { int, usd } from './billing-ui'
+
+/** «Automático» (a Mantine option needs a non-empty value; the API takes it as no plan). */
+const AUTOMATIC = 'auto'
 
 /**
  * OWNER: the plan the organization is on. It holds while the organization has
@@ -37,26 +41,34 @@ export function OrganizacionPlan({ org }: { org: OrganizationDetail }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-[15px] font-semibold text-ink">Plan</h2>
-      <p className="text-[12.5px] text-muted-foreground">
-        {hasNumbers
-          ? 'Es el plan con el que arranca cada número nuevo. Los números que ya tiene siguen con el suyo.'
-          : 'Todavía no tiene números: con este plan sus usuarios ya usan las funciones que incluye, y con él arranca su primer número. No se factura nada hasta que conecte uno.'}
-      </p>
-      <select
-        aria-label="Plan de la organización"
-        value={org.planId ?? ''}
-        disabled={setPlan.isPending || !catalog}
-        onChange={e => choose(e.target.value)}
-        className="h-9 w-fit max-w-full rounded-md border border-line-2 bg-transparent px-2 text-[13px] text-ink"
-      >
-        <option value="">Automático{automatic}</option>
-        {plans.map(p => (
-          <option key={p.id} value={p.id}>
-            {p.name} · {int(p.messages)} tokens · {usd(p.priceUsd)}
-          </option>
-        ))}
-      </select>
+      <Text component="h2" fz={14} fw={600}>
+        Plan
+      </Text>
+      <Paper withBorder radius="md" p="md">
+        <Text size="sm" c="dimmed" mb="sm">
+          {hasNumbers
+            ? 'Es el plan con el que arranca cada número nuevo. Los números que ya tiene siguen con el suyo.'
+            : 'Todavía no tiene números: con este plan sus usuarios ya usan las funciones que incluye, y con él arranca su primer número. No se factura nada hasta que conecte uno.'}
+        </Text>
+        <Select
+          aria-label="Plan de la organización"
+          value={org.planId == null ? AUTOMATIC : String(org.planId)}
+          disabled={setPlan.isPending || !catalog}
+          allowDeselect={false}
+          onChange={value => value !== null && choose(value === AUTOMATIC ? '' : value)}
+          data={[
+            { value: AUTOMATIC, label: `Automático${automatic}` },
+            ...plans.map(p => ({
+              value: String(p.id),
+              label: `${p.name} · ${int(p.messages)} tokens · ${usd(p.priceUsd)}`,
+            })),
+          ]}
+          comboboxProps={{ width: 'max-content' }}
+          maw="100%"
+          w={360}
+          classNames={{ input: 'tabular-nums' }}
+        />
+      </Paper>
     </section>
   )
 }

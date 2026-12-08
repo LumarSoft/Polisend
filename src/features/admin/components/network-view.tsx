@@ -4,9 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { FolderPlus, MapPinned, Network, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ActionIcon, Badge, Button, Group, Skeleton, Stack, Text } from '@mantine/core'
 import type { NetworkTree, NetworkTreePrincipal, NetworkTreeZone, Zone } from '@/types/api/hierarchy'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { useNetworkTree, usePrincipalActions, useZoneActions } from '../hooks/use-hierarchy'
@@ -19,6 +17,7 @@ import { NetworkGroupCard, NetworkPrincipalCard, NetworkPrincipalRow, hasPlatfor
 import { PrincipalCodesBlock } from './principal-codes-block'
 import { PrincipalFormDialog, type PrincipalFormValues } from './principal-form-dialog'
 import { ZoneFormDialog } from './zone-form-dialog'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** A block of "Mi red": one of the Owner's zones, or its own principal when it is in none of them. */
 interface NetworkGroup {
@@ -50,8 +49,6 @@ function filterGroups(groups: NetworkGroup[], filter: NetworkListFilterValue): N
     )
     .filter(group => filter.principalId === null || group.principals.length > 0)
 }
-
-const PAGE = 'mx-auto w-full max-w-5xl px-5 py-8 md:px-8 md:py-10'
 
 /** A zone's principals as the Owner sees them: a principal holding the zone's productores counts as its groups. */
 function principalCount(principals: NetworkTreePrincipal[]): string {
@@ -88,9 +85,9 @@ export function NetworkView() {
 
   if (!roleLoading && !isOwner) {
     return (
-      <div className={PAGE}>
-        <p className="text-[14px] text-muted-foreground">«Mi red» es la pantalla de los Owners.</p>
-      </div>
+      <PageContainer>
+        <PanelState kind="empty" title="«Mi red» es la pantalla de los Owners." />
+      </PageContainer>
     )
   }
 
@@ -151,98 +148,103 @@ export function NetworkView() {
   }
 
   return (
-    <div className={PAGE}>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Mi red</div>
-          <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">Mi red</h1>
-          <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
-            Tus zonas, sus principales y sus productores. Entrá a un principal para trabajar en su cartera como su
-            SuperAdmin.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="h-10" onClick={() => setZoneDialog({ zone: null })}>
-            <FolderPlus className="size-4" /> Nueva zona
-          </Button>
-          <Button
-            className="h-10"
-            disabled={!hasZones}
-            title={hasZones ? undefined : 'Primero creá una zona'}
-            onClick={() => setPrincipalDialog({ zoneId: null })}
-          >
-            <Plus className="size-4" /> Nuevo principal
-          </Button>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Mi red"
+        icon={Network}
+        description="Tus zonas, sus principales y sus productores. Entrá a un principal para trabajar en su cartera como su SuperAdmin."
+        actions={
+          <>
+            <Button
+              variant="default"
+              onClick={() => setZoneDialog({ zone: null })}
+              leftSection={<FolderPlus className="size-4" />}
+            >
+              Nueva zona
+            </Button>
+            <Button
+              disabled={!hasZones}
+              title={hasZones ? undefined : 'Primero creá una zona'}
+              onClick={() => setPrincipalDialog({ zoneId: null })}
+              leftSection={<Plus className="size-4" />}
+            >
+              Nuevo principal
+            </Button>
+          </>
+        }
+      />
 
       {tree && (hasZones || tree.home) && (
         <NetworkFilter mode="network" value={filter} onChange={setFilter} expandGroups className="mb-5" />
       )}
 
-      {isError && <p className="mb-4 text-[14px] text-destructive">No se pudo cargar tu red.</p>}
+      {isError && <PanelState kind="error" title="No se pudo cargar tu red." className="mb-4" />}
 
       {isLoading || roleLoading ? (
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-40 rounded-xl" />
-          <Skeleton className="h-40 rounded-xl" />
-        </div>
+        <Stack gap="md">
+          <Skeleton h={28} w={192} radius="md" />
+          <Skeleton h={160} radius="md" />
+          <Skeleton h={160} radius="md" />
+        </Stack>
       ) : (
         tree && (
-          <div className="flex flex-col gap-8">
+          <Stack gap="xl">
             {!hasZones && (
-              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-line-2 px-6 py-10 text-center">
-                <div className="flex size-11 items-center justify-center rounded-full bg-ember-soft text-ember-2">
-                  <MapPinned className="size-5" />
-                </div>
-                <h2 className="font-display text-[20px] tracking-[-0.02em] text-ink">Todavía no tenés zonas</h2>
-                <p className="max-w-md text-[13.5px] text-muted-foreground">
-                  Una zona agrupa principales. Creá la primera para sumar principales a tu red; mientras tanto ves tu
-                  principal propio.
-                </p>
-                <Button variant="outline" onClick={() => setZoneDialog({ zone: null })}>
-                  <FolderPlus className="size-4" /> Nueva zona
-                </Button>
-              </div>
+              <PanelState
+                kind="empty"
+                icon={MapPinned}
+                title="Todavía no tenés zonas"
+                hint="Una zona agrupa principales. Creá la primera para sumar principales a tu red; mientras tanto ves tu principal propio."
+                action={
+                  <Button
+                    variant="default"
+                    onClick={() => setZoneDialog({ zone: null })}
+                    leftSection={<FolderPlus className="size-4" />}
+                  >
+                    Nueva zona
+                  </Button>
+                }
+              />
             )}
 
             {groups.map(group => (
               <section key={String(group.key)} className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-2 pb-2">
-                  <div className="flex flex-wrap items-center gap-2">
+                <Group justify="space-between" gap="xs" pb={8} className="border-b border-line-2">
+                  <Group gap={8}>
                     <Network className="size-4 text-ember-2" />
-                    <h2 className="font-display text-[19px] tracking-[-0.02em] text-ink">{group.name}</h2>
+                    <Text component="h2" fz={15} fw={600}>
+                      {group.name}
+                    </Text>
                     {group.zone?.code && (
-                      <Badge variant="outline" className="border-line-2 font-mono text-[11px] text-ink-3">
+                      <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" className="font-mono">
                         Triunfo {group.zone.code}
                       </Badge>
                     )}
-                    <span className="text-[12px] text-muted-foreground">{principalCount(group.principals)}</span>
-                  </div>
+                    <Text size="xs" c="dimmed">
+                      {principalCount(group.principals)}
+                    </Text>
+                  </Group>
                   {group.zone && (
-                    <div className="flex items-center gap-1">
+                    <Group gap={4}>
                       <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 text-[12.5px]"
+                        variant="subtle"
+                        size="xs"
                         onClick={() => setPrincipalDialog({ zoneId: group.zone?.id ?? null })}
+                        leftSection={<Plus className="size-3.5" />}
                       >
-                        <Plus className="size-3.5" /> Nuevo principal
+                        Nuevo principal
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8"
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
                         aria-label={`Editar la zona ${group.name}`}
                         onClick={() => group.zone && setZoneDialog({ zone: group.zone })}
                       >
                         <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-8 text-destructive"
+                      </ActionIcon>
+                      <ActionIcon
+                        variant="subtle"
+                        color="red"
                         aria-label={`Borrar la zona ${group.name}`}
                         disabled={group.zone.principals.length > 0}
                         title={
@@ -253,15 +255,13 @@ export function NetworkView() {
                         onClick={() => group.zone && setZoneToDelete(group.zone)}
                       >
                         <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
+                      </ActionIcon>
+                    </Group>
                   )}
-                </div>
+                </Group>
 
                 {group.principals.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-line-2 px-4 py-6 text-center text-[13px] text-muted-foreground">
-                    Esta zona todavía no tiene principales.
-                  </p>
+                  <PanelState kind="empty" title="Esta zona todavía no tiene principales." className="py-6" />
                 ) : (
                   <ZonePrincipals
                     principals={group.principals}
@@ -279,10 +279,8 @@ export function NetworkView() {
               </section>
             ))}
 
-            {hasZones && groups.length === 0 && (
-              <p className="py-10 text-center text-[14px] text-muted-foreground">Nada coincide con el filtro.</p>
-            )}
-          </div>
+            {hasZones && groups.length === 0 && <PanelState kind="empty" title="Nada coincide con el filtro." bare />}
+          </Stack>
         )
       )}
 
@@ -324,7 +322,7 @@ export function NetworkView() {
       >
         <p>La zona está vacía. Si la comparte otro Owner, solo la plataforma puede borrarla.</p>
       </ConfirmActionDialog>
-    </div>
+    </PageContainer>
   )
 }
 
@@ -413,12 +411,14 @@ function ZonePrincipals({ principals, filter, isActing, canEnter, onEnter, onEnt
       {quiet.length > 0 && (
         <div className="flex flex-col gap-2" data-help="red-sin-usuarios">
           {cards.length > 0 && (
-            <div className="mt-1 flex flex-wrap items-baseline gap-x-2">
-              <h3 className="text-[13px] font-semibold text-ink-3">Sin usuarios en la plataforma</h3>
-              <span className="text-[12px] text-muted-foreground">
+            <Group gap={8} align="baseline" mt={4}>
+              <Text component="h3" fz={13} fw={600}>
+                Sin usuarios en la plataforma
+              </Text>
+              <Text size="xs" c="dimmed">
                 Pasan a tarjeta cuando tienen un SuperAdmin o un Admin.
-              </span>
-            </div>
+              </Text>
+            </Group>
           )}
           {quiet}
         </div>

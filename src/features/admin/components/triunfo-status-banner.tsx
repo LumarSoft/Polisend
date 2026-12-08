@@ -1,6 +1,7 @@
 'use client'
 
 import { TriangleAlert } from 'lucide-react'
+import { Group, Text } from '@mantine/core'
 import { useTriunfoStatus } from '../hooks/use-triunfo-status'
 import { formatDayTime } from '../lib/triunfo-errors'
 
@@ -13,19 +14,27 @@ export function TriunfoStatusBanner({ enabled }: { enabled: boolean }) {
   if (!data?.failingSince) return null
 
   return (
-    <div
+    <Group
       role="alert"
-      className="flex items-start gap-3 border-b border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-900 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-200"
+      gap="sm"
+      wrap="nowrap"
+      align="flex-start"
+      px="md"
+      py="sm"
+      bg="var(--mantine-color-red-light)"
+      c="var(--mantine-color-red-light-color)"
+      className="border-b border-line-2"
     >
       <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-      <p>
-        <span className="font-semibold">
-          Triunfo rechaza las credenciales desde el {formatDayTime(data.failingSince)}
-        </span>
+      <Text size="sm" c="inherit">
+        <Text span fw={600} inherit>
+          Triunfo rechaza las credenciales desde el{' '}
+          <span className="font-mono tabular-nums">{formatDayTime(data.failingSince)}</span>
+        </Text>
         {data.failureMessage ? ` («${data.failureMessage}»)` : ''}. Mientras tanto no se pueden traer pólizas ni
         documentos, no se puede cotizar y la cartera no se actualiza. Si cambiaron la contraseña de TriunfoNet, pasásela
         al soporte de Polisend para cargarla.
-      </p>
-    </div>
+      </Text>
+    </Group>
   )
 }

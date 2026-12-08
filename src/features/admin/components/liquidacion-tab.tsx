@@ -1,45 +1,65 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronDown, ChevronRight, Download, Loader2, Lock, Printer } from 'lucide-react'
+import {
+  ChevronDown,
+  ChevronRight,
+  Coins,
+  Download,
+  Landmark,
+  Lock,
+  Printer,
+  Receipt,
+  Settings2,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Alert, Badge, Button, Group, Paper, Skeleton, Table, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import { saveBlob } from '@/lib/download'
 import type { SettlementAmounts, SettlementMonth, SettlementOrganization } from '@/types/api/billing'
 import { isSettlementNotConfigured, useCloseMonth, useSettlement } from '../hooks/use-settlement'
 import { monthLabel, settledTokensOf, settlementCsv, shareLabel } from '../lib/settlement-format'
-import { HEAD, int, Kpi, MonthPicker, thisMonth, usd } from './billing-ui'
+import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, usd } from './billing-ui'
 import { SettlementPrint } from './liquidacion-print'
 import { SettlementSeriesCard } from './liquidacion-series'
+import { PanelState, StatStrip, type Stat } from './panel-ui'
 import { PrintFrame } from './print-frame'
 
 const longDay = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })
 
+/** A KPI's amount, red when it is negative. */
+function signedValue(n: number, text: string) {
+  return (
+    <Text span inherit c={n < 0 ? 'red' : undefined}>
+      {text}
+    </Text>
+  )
+}
+
 function MoneyCells({ amounts }: { amounts: SettlementAmounts }) {
-  const signed = (n: number) => (n < 0 ? 'text-destructive' : 'text-ink-3')
+  const signed = (n: number) => (n < 0 ? 'red' : 'dimmed')
   return (
     <>
-      <TableCell className="hidden text-right text-[13px] text-ink-3 sm:table-cell">
+      <Table.Td ta="right" c="dimmed" className={`hidden sm:table-cell ${NUM}`}>
         {int(settledTokensOf(amounts))}
-      </TableCell>
-      <TableCell className="text-right text-[13px] font-semibold text-ink">{usd(amounts.billedUsd)}</TableCell>
-      <TableCell className="hidden text-right text-[13px] text-ink-3 sm:table-cell">
+      </Table.Td>
+      <Table.Td ta="right" fw={600} className={NUM}>
+        {usd(amounts.billedUsd)}
+      </Table.Td>
+      <Table.Td ta="right" c="dimmed" className={`hidden sm:table-cell ${NUM}`}>
         {usd(amounts.serviceCostUsd)}
-      </TableCell>
-      <TableCell className={`text-right text-[13px] ${signed(amounts.remainderUsd)}`}>
+      </Table.Td>
+      <Table.Td ta="right" c={signed(amounts.remainderUsd)} className={NUM}>
         {usd(amounts.remainderUsd)}
-      </TableCell>
-      <TableCell className={`hidden text-right text-[13px] lg:table-cell ${signed(amounts.ownerShareUsd)}`}>
+      </Table.Td>
+      <Table.Td ta="right" c={signed(amounts.ownerShareUsd)} className={`hidden lg:table-cell ${NUM}`}>
         {usd(amounts.ownerShareUsd)}
-      </TableCell>
-      <TableCell className={`hidden pr-5 text-right text-[13px] lg:table-cell ${signed(amounts.partnerShareUsd)}`}>
+      </Table.Td>
+      <Table.Td ta="right" pr="md" c={signed(amounts.partnerShareUsd)} className={`hidden lg:table-cell ${NUM}`}>
         {usd(amounts.partnerShareUsd)}
-      </TableCell>
+      </Table.Td>
     </>
   )
 }
@@ -49,40 +69,40 @@ function OrganizationRows({ org }: { org: SettlementOrganization }) {
   const Chevron = open ? ChevronDown : ChevronRight
   return (
     <>
-      <TableRow className="cursor-pointer" onClick={() => setOpen(!open)}>
-        <TableCell className="whitespace-normal pl-3 text-[14px] font-medium text-ink">
+      <Table.Tr className="cursor-pointer" onClick={() => setOpen(!open)}>
+        <Table.Td pl="sm" fw={500}>
           <span className="flex items-center gap-1.5">
-            <Chevron className="size-4 text-muted-foreground" />
+            <Chevron className="size-4 shrink-0 text-muted-foreground" />
             {org.name}
             {!org.isActive && (
-              <Badge variant="outline" className="border-line-2 text-[10.5px] text-muted-foreground">
+              <Badge variant="light" color="gray" size="sm" radius="sm">
                 Inactiva
               </Badge>
             )}
           </span>
-        </TableCell>
-        <TableCell className="hidden text-right text-[13px] text-ink-3 sm:table-cell">
+        </Table.Td>
+        <Table.Td ta="right" c="dimmed" className={`hidden sm:table-cell ${NUM}`}>
           {int(org.numbers.length)}
-        </TableCell>
+        </Table.Td>
         <MoneyCells amounts={org.totals} />
-      </TableRow>
+      </Table.Tr>
       {open &&
         org.numbers.map(n => (
-          <TableRow key={n.id} className="bg-secondary/30">
-            <TableCell className="whitespace-normal pl-10 text-[13px] text-ink">
-              <span className="font-mono whitespace-nowrap">{n.number}</span>
-              <div className="text-[11.5px] text-muted-foreground">
+          <Table.Tr key={n.id} className="bg-secondary/30">
+            <Table.Td className="pl-10">
+              <span className="font-mono whitespace-nowrap tabular-nums">{n.number}</span>
+              <Text size="xs" c="dimmed">
                 {n.trial ? 'Prueba' : `${n.plan.name} · ${usd(n.plan.priceUsd)}`}
                 {n.firstMonth && ' · primer mes'}
                 {n.templateMessages > 0 &&
                   ` · ${int(n.templateMessages)} ${n.templateMessages === 1 ? 'plantilla' : 'plantillas'}`}
-              </div>
-            </TableCell>
-            <TableCell className="hidden text-right text-[12px] text-muted-foreground sm:table-cell">
+              </Text>
+            </Table.Td>
+            <Table.Td ta="right" fz={12} c="dimmed" className={`hidden sm:table-cell ${NUM}`}>
               {n.responsibleCode ? n.responsibleCode.code : '—'}
-            </TableCell>
+            </Table.Td>
             <MoneyCells amounts={n} />
-          </TableRow>
+          </Table.Tr>
         ))}
     </>
   )
@@ -93,43 +113,45 @@ function MonthStatus({ month }: { month: SettlementMonth }) {
   const close = useCloseMonth()
   if (month.live)
     return (
-      <p className="text-[12.5px] text-muted-foreground">
+      <Text size="xs" c="dimmed">
         Mes en curso: se calcula en vivo con el plan de cada número y se cierra solo el 1 del mes que viene.
-      </p>
+      </Text>
     )
   if (month.closed)
     return (
-      <p className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+      <Text size="xs" c="dimmed" className="flex items-center gap-1.5">
         <Lock className="size-3.5 shrink-0" />
         {month.backfilled
           ? `Cerrado el ${longDay(month.closedAt ?? '')}, después de terminar el mes: se calculó con los planes de ese día.`
           : `Cerrado el ${longDay(month.closedAt ?? '')}: las cifras quedaron fijas.`}
-      </p>
+      </Text>
     )
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
-      <span>
-        Este mes todavía no está cerrado: se calcula con el plan que hoy tiene cada número. Al cerrarlo, las cifras
-        quedan fijas.
-      </span>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={close.isPending}
-        onClick={() =>
-          close.mutate(month.period, {
-            onSuccess: () => toast.success('Mes cerrado'),
-            onError: error =>
-              toast.error(error instanceof ApiError && error.status < 500 ? error.message : 'No se pudo cerrar el mes'),
-          })
-        }
-        className="h-8 border-line-2 text-[12.5px]"
-      >
-        {close.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Lock className="size-3.5" />}
-        Cerrar mes
-      </Button>
-    </div>
+    <Alert variant="light" color="yellow" radius="md" p="sm">
+      <Group justify="space-between" gap="sm">
+        <Text size="xs">
+          Este mes todavía no está cerrado: se calcula con el plan que hoy tiene cada número. Al cerrarlo, las cifras
+          quedan fijas.
+        </Text>
+        <Button
+          size="xs"
+          variant="default"
+          loading={close.isPending}
+          leftSection={<Lock className="size-3.5" />}
+          onClick={() =>
+            close.mutate(month.period, {
+              onSuccess: () => toast.success('Mes cerrado'),
+              onError: error =>
+                toast.error(
+                  error instanceof ApiError && error.status < 500 ? error.message : 'No se pudo cerrar el mes',
+                ),
+            })
+          }
+        >
+          Cerrar mes
+        </Button>
+      </Group>
+    </Alert>
   )
 }
 
@@ -143,13 +165,12 @@ export function LiquidacionTab() {
 
   if (isSettlementNotConfigured(error))
     return (
-      <Card className="border-line-2 p-6 text-[14px] shadow-sm">
-        <p className="font-medium text-ink">La liquidación no está configurada en el servidor.</p>
-        <p className="mt-1 text-[13px] text-muted-foreground">
-          Faltan el costo Lumarsoft por token y la parte de Nico en la configuración de la API. Mientras tanto, los
-          meses se siguen cerrando y la liquidación se calcula cuando se carguen.
-        </p>
-      </Card>
+      <PanelState
+        kind="empty"
+        icon={Settings2}
+        title="La liquidación no está configurada en el servidor."
+        hint="Faltan el costo Lumarsoft por token y la parte de Nico en la configuración de la API. Mientras tanto, los meses se siguen cerrando y la liquidación se calcula cuando se carguen."
+      />
     )
 
   const exportCsv = () => {
@@ -157,120 +178,153 @@ export function LiquidacionTab() {
     saveBlob(new Blob([settlementCsv(data)], { type: 'text/csv;charset=utf-8' }), `liquidacion-${data.period}.csv`)
   }
 
+  const stats: Stat[] =
+    totals && data
+      ? [
+          {
+            key: 'billed',
+            label: 'Facturado',
+            value: usd(totals.billedUsd),
+            hint: `${int(totals.numbers)} ${totals.numbers === 1 ? 'número' : 'números'}${totals.trialNumbers > 0 ? ` · ${int(totals.trialNumbers)} en prueba` : ''}`,
+            icon: Receipt,
+          },
+          {
+            key: 'cost',
+            label: 'Costo Lumarsoft',
+            value: usd(totals.serviceCostUsd),
+            hint: `${int(settledTokensOf(totals))} tokens consumidos`,
+            icon: Coins,
+            color: 'gray',
+          },
+          {
+            key: 'margin',
+            label: 'Margen de ganancia',
+            value: signedValue(totals.remainderUsd, usd(totals.remainderUsd)),
+            hint: 'Facturado menos el costo Lumarsoft',
+            icon: TrendingUp,
+            color: 'green',
+          },
+          {
+            key: 'owner',
+            label: 'Margen Lumarsoft',
+            value: signedValue(totals.ownerShareUsd, usd(totals.ownerShareUsd)),
+            hint: `${shareLabel(ownerShare)} del margen de ganancia`,
+            icon: Landmark,
+            color: 'blue',
+          },
+          {
+            key: 'partner',
+            label: 'Margen Nico',
+            value: signedValue(totals.partnerShareUsd, usd(totals.partnerShareUsd)),
+            hint: `${shareLabel(data.terms.partnerShare)} del margen de ganancia`,
+            icon: Landmark,
+            color: 'teal',
+          },
+          {
+            key: 'total',
+            label: 'Total Lumarsoft',
+            value: (
+              <Text span inherit c="green">
+                {usd(totals.ownerTotalUsd)}
+              </Text>
+            ),
+            hint: 'Costo Lumarsoft más su margen',
+            icon: Wallet,
+            color: 'green',
+          },
+        ]
+      : []
+
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-end justify-between gap-4">
+      <Group justify="space-between" align="flex-end" gap="md" mb="sm">
         <MonthPicker id="settlement-period" value={period} onChange={setPeriod} />
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" variant="outline" onClick={exportCsv} disabled={!data} className="h-9">
-            <Download className="size-4" />
+        <Group gap="xs">
+          <Button
+            size="xs"
+            variant="default"
+            onClick={exportCsv}
+            disabled={!data}
+            leftSection={<Download className="size-3.5" />}
+          >
             Exportar CSV
           </Button>
           <Button
-            type="button"
-            size="sm"
-            variant="outline"
+            size="xs"
+            variant="default"
             onClick={() => setPrinting(true)}
             disabled={!data}
-            className="h-9"
+            leftSection={<Printer className="size-3.5" />}
           >
-            <Printer className="size-4" />
             Imprimir
           </Button>
-        </div>
-      </div>
+        </Group>
+      </Group>
 
       <div className="mb-4 flex flex-col gap-2">
         {data && <MonthStatus month={data} />}
         {data && (
-          <p className="max-w-3xl text-[12.5px] text-muted-foreground">
+          <Text size="xs" c="dimmed" maw={768}>
             Por cada número: el costo Lumarsoft es {usd(data.terms.costPerMessageUsd)} por token (1 por mensaje, 2 por
             mensaje de campaña); el margen de ganancia, lo facturado menos ese costo, se reparte{' '}
             {shareLabel(ownerShare)} para Lumarsoft y {shareLabel(data.terms.partnerShare)} para Nico. Un número en
             prueba no factura, así que su costo sale del reparto.
-          </p>
+          </Text>
         )}
       </div>
-      {isError && <p className="mb-4 text-[14px] text-destructive">No se pudo cargar la liquidación.</p>}
+      {isError && <PanelState kind="error" title="No se pudo cargar la liquidación." className="mb-4" />}
 
-      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {isLoading || !totals || !data ? (
-          Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[104px] rounded-xl" />)
-        ) : (
-          <>
-            <Kpi
-              label="Facturado"
-              value={usd(totals.billedUsd)}
-              hint={`${int(totals.numbers)} ${totals.numbers === 1 ? 'número' : 'números'}${totals.trialNumbers > 0 ? ` · ${int(totals.trialNumbers)} en prueba` : ''}`}
-            />
-            <Kpi
-              label="Costo Lumarsoft"
-              value={usd(totals.serviceCostUsd)}
-              hint={`${int(settledTokensOf(totals))} tokens consumidos`}
-            />
-            <Kpi
-              label="Margen de ganancia"
-              value={usd(totals.remainderUsd)}
-              hint="Facturado menos el costo Lumarsoft"
-              tone={totals.remainderUsd < 0 ? 'bad' : undefined}
-            />
-            <Kpi
-              label="Margen Lumarsoft"
-              value={usd(totals.ownerShareUsd)}
-              hint={`${shareLabel(ownerShare)} del margen de ganancia`}
-              tone={totals.ownerShareUsd < 0 ? 'bad' : undefined}
-            />
-            <Kpi
-              label="Margen Nico"
-              value={usd(totals.partnerShareUsd)}
-              hint={`${shareLabel(data.terms.partnerShare)} del margen de ganancia`}
-              tone={totals.partnerShareUsd < 0 ? 'bad' : undefined}
-            />
-            <Kpi
-              label="Total Lumarsoft"
-              value={usd(totals.ownerTotalUsd)}
-              hint="Costo Lumarsoft más su margen"
-              tone="good"
-            />
-          </>
-        )}
-      </div>
+      {isLoading || !totals || !data ? (
+        <Skeleton h={104} radius="md" mb="md" />
+      ) : (
+        <StatStrip stats={stats} className="mb-4" />
+      )}
 
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line-2 hover:bg-transparent">
-              <TableHead className={`h-11 pl-5 ${HEAD}`}>Organización</TableHead>
-              <TableHead className={`hidden text-right sm:table-cell ${HEAD}`}>Números</TableHead>
-              <TableHead className={`hidden text-right sm:table-cell ${HEAD}`}>Tokens</TableHead>
-              <TableHead className={`text-right ${HEAD}`}>Facturado</TableHead>
-              <TableHead className={`hidden text-right sm:table-cell ${HEAD}`}>Costo Lumarsoft</TableHead>
-              <TableHead className={`text-right ${HEAD}`}>Margen de ganancia</TableHead>
-              <TableHead className={`hidden text-right lg:table-cell ${HEAD}`}>Margen Lumarsoft</TableHead>
-              <TableHead className={`hidden pr-5 text-right lg:table-cell ${HEAD}`}>Margen Nico</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className={HEAD_ROW}>
+              <Table.Th pl="md">Organización</Table.Th>
+              <Table.Th ta="right" className="hidden sm:table-cell">
+                Números
+              </Table.Th>
+              <Table.Th ta="right" className="hidden sm:table-cell">
+                Tokens
+              </Table.Th>
+              <Table.Th ta="right">Facturado</Table.Th>
+              <Table.Th ta="right" className="hidden sm:table-cell">
+                Costo Lumarsoft
+              </Table.Th>
+              <Table.Th ta="right">Margen de ganancia</Table.Th>
+              <Table.Th ta="right" className="hidden lg:table-cell">
+                Margen Lumarsoft
+              </Table.Th>
+              <Table.Th ta="right" pr="md" className="hidden lg:table-cell">
+                Margen Nico
+              </Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {isLoading && (
-              <TableRow>
-                <TableCell colSpan={8} className="pl-5">
-                  <Skeleton className="h-4 w-full" />
-                </TableCell>
-              </TableRow>
+              <Table.Tr>
+                <Table.Td colSpan={8} pl="md">
+                  <Skeleton h={16} />
+                </Table.Td>
+              </Table.Tr>
             )}
             {data?.organizations.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={8} className="py-12 text-center text-[14px] text-muted-foreground">
+              <Table.Tr>
+                <Table.Td colSpan={8} ta="center" py="xl" c="dimmed">
                   Ningún número facturó ni consumió tokens en {monthLabel(data.period)}.
-                </TableCell>
-              </TableRow>
+                </Table.Td>
+              </Table.Tr>
             )}
             {data?.organizations.map(org => (
               <OrganizationRows key={org.id} org={org} />
             ))}
-          </TableBody>
+          </Table.Tbody>
         </Table>
-      </Card>
+      </Paper>
 
       <SettlementSeriesCard />
 

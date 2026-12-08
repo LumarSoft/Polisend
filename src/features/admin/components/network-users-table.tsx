@@ -1,27 +1,14 @@
 'use client'
 
-import { Fragment } from 'react'
-
+import { Fragment, type ReactNode } from 'react'
 import { Ellipsis, LifeBuoy, Lock, Send, ShieldOff, SquarePen, Trash2, UserPlus } from 'lucide-react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { ActionIcon, Avatar, Badge, Menu, Paper, Table, Text } from '@mantine/core'
 import type { NetworkUser, ReadOnlyNetworkUser } from '@/types/api/hierarchy'
 import { formatJoinDate, shownRole, type UserHeading } from '../lib/network-users'
 import { ROLES, roleLabel } from '../lib/roles'
 import { TwoFactorBadge } from './account-access-dialog'
+import { PanelState } from './panel-ui'
 
-const HEAD = 'text-[11px] uppercase tracking-[0.12em] text-muted-foreground'
 const SHOWN_CODES = 3
 
 interface NetworkUsersTableProps {
@@ -47,23 +34,42 @@ interface NetworkUsersTableProps {
 
 function CodesCell({ user }: { user: NetworkUser }) {
   if (user.groups?.length) {
-    return <span className="text-[12.5px] text-ink-3">Los de sus principales</span>
+    return (
+      <Text size="xs" className="text-ink-3">
+        Los de sus principales
+      </Text>
+    )
   }
   if (user.role === ROLES.superAdmin) {
-    return <span className="text-[12.5px] text-ink-3">Todos los del principal</span>
+    return (
+      <Text size="xs" className="text-ink-3">
+        Todos los del principal
+      </Text>
+    )
   }
-  if (user.codes.length === 0) return <span className="text-[12.5px] text-destructive">Sin códigos</span>
+  if (user.codes.length === 0) {
+    return (
+      <Text size="xs" c="red">
+        Sin códigos
+      </Text>
+    )
+  }
   const extra = user.codes.length - SHOWN_CODES
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       {user.codes.slice(0, SHOWN_CODES).map(code => (
-        <span
+        <Badge
           key={code.id}
           title={code.holderName ?? undefined}
-          className="rounded-md border border-line-2 bg-secondary/60 px-1.5 py-0.5 text-[11.5px] font-medium text-ink-3"
+          variant="default"
+          size="sm"
+          radius="sm"
+          tt="none"
+          fw={500}
+          className="font-mono tabular-nums"
         >
           {code.code}
-        </span>
+        </Badge>
       ))}
       {extra > 0 && (
         <span
@@ -71,7 +77,7 @@ function CodesCell({ user }: { user: NetworkUser }) {
             .slice(SHOWN_CODES)
             .map(code => code.code)
             .join(', ')}
-          className="px-1 py-0.5 text-[11.5px] text-muted-foreground"
+          className="px-1 font-mono text-[11.5px] text-muted-foreground tabular-nums"
         >
           +{extra}
         </span>
@@ -82,29 +88,27 @@ function CodesCell({ user }: { user: NetworkUser }) {
 
 function UserCell({ user, isSelf = false }: { user: NetworkUser | ReadOnlyNetworkUser; isSelf?: boolean }) {
   return (
-    <div className="flex items-center gap-3">
-      <Avatar className="size-9">
-        <AvatarFallback
-          className={
-            user.readOnly
-              ? 'bg-secondary text-[12px] font-semibold text-muted-foreground'
-              : 'bg-ember-soft text-[12px] font-semibold text-ember-2'
-          }
-        >
-          {(user.name || user.email).slice(0, 2).toUpperCase()}
-        </AvatarFallback>
+    <div className="flex items-center gap-2.5">
+      <Avatar size={32} radius="xl" variant="light" color={user.readOnly ? 'gray' : 'violet'}>
+        <span className="text-[11px] font-semibold">{(user.name || user.email).slice(0, 2).toUpperCase()}</span>
       </Avatar>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="truncate text-[14px] font-medium text-ink">{user.name || user.email}</span>
+          <Text size="sm" fw={500} truncate>
+            {user.name || user.email}
+          </Text>
           {isSelf && (
-            <Badge variant="secondary" className="bg-ember-soft text-ember-2">
+            <Badge variant="light" color="violet" size="xs" radius="sm">
               Vos
             </Badge>
           )}
           {typeof user.twoFactorEnabled === 'boolean' && <TwoFactorBadge enabled={user.twoFactorEnabled} />}
         </div>
-        {user.name && <div className="truncate text-[12px] text-muted-foreground">{user.email}</div>}
+        {user.name && (
+          <Text size="xs" c="dimmed" truncate>
+            {user.email}
+          </Text>
+        )}
       </div>
     </div>
   )
@@ -115,50 +119,50 @@ function UserCell({ user, isSelf = false }: { user: NetworkUser | ReadOnlyNetwor
  * managed account has a principal, a zone or codes, and no menu.
  */
 function ReadOnlyRow({ user }: { user: ReadOnlyNetworkUser }) {
-  const none = <span className="text-[13px] text-muted-foreground">—</span>
+  const none = <span className="text-muted-foreground">—</span>
   return (
-    <TableRow className="bg-secondary/25 hover:bg-secondary/25">
-      <TableCell className="py-3 pl-5">
+    <Table.Tr className="bg-secondary/25">
+      <Table.Td pl="md">
         <UserCell user={user} />
-      </TableCell>
-      <TableCell>
+      </Table.Td>
+      <Table.Td>
         <Badge
-          variant="outline"
-          className="h-auto max-w-[240px] whitespace-normal rounded-md border-line-2 text-left font-normal text-ink-3"
+          variant="default"
+          size="sm"
+          radius="sm"
+          tt="none"
+          fw={400}
+          h="auto"
+          maw={240}
+          py={2}
+          classNames={{ label: 'whitespace-normal text-left text-ink-3' }}
         >
           {user.label || roleLabel(user.role)}
         </Badge>
-      </TableCell>
-      <TableCell className="hidden md:table-cell">{none}</TableCell>
-      <TableCell className="hidden text-[13px] text-muted-foreground sm:table-cell">
+      </Table.Td>
+      <Table.Td className="hidden md:table-cell">{none}</Table.Td>
+      <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
         {user.createdAt ? formatJoinDate(user.createdAt) : '—'}
-      </TableCell>
-      <TableCell className="pr-5">
+      </Table.Td>
+      <Table.Td pr="md">
         <div className="flex justify-end" title="Solo lectura: nadie puede editar esta cuenta desde Usuarios">
           <Lock className="size-4 text-faint" />
           <span className="sr-only">Solo lectura</span>
         </div>
-      </TableCell>
-    </TableRow>
+      </Table.Td>
+    </Table.Tr>
   )
 }
 
-function LoadingRows({ columns }: { columns: number }) {
-  return Array.from({ length: 3 }).map((_, i) => (
-    <TableRow key={i}>
-      <TableCell className="pl-5">
-        <div className="flex items-center gap-3">
-          <Skeleton className="size-9 rounded-full" />
-          <Skeleton className="h-4 w-40" />
-        </div>
-      </TableCell>
-      {Array.from({ length: columns - 1 }).map((__, j) => (
-        <TableCell key={j}>
-          <Skeleton className="h-4 w-20" />
-        </TableCell>
-      ))}
-    </TableRow>
-  ))
+/** A message across the whole table: loading, error or empty. */
+function StateRow({ columns, children }: { columns: number; children: ReactNode }) {
+  return (
+    <Table.Tr className="hover:bg-transparent">
+      <Table.Td colSpan={columns} p={0}>
+        {children}
+      </Table.Td>
+    </Table.Tr>
+  )
 }
 
 /**
@@ -185,40 +189,35 @@ export function NetworkUsersTable({
   const columns = 5
 
   return (
-    <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
+    <Paper withBorder radius="md" className="overflow-hidden">
       <div className="overflow-x-auto">
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className={`h-11 pl-5 ${HEAD}`}>Usuario</TableHead>
-              <TableHead className={HEAD}>Rol</TableHead>
-              <TableHead className={`hidden md:table-cell ${HEAD}`}>Códigos</TableHead>
-              <TableHead className={`hidden sm:table-cell ${HEAD}`}>Alta</TableHead>
-              <TableHead className="w-12 pr-5" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading && !users && <LoadingRows columns={columns} />}
+        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+              <Table.Th pl="md">Usuario</Table.Th>
+              <Table.Th>Rol</Table.Th>
+              <Table.Th className="hidden md:table-cell">Códigos</Table.Th>
+              <Table.Th className="hidden sm:table-cell">Alta</Table.Th>
+              <Table.Th w={48} pr="md" />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {isLoading && !users && (
+              <StateRow columns={columns}>
+                <PanelState kind="loading" title="Cargando usuarios…" />
+              </StateRow>
+            )}
 
             {isError && !users && (
-              <TableRow>
-                <TableCell colSpan={columns} className="py-14 text-center text-[14px] text-destructive">
-                  No se pudieron cargar los usuarios.
-                </TableCell>
-              </TableRow>
+              <StateRow columns={columns}>
+                <PanelState kind="error" bare title="No se pudieron cargar los usuarios." />
+              </StateRow>
             )}
 
             {users && users.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={columns} className="py-16 text-center">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-                      <UserPlus className="size-5" />
-                    </div>
-                    <p className="text-[14px] text-muted-foreground">{emptyText}</p>
-                  </div>
-                </TableCell>
-              </TableRow>
+              <StateRow columns={columns}>
+                <PanelState kind="empty" bare icon={UserPlus} title={emptyText} />
+              </StateRow>
             )}
 
             {users?.map((user, index) => {
@@ -230,93 +229,106 @@ export function NetworkUsersTable({
               return (
                 <Fragment key={user.id}>
                   {firstOfPrincipal && (
-                    <TableRow className="bg-muted/40 hover:bg-muted/40">
-                      <TableCell colSpan={columns} className="py-2 pl-5">
-                        <span className="text-[13px] font-semibold text-ink">{heading.name}</span>
-                        <span className="ml-2 text-[12px] text-muted-foreground">
+                    <Table.Tr className="bg-secondary/40 hover:bg-secondary/40">
+                      <Table.Td colSpan={columns} pl="md" py={6}>
+                        <Text span size="sm" fw={600}>
+                          {heading.name}
+                        </Text>
+                        <Text span size="xs" c="dimmed" ml={8}>
                           {user.zone?.name ?? 'Sin zona'} ·{' '}
-                          {ofPrincipal === 1 ? '1 usuario' : `${ofPrincipal} usuarios`}
-                        </span>
-                      </TableCell>
-                    </TableRow>
+                          <span className="font-mono tabular-nums">{ofPrincipal}</span>{' '}
+                          {ofPrincipal === 1 ? 'usuario' : 'usuarios'}
+                        </Text>
+                      </Table.Td>
+                    </Table.Tr>
                   )}
-                  <TableRow>
-                    <TableCell className="py-3 pl-5">
+                  <Table.Tr>
+                    <Table.Td pl="md">
                       <UserCell user={user} isSelf={isSelf} />
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="font-normal text-ink-3">
+                    </Table.Td>
+                    <Table.Td>
+                      <Badge variant="light" color="gray" size="sm" radius="sm">
                         {roleLabel(shownRole(user))}
                       </Badge>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell">
+                    </Table.Td>
+                    <Table.Td className="hidden md:table-cell">
                       <CodesCell user={user} />
-                    </TableCell>
-                    <TableCell className="hidden text-[13px] text-muted-foreground sm:table-cell">
+                    </Table.Td>
+                    <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
                       {formatJoinDate(user.createdAt)}
-                    </TableCell>
-                    <TableCell className="pr-5">
+                    </Table.Td>
+                    <Table.Td pr="md">
                       <div className="flex justify-end">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="size-8 text-muted-foreground">
+                        <Menu position="bottom-end" width={288} withinPortal>
+                          <Menu.Target>
+                            <ActionIcon variant="subtle" color="gray" aria-label="Acciones">
                               <Ellipsis className="size-4" />
-                              <span className="sr-only">Acciones</span>
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-72">
+                            </ActionIcon>
+                          </Menu.Target>
+                          <Menu.Dropdown>
                             {onSupport && !isSelf && (
                               <>
-                                <DropdownMenuItem onClick={() => onSupport(user)}>
-                                  <LifeBuoy />
+                                <Menu.Item
+                                  leftSection={<LifeBuoy className="size-4" />}
+                                  onClick={() => onSupport(user)}
+                                >
                                   Entrar a dar soporte
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
+                                </Menu.Item>
+                                <Menu.Divider />
                               </>
                             )}
-                            <DropdownMenuItem onClick={() => onEdit(user)}>
-                              <SquarePen />
+                            <Menu.Item leftSection={<SquarePen className="size-4" />} onClick={() => onEdit(user)}>
                               Editar
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onSendPasswordLink(user)}>
-                              <Send />
+                            </Menu.Item>
+                            <Menu.Item
+                              leftSection={<Send className="size-4" />}
+                              onClick={() => onSendPasswordLink(user)}
+                            >
                               Mandar enlace para elegir contraseña
-                            </DropdownMenuItem>
+                            </Menu.Item>
                             {user.twoFactorEnabled && !isSelf && (
-                              <DropdownMenuItem onClick={() => onResetTwoFactor(user)}>
-                                <ShieldOff />
+                              <Menu.Item
+                                leftSection={<ShieldOff className="size-4" />}
+                                onClick={() => onResetTwoFactor(user)}
+                              >
                                 Reiniciar verificación en dos pasos
-                              </DropdownMenuItem>
+                              </Menu.Item>
                             )}
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem variant="destructive" disabled={isSelf} onClick={() => onDelete(user)}>
-                              <Trash2 />
+                            <Menu.Divider />
+                            <Menu.Item
+                              color="red"
+                              disabled={isSelf}
+                              leftSection={<Trash2 className="size-4" />}
+                              onClick={() => onDelete(user)}
+                            >
                               Eliminar
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                            </Menu.Item>
+                          </Menu.Dropdown>
+                        </Menu>
                       </div>
-                    </TableCell>
-                  </TableRow>
+                    </Table.Td>
+                  </Table.Tr>
                 </Fragment>
               )
             })}
 
             {users && readOnlyUsers.length > 0 && (
               <>
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={columns} className="pb-1.5 pl-5 pt-4">
-                    <span className="text-[11px] uppercase tracking-[0.12em] text-faint">Solo lectura</span>
-                  </TableCell>
-                </TableRow>
+                <Table.Tr className="hover:bg-transparent">
+                  <Table.Td colSpan={columns} pl="md" pt="md" pb={6}>
+                    <Text fz={11} tt="uppercase" lts="0.12em" className="text-faint">
+                      Solo lectura
+                    </Text>
+                  </Table.Td>
+                </Table.Tr>
                 {readOnlyUsers.map(user => (
                   <ReadOnlyRow key={`read-only-${user.id}`} user={user} />
                 ))}
               </>
             )}
-          </TableBody>
+          </Table.Tbody>
         </Table>
       </div>
-    </Card>
+    </Paper>
   )
 }

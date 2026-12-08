@@ -1,12 +1,8 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Button, Group, Modal, Select, Text, TextInput, Textarea } from '@mantine/core'
 import {
   IMPROVEMENT_AREAS,
   IMPROVEMENT_AREA_LABEL,
@@ -19,6 +15,7 @@ import { usePlatformImprovementActions } from '../hooks/use-improvements'
 import { useOrganizations } from '../hooks/use-organizations'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementGuideFields, ImprovementGuidePreview } from './improvement-guide-fields'
+import { PanelState } from './panel-ui'
 
 interface ImprovementFormDialogProps {
   /** Null = new improvement. */
@@ -27,8 +24,8 @@ interface ImprovementFormDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
-const fieldClass =
-  'w-full rounded-xl border border-line-2 bg-paper px-3.5 py-2.5 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow] focus:border-ember focus:shadow-[0_0_0_3px_var(--color-ember-soft)]'
+/** Mantine's Select takes no empty value: «Todas» goes as this one. */
+const ALL_ORGANIZATIONS = 'all'
 
 function todayYmd(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
@@ -131,113 +128,94 @@ function ImprovementForm({
 
   return (
     <form onSubmit={handleSubmit} className="grid min-h-0 flex-1 gap-0 overflow-hidden lg:grid-cols-2">
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-5">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="improvement-title">Título</Label>
-          <Input
-            id="improvement-title"
-            value={form.title}
-            maxLength={140}
-            onChange={e => set('title', e.target.value)}
-            placeholder="El bot responde lo que le piden desde el primer mensaje"
+      <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto p-4">
+        <TextInput
+          id="improvement-title"
+          label="Título"
+          size="sm"
+          data-autofocus
+          value={form.title}
+          maxLength={140}
+          onChange={e => set('title', e.target.value)}
+          placeholder="El bot responde lo que le piden desde el primer mensaje"
+        />
+        <Textarea
+          id="improvement-summary"
+          label="Resumen"
+          size="sm"
+          value={form.summary}
+          maxLength={500}
+          rows={2}
+          onChange={e => set('summary', e.target.value)}
+          placeholder="Una o dos oraciones que expliquen el cambio."
+        />
+        <div className="grid gap-3.5 sm:grid-cols-3">
+          <Select
+            id="improvement-area"
+            label="Área"
+            size="sm"
+            allowDeselect={false}
+            value={form.area}
+            onChange={value => value && set('area', value as ImprovementArea)}
+            data={IMPROVEMENT_AREAS.map(a => ({ value: a, label: IMPROVEMENT_AREA_LABEL[a] }))}
+          />
+          <TextInput
+            id="improvement-date"
+            label="Fecha"
+            size="sm"
+            type="date"
+            classNames={{ input: 'font-mono tabular-nums' }}
+            value={form.releasedOn ?? ''}
+            onChange={e => set('releasedOn', e.target.value || null)}
+          />
+          <Select
+            id="improvement-org"
+            label="Organización"
+            size="sm"
+            allowDeselect={false}
+            value={form.producerId == null ? ALL_ORGANIZATIONS : String(form.producerId)}
+            onChange={value => set('producerId', value && value !== ALL_ORGANIZATIONS ? Number(value) : null)}
+            data={[
+              { value: ALL_ORGANIZATIONS, label: 'Todas' },
+              ...(organizations ?? []).map(o => ({ value: String(o.id), label: o.name })),
+            ]}
           />
         </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="improvement-summary">Resumen</Label>
-          <textarea
-            id="improvement-summary"
-            value={form.summary}
-            maxLength={500}
-            rows={2}
-            onChange={e => set('summary', e.target.value)}
-            placeholder="Una o dos oraciones que expliquen el cambio."
-            className={fieldClass}
-          />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="improvement-area">Área</Label>
-            <select
-              id="improvement-area"
-              value={form.area}
-              onChange={e => set('area', e.target.value as ImprovementArea)}
-              className={fieldClass}
-            >
-              {IMPROVEMENT_AREAS.map(a => (
-                <option key={a} value={a}>
-                  {IMPROVEMENT_AREA_LABEL[a]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="improvement-date">Fecha</Label>
-            <Input
-              id="improvement-date"
-              type="date"
-              value={form.releasedOn ?? ''}
-              onChange={e => set('releasedOn', e.target.value || null)}
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="improvement-org">Organización</Label>
-            <select
-              id="improvement-org"
-              value={form.producerId ?? ''}
-              onChange={e => set('producerId', e.target.value ? Number(e.target.value) : null)}
-              className={fieldClass}
-            >
-              <option value="">Todas</option>
-              {(organizations ?? []).map(o => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="improvement-before">Antes (opcional)</Label>
-          <textarea
-            id="improvement-before"
-            value={form.beforeText}
-            maxLength={5000}
-            rows={3}
-            onChange={e => set('beforeText', e.target.value)}
-            placeholder="Qué pasaba antes del cambio."
-            className={fieldClass}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="improvement-after">Ahora (opcional)</Label>
-          <textarea
-            id="improvement-after"
-            value={form.afterText}
-            maxLength={5000}
-            rows={3}
-            onChange={e => set('afterText', e.target.value)}
-            placeholder="Qué pasa ahora."
-            className={fieldClass}
-          />
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="improvement-example">Ejemplo (opcional)</Label>
-          <textarea
-            id="improvement-example"
-            value={form.example}
-            maxLength={5000}
-            rows={4}
-            onChange={e => set('example', e.target.value)}
-            placeholder={
-              'Cliente: Hola, me pasás mi póliza\nNICO: ¡Hola! Pasame el DNI del titular…\n(El bot no responde)'
-            }
-            className={`${fieldClass} font-mono text-[12.5px]`}
-          />
-          <span className="text-[11.5px] text-faint">
-            Un mensaje por línea, con quién habla adelante (Cliente:, NICO:, Oficina:). Entre paréntesis, una
-            aclaración.
-          </span>
-        </div>
+        <Textarea
+          id="improvement-before"
+          label="Antes (opcional)"
+          size="sm"
+          value={form.beforeText}
+          maxLength={5000}
+          rows={3}
+          onChange={e => set('beforeText', e.target.value)}
+          placeholder="Qué pasaba antes del cambio."
+        />
+        <Textarea
+          id="improvement-after"
+          label="Ahora (opcional)"
+          size="sm"
+          value={form.afterText}
+          maxLength={5000}
+          rows={3}
+          onChange={e => set('afterText', e.target.value)}
+          placeholder="Qué pasa ahora."
+        />
+        <Textarea
+          id="improvement-example"
+          label="Ejemplo (opcional)"
+          size="sm"
+          value={form.example}
+          maxLength={5000}
+          rows={4}
+          onChange={e => set('example', e.target.value)}
+          placeholder={
+            'Cliente: Hola, me pasás mi póliza\nNICO: ¡Hola! Pasame el DNI del titular…\n(El bot no responde)'
+          }
+          classNames={{ input: 'font-mono text-[12.5px]' }}
+          inputWrapperOrder={['label', 'input', 'description']}
+          description="Un mensaje por línea, con quién habla adelante (Cliente:, NICO:, Oficina:). Entre paréntesis, una aclaración."
+        />
         <ImprovementGuideFields
           screen={form.screen}
           steps={form.steps ?? []}
@@ -246,10 +224,10 @@ function ImprovementForm({
         />
       </div>
 
-      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-line-2 bg-paper-2 p-5 lg:border-t-0 lg:border-l">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-faint">
+      <div className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-line-2 bg-secondary/40 p-4 lg:border-t-0 lg:border-l">
+        <Text fz={11} fw={600} tt="uppercase" lts="0.06em" c="dimmed">
           Así lo van a ver en el panel
-        </span>
+        </Text>
         <ImprovementCard improvement={preview} />
         {form.screen && (
           <ImprovementGuidePreview
@@ -259,22 +237,22 @@ function ImprovementForm({
             steps={form.steps ?? []}
           />
         )}
-        <div className="mt-auto flex flex-wrap justify-end gap-2 pt-2">
+        <Group justify="flex-end" gap="xs" mt="auto" pt="xs">
           {isPublished ? (
-            <Button type="submit" disabled={pending} className="h-10">
-              {pending && <Loader2 className="size-4 animate-spin" />} Guardar cambios
+            <Button type="submit" loading={pending}>
+              Guardar cambios
             </Button>
           ) : (
             <>
-              <Button type="button" variant="outline" disabled={pending} onClick={() => save(false)} className="h-10">
+              <Button type="button" variant="default" disabled={pending} onClick={() => save(false)}>
                 Guardar borrador
               </Button>
-              <Button type="button" disabled={pending} onClick={() => save(true)} className="h-10">
-                {pending && <Loader2 className="size-4 animate-spin" />} Guardar y publicar
+              <Button type="button" loading={pending} onClick={() => save(true)}>
+                Guardar y publicar
               </Button>
             </>
           )}
-        </div>
+        </Group>
       </div>
     </form>
   )
@@ -284,27 +262,39 @@ export function ImprovementFormDialog({ improvement, open, onOpenChange }: Impro
   const { data: organizations, isLoading } = useOrganizations(open)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
-        <DialogHeader className="border-b border-line-2 p-5">
-          <DialogTitle>{improvement ? 'Editar mejora' : 'Nueva mejora'}</DialogTitle>
-          <DialogDescription>
-            Escribila para la oficina, sin términos técnicos. Mientras sea borrador solo la ves vos.
-          </DialogDescription>
-        </DialogHeader>
-        {open && !isLoading ? (
-          <ImprovementForm
-            key={improvement?.id ?? 'new'}
-            improvement={improvement}
-            organizations={organizations}
-            onDone={() => onOpenChange(false)}
-          />
-        ) : (
-          <div className="flex justify-center p-10">
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+    <Modal.Root
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      centered
+      size={1024}
+      classNames={{ content: 'flex max-h-[92vh] flex-col overflow-hidden' }}
+    >
+      <Modal.Overlay />
+      <Modal.Content radius="md">
+        <Modal.Header className="items-start border-b border-line-2" px="md" py="sm">
+          <div className="min-w-0">
+            <Modal.Title fz={16} fw={600}>
+              {improvement ? 'Editar mejora' : 'Nueva mejora'}
+            </Modal.Title>
+            <Text size="sm" c="dimmed" mt={2}>
+              Escribila para la oficina, sin términos técnicos. Mientras sea borrador solo la ves vos.
+            </Text>
           </div>
-        )}
-      </DialogContent>
-    </Dialog>
+          <Modal.CloseButton />
+        </Modal.Header>
+        <Modal.Body p={0} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          {open && !isLoading ? (
+            <ImprovementForm
+              key={improvement?.id ?? 'new'}
+              improvement={improvement}
+              organizations={organizations}
+              onDone={() => onOpenChange(false)}
+            />
+          ) : (
+            <PanelState kind="loading" bare />
+          )}
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   )
 }

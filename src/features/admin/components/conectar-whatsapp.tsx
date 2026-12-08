@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { OnboardWhatsappResponse } from '@/types/api/whatsapp-onboarding'
-import { Button } from '@/components/ui/button'
+import { Alert, Button, Code, Text } from '@mantine/core'
 import { useEmbeddedSignupConfig, useOnboardWhatsapp } from '../hooks/use-whatsapp-onboarding'
 import { BranchNameField } from './branch-name-field'
 import {
@@ -277,21 +277,21 @@ export function ConectarWhatsapp({
 
   if (!config?.ready) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Falta configurar <code>META_APP_ID</code> y <code>META_ES_CONFIG_ID</code> en el servidor para poder conectar
+      <Text size="sm" c="dimmed">
+        Falta configurar <Code>META_APP_ID</Code> y <Code>META_ES_CONFIG_ID</Code> en el servidor para poder conectar
         números de WhatsApp.
-      </p>
+      </Text>
     )
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       <div className="mb-2 flex max-w-xl flex-col gap-6">
         {initial && (
-          <p className="text-[13px] text-muted-foreground">
+          <Text size="sm" c="dimmed">
             Los datos vienen cargados con lo que el número usa hoy. Cambiá solo lo que haga falta: lo demás queda como
             estaba (CBU, titular, banco, líneas y feriados incluidos).
-          </p>
+          </Text>
         )}
         <BranchNameField
           id="connect-branch-name"
@@ -317,34 +317,36 @@ export function ConectarWhatsapp({
       </Button>
 
       {coexistence && (
-        <p className="text-xs text-muted-foreground max-w-prose">
+        <Text size="xs" c="dimmed" maw="65ch">
           El número sigue funcionando en la app de WhatsApp Business del celular. Meta pide confirmar la conexión desde
           esa app (escaneando un código QR o con un código de verificación), así que tené el celular a mano.
-        </p>
+        </Text>
       )}
 
-      {error && <p className="text-sm text-destructive max-w-prose">{error}</p>}
+      {error && (
+        <Alert variant="light" color="red" radius="md" maw="65ch" p="xs">
+          <Text size="sm">{error}</Text>
+        </Alert>
+      )}
 
       {onboard.isSuccess && !error && (
-        <p
-          className={`text-sm max-w-prose ${
-            onboardingNeedsAttention ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'
-          }`}
-        >
-          {onboard.data.reconnected
-            ? 'Número reconectado: se conservaron el consumo del mes, los chats y los códigos.'
-            : 'Número conectado y suscripto a los webhooks.'}
-          {coexistence &&
-            onboard.data.coexistenceVerified &&
-            ' Coexistencia verificada con la app de WhatsApp Business.'}
-          {!onboard.data.pinSet && ' El PIN de dos pasos no se pudo fijar desde acá — normal en Coexistence.'}
-          {coexistence &&
-            !onboard.data.historySyncRequested &&
-            ' Atención: Meta no aceptó la solicitud de historial; no cierres esta pantalla y revisá los logs.'}
-          {coexistence &&
-            !onboard.data.coexistenceVerified &&
-            ' Atención: Meta no confirmó is_on_biz_app=true. No habilites el bot hasta revisar el estado del número.'}
-        </p>
+        <Alert variant="light" color={onboardingNeedsAttention ? 'yellow' : 'green'} radius="md" maw="65ch" p="xs">
+          <Text size="sm">
+            {onboard.data.reconnected
+              ? 'Número reconectado: se conservaron el consumo del mes, los chats y los códigos.'
+              : 'Número conectado y suscripto a los webhooks.'}
+            {coexistence &&
+              onboard.data.coexistenceVerified &&
+              ' Coexistencia verificada con la app de WhatsApp Business.'}
+            {!onboard.data.pinSet && ' El PIN de dos pasos no se pudo fijar desde acá — normal en Coexistence.'}
+            {coexistence &&
+              !onboard.data.historySyncRequested &&
+              ' Atención: Meta no aceptó la solicitud de historial; no cierres esta pantalla y revisá los logs.'}
+            {coexistence &&
+              !onboard.data.coexistenceVerified &&
+              ' Atención: Meta no confirmó is_on_biz_app=true. No habilites el bot hasta revisar el estado del número.'}
+          </Text>
+        </Alert>
       )}
     </div>
   )

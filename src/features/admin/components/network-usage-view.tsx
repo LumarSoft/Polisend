@@ -1,15 +1,22 @@
 'use client'
 
 import { Fragment, useState } from 'react'
-import { Loader2, Lock, Pencil, Search } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Combobox } from '@/components/ui/combobox'
-import { Input } from '@/components/ui/input'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Lock, MessageSquare, Megaphone, Network, Pencil, Phone, Receipt, Search, Coins } from 'lucide-react'
+import {
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Loader,
+  Paper,
+  Popover,
+  Progress,
+  Select,
+  Skeleton,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import type { NetworkUsage, NetworkUsageNumber, NetworkUsagePrincipal, NetworkUsageTotals } from '@/types/api/hierarchy'
 import { usePrincipalBillingOverview } from '../hooks/use-billing'
 import { useHierarchyPrincipals, useNetworkUsage } from '../hooks/use-hierarchy'
@@ -18,8 +25,9 @@ import { NO_ZONE, noZoneLabel, type ZoneKey } from '../lib/network'
 import { numberLabel } from '../lib/number-label'
 import { tokens } from '../lib/tokens'
 import { PlanSelect } from './billing-number-parts'
-import { HEAD, int, Kpi, MonthPicker, thisMonth, TokensHint } from './billing-ui'
+import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, TokensHint } from './billing-ui'
 import { EMPTY_NETWORK_FILTER, NetworkFilter, type NetworkListFilterValue } from './network-filter'
+import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 interface UsageGroup {
   key: ZoneKey
@@ -152,16 +160,17 @@ function filterGroups(groups: UsageGroup[], filter: NetworkListFilterValue, code
 
 function PlanBar({ row }: { row: NetworkUsageNumber }) {
   const percent = Math.min(100, Math.max(0, row.percentUsed))
-  const tone = row.limitReached ? 'bg-destructive' : row.percentUsed >= 80 ? 'bg-amber' : 'bg-ember'
+  const color = row.limitReached ? 'red' : row.percentUsed >= 80 ? 'yellow' : 'violet'
   return (
     <div className="min-w-[160px]">
-      <div className="h-2 w-full overflow-hidden rounded-full bg-line-2">
-        <div className={`h-full rounded-full ${tone}`} style={{ width: `${percent}%` }} />
-      </div>
-      <div className="mt-1 text-[12px] text-ink-3">
-        <span className="font-semibold text-ink">{int(row.consumedMessages)}</span> de {tokens(row.planMessages)} ·{' '}
-        {int(Math.round(row.percentUsed))}%
-      </div>
+      <Progress value={percent} color={color} size="sm" radius="xl" />
+      <Text size="xs" c="dimmed" mt={4}>
+        <Text span inherit fw={600} c="var(--mantine-color-text)" className="font-mono tabular-nums">
+          {int(row.consumedMessages)}
+        </Text>{' '}
+        de <span className="font-mono tabular-nums">{tokens(row.planMessages)}</span> ·{' '}
+        <span className="font-mono tabular-nums">{int(Math.round(row.percentUsed))}%</span>
+      </Text>
     </div>
   )
 }
@@ -174,22 +183,32 @@ function PlanBar({ row }: { row: NetworkUsageNumber }) {
 function NumberPlanForm({ principalId, numberId, period }: { principalId: number; numberId: number; period: string }) {
   const { data, isLoading, isError } = usePrincipalBillingOverview(principalId)
   const row = data?.numbers.find(n => n.id === numberId)
-  if (isLoading) return <Loader2 className="m-2 size-4 animate-spin text-muted-foreground" />
-  if (isError || !data) return <p className="text-[12.5px] text-destructive">No se pudo cargar el plan del número.</p>
+  if (isLoading) return <Loader size="xs" m={8} />
+  if (isError || !data)
+    return (
+      <Text size="xs" c="red">
+        No se pudo cargar el plan del número.
+      </Text>
+    )
   if (data.period !== period) {
     return (
-      <p className="text-[12.5px] text-muted-foreground">
+      <Text size="xs" c="dimmed">
         Este mes ya terminó y su plan no cambia más. Elegí el mes en curso para cambiarle el plan.
-      </p>
+      </Text>
     )
   }
-  if (!row) return <p className="text-[12.5px] text-muted-foreground">Este número no tiene un plan para elegir.</p>
+  if (!row)
+    return (
+      <Text size="xs" c="dimmed">
+        Este número no tiene un plan para elegir.
+      </Text>
+    )
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="text-[12.5px] leading-relaxed text-muted-foreground">
+      <Text size="xs" c="dimmed" lh={1.6}>
         El plan de este mes. Al llegar a sus tokens, el asistente se pausa y el principal elige si pasa al siguiente.
-      </p>
-      <PlanSelect row={row} plans={data.plans} principalId={principalId} showLabel={false} />
+      </Text>
+      <PlanSelect row={row} plans={data.plans} principalId={principalId} showLabel={false} withinPortal={false} />
     </div>
   )
 }
@@ -205,23 +224,24 @@ function NumberPlanPopover({
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <Popover opened={open} onChange={setOpen} position="bottom-start" width={320} shadow="md" withinPortal>
+      <Popover.Target>
         <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="h-7 gap-1 px-2 text-[12px] text-ember-2 hover:bg-ember-soft"
+          variant="subtle"
+          size="compact-xs"
+          onClick={() => setOpen(current => !current)}
           aria-label={`Cambiar el plan de ${numberLabel(row)}`}
+          leftSection={<Pencil className="size-3.5" />}
         >
-          <Pencil className="size-3.5" />
           Cambiar
         </Button>
-      </PopoverTrigger>
-      <PopoverContent align="start" className="w-80 p-3.5">
-        <div className="mb-2 font-mono text-[13px] font-medium text-ink">{numberLabel(row)}</div>
+      </Popover.Target>
+      <Popover.Dropdown p="sm">
+        <Text size="sm" fw={500} mb="xs" className="font-mono tabular-nums">
+          {numberLabel(row)}
+        </Text>
         {open && <NumberPlanForm principalId={principalId} numberId={row.id} period={period} />}
-      </PopoverContent>
+      </Popover.Dropdown>
     </Popover>
   )
 }
@@ -237,46 +257,52 @@ function NumberRow({
   runningPeriod: string | null
 }) {
   return (
-    <TableRow>
-      <TableCell className="whitespace-normal pl-10">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-mono text-[13px] text-ink">{numberLabel(row)}</span>
+    <Table.Tr className="align-top">
+      <Table.Td className="pl-10">
+        <Group gap={6}>
+          <Text size="sm" className="font-mono tabular-nums">
+            {numberLabel(row)}
+          </Text>
           {!row.isActive && (
-            <Badge variant="outline" className="border-line-2 text-[10px] text-muted-foreground">
+            <Badge variant="light" color="gray" size="sm" radius="sm">
               inactivo
             </Badge>
           )}
           {row.paused ? (
-            <Badge variant="outline" className="border-destructive/40 text-[10px] text-destructive">
+            <Badge variant="light" color="red" size="sm" radius="sm">
               asistente en pausa
             </Badge>
           ) : (
             row.limitReached && (
-              <Badge variant="outline" className="border-amber-border text-[10px] text-amber-700 dark:text-amber-400">
+              <Badge variant="light" color="yellow" size="sm" radius="sm">
                 llegó al límite
               </Badge>
             )
           )}
-        </div>
+        </Group>
         {row.responsibleCode && (
-          <div className="text-[11.5px] text-muted-foreground">
-            {row.responsibleCode.code}
+          <Text size="xs" c="dimmed">
+            <span className="font-mono tabular-nums">{row.responsibleCode.code}</span>
             {row.responsibleCode.holderName ? ` · ${row.responsibleCode.holderName}` : ''}
-          </div>
+          </Text>
         )}
-      </TableCell>
-      <TableCell className="text-[13px] text-ink-3">
-        <div className="flex flex-wrap items-center gap-1">
+      </Table.Td>
+      <Table.Td c="dimmed">
+        <Group gap={4}>
           {row.plan ?? '—'}
           {runningPeriod !== null && <NumberPlanPopover principalId={principalId} row={row} period={runningPeriod} />}
-        </div>
-      </TableCell>
-      <TableCell>
+        </Group>
+      </Table.Td>
+      <Table.Td>
         <PlanBar row={row} />
-      </TableCell>
-      <TableCell className="text-right text-[13px] text-ink-3">{int(row.sentMessages)}</TableCell>
-      <TableCell className="pr-5 text-right text-[13px] text-ink-3">{int(row.campaignMessages)}</TableCell>
-    </TableRow>
+      </Table.Td>
+      <Table.Td ta="right" c="dimmed" className={NUM}>
+        {int(row.sentMessages)}
+      </Table.Td>
+      <Table.Td ta="right" pr="md" c="dimmed" className={NUM}>
+        {int(row.campaignMessages)}
+      </Table.Td>
+    </Table.Tr>
   )
 }
 
@@ -289,39 +315,41 @@ function PrincipalRows({
 }) {
   return (
     <>
-      <TableRow className="bg-secondary/40 hover:bg-secondary/40">
-        <TableCell className="whitespace-normal pl-6 text-[13.5px] font-medium text-ink">
-          <span className="flex flex-wrap items-center gap-1.5">
+      <Table.Tr className="bg-secondary/40 hover:bg-secondary/40">
+        <Table.Td className="pl-6" fw={500}>
+          <Group gap={6}>
             {principal.name}
             {principal.isHome && (
-              <Badge variant="secondary" className="text-[10px]">
+              <Badge variant="light" color="violet" size="sm" radius="sm">
                 Tu principal
               </Badge>
             )}
             {!principal.isActive && (
-              <Badge variant="outline" className="border-line-2 text-[10px] text-muted-foreground">
+              <Badge variant="light" color="gray" size="sm" radius="sm">
                 Inactivo
               </Badge>
             )}
-          </span>
-        </TableCell>
-        <TableCell className="text-[12px] text-muted-foreground">
+          </Group>
+        </Table.Td>
+        <Table.Td fz={12} c="dimmed" className="font-mono tabular-nums">
           {principal.totals.numbers === 1 ? '1 número' : `${int(principal.totals.numbers)} números`}
-        </TableCell>
-        <TableCell className="text-[12px] text-muted-foreground">{tokens(principal.totals.consumedMessages)}</TableCell>
-        <TableCell className="text-right text-[13px] font-medium text-ink">
+        </Table.Td>
+        <Table.Td fz={12} c="dimmed" className="font-mono tabular-nums">
+          {tokens(principal.totals.consumedMessages)}
+        </Table.Td>
+        <Table.Td ta="right" fw={500} className={NUM}>
           {int(principal.totals.sentMessages)}
-        </TableCell>
-        <TableCell className="pr-5 text-right text-[13px] font-medium text-ink">
+        </Table.Td>
+        <Table.Td ta="right" pr="md" fw={500} className={NUM}>
           {int(principal.totals.campaignMessages)}
-        </TableCell>
-      </TableRow>
+        </Table.Td>
+      </Table.Tr>
       {principal.numbers.length === 0 ? (
-        <TableRow>
-          <TableCell colSpan={5} className="pl-10 text-[12.5px] text-muted-foreground">
+        <Table.Tr>
+          <Table.Td colSpan={5} fz={12.5} c="dimmed" className="pl-10">
             Sin números este mes.
-          </TableCell>
-        </TableRow>
+          </Table.Td>
+        </Table.Tr>
       ) : (
         principal.numbers.map(row => (
           <NumberRow key={row.id} row={row} principalId={principal.id} runningPeriod={runningPeriod} />
@@ -330,8 +358,6 @@ function PrincipalRows({
     </>
   )
 }
-
-const PAGE = 'mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10'
 
 /**
  * "Consumo de la red" (plan §6.2): every number of the Owner's network by Zona → Principal → Número for a month, in
@@ -356,9 +382,9 @@ export function NetworkUsageView({ variant = 'usage' }: { variant?: 'usage' | 'b
 
   if (!roleLoading && !isOwner) {
     return (
-      <div className={PAGE}>
-        <p className="text-[14px] text-muted-foreground">«Consumo de la red» es la pantalla de los Owners.</p>
-      </div>
+      <PageContainer>
+        <PanelState kind="empty" icon={Lock} title="«Consumo de la red» es la pantalla de los Owners." />
+      </PageContainer>
     )
   }
 
@@ -379,147 +405,159 @@ export function NetworkUsageView({ variant = 'usage' }: { variant?: 'usage' | 'b
       : data.totals
 
   return (
-    <div className={PAGE}>
-      <div className="mb-6">
-        <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">
-          {variant === 'billing' ? 'Administración' : 'Mi red'}
-        </div>
-        <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">
-          {variant === 'billing' ? 'Facturación' : 'Consumo de la red'}
-        </h1>
-        <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
-          Los tokens de cada número de tu red, por zona y principal. Cada número tiene un plan de tokens por mes: la
-          barra muestra cuánto usó de su plan, y en el mes en curso podés cambiarle el plan. Elegido un productor, se
-          ven los números que se le facturan.
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title={variant === 'billing' ? 'Facturación' : 'Consumo de la red'}
+        icon={variant === 'billing' ? Receipt : Network}
+        description="Los tokens de cada número de tu red, por zona y principal. Cada número tiene un plan de tokens por mes: la barra muestra cuánto usó de su plan, y en el mes en curso podés cambiarle el plan. Elegido un productor, se ven los números que se le facturan."
+      />
 
-      <div className="mb-3 flex flex-wrap items-end gap-4">
+      <Group align="flex-end" gap="md" mb="sm">
         <MonthPicker value={period} onChange={setPeriod} id="network-usage-period" />
         <NetworkFilter mode="network" value={filter} onChange={setFilter} />
-      </div>
-      <div className="mb-5 flex flex-wrap items-center gap-2">
-        <div className="relative min-w-56 flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            aria-label="Buscar número, principal o productor"
-            placeholder="Buscar número, sucursal, principal o productor…"
-            value={search}
-            onChange={event => setSearch(event.target.value)}
-            className="h-10 border-line-2 pl-9 text-[13px]"
-          />
-        </div>
-        <Combobox
-          label="Estado"
+      </Group>
+      <Group gap="sm" mb="md">
+        <TextInput
+          aria-label="Buscar número, principal o productor"
+          placeholder="Buscar número, sucursal, principal o productor…"
+          value={search}
+          onChange={event => setSearch(event.currentTarget.value)}
+          leftSection={<Search className="size-4" />}
+          size="sm"
+          className="min-w-56 flex-1"
+        />
+        <Select
+          aria-label="Estado"
           placeholder="Todos los números"
           value={state}
-          options={STATE_OPTIONS}
-          onChange={raw => setState(raw as UsageState)}
-          className="w-64"
+          data={STATE_OPTIONS}
+          onChange={raw => raw && setState(raw as UsageState)}
+          allowDeselect={false}
+          size="sm"
+          w={256}
         />
-        <label className="flex items-center gap-2 text-[13px] text-ink-3">
-          <input
-            type="checkbox"
-            checked={showEmpty}
-            onChange={event => setShowEmpty(event.target.checked)}
-            className="size-4 accent-ember"
-          />
-          Mostrar principales sin números
-        </label>
-      </div>
-      <TokensHint className="-mt-2 mb-5" />
+        <Checkbox
+          size="xs"
+          checked={showEmpty}
+          onChange={event => setShowEmpty(event.currentTarget.checked)}
+          label="Mostrar principales sin números"
+        />
+      </Group>
+      <TokensHint className="mb-5" />
 
       {data?.closed && (
-        <p className="mb-4 flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+        <Text size="xs" c="dimmed" mb="md" className="flex items-center gap-1.5">
           <Lock className="size-3.5 shrink-0" />
           Mes cerrado: se muestra como quedó el 1 del mes siguiente.
-        </p>
+        </Text>
       )}
-      {isError && <p className="mb-4 text-[14px] text-destructive">No se pudo cargar el consumo de la red.</p>}
+      {isError && <PanelState kind="error" title="No se pudo cargar el consumo de la red." className="mb-4" />}
 
-      <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {isLoading || !totals ? (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[104px] rounded-xl" />)
-        ) : (
-          <>
-            <Kpi label="Números" value={int(totals.numbers)} hint="Los números de la red en el mes" />
-            <Kpi label="Mensajes enviados" value={int(totals.sentMessages)} hint="Cada uno cuenta 1 token" />
-            <Kpi
-              label="De campaña"
-              value={int(totals.campaignMessages)}
-              hint="Incluidos en los enviados · 2 tokens cada uno"
-            />
-            <Kpi
-              label="Tokens usados"
-              value={int(totals.consumedMessages)}
-              hint="Lo que cuentan los planes de los números"
-            />
-          </>
-        )}
-      </div>
+      {isLoading || !totals ? (
+        <Skeleton h={104} radius="md" mb="lg" />
+      ) : (
+        <StatStrip
+          className="mb-5"
+          stats={[
+            {
+              key: 'numbers',
+              label: 'Números',
+              value: int(totals.numbers),
+              hint: 'Los números de la red en el mes',
+              icon: Phone,
+            },
+            {
+              key: 'sent',
+              label: 'Mensajes enviados',
+              value: int(totals.sentMessages),
+              hint: 'Cada uno cuenta 1 token',
+              icon: MessageSquare,
+              color: 'blue',
+            },
+            {
+              key: 'campaign',
+              label: 'De campaña',
+              value: int(totals.campaignMessages),
+              hint: 'Incluidos en los enviados · 2 tokens cada uno',
+              icon: Megaphone,
+              color: 'orange',
+            },
+            {
+              key: 'consumed',
+              label: 'Tokens usados',
+              value: int(totals.consumedMessages),
+              hint: 'Lo que cuentan los planes de los números',
+              icon: Coins,
+              color: 'green',
+            },
+          ]}
+        />
+      )}
 
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <div className="overflow-x-auto">
-          <Table className="min-w-[760px]">
-            <TableHeader>
-              <TableRow className="border-line-2 hover:bg-transparent">
-                <TableHead className={`h-11 pl-5 ${HEAD}`}>Zona · Principal · Número</TableHead>
-                <TableHead className={HEAD}>Plan</TableHead>
-                <TableHead className={HEAD}>Tokens del plan</TableHead>
-                <TableHead className={`text-right ${HEAD}`}>Enviados</TableHead>
-                <TableHead className={`pr-5 text-right ${HEAD}`}>De campaña</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table.ScrollContainer minWidth={760}>
+          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+            <Table.Thead className="bg-secondary/40">
+              <Table.Tr className={HEAD_ROW}>
+                <Table.Th pl="md">Zona · Principal · Número</Table.Th>
+                <Table.Th>Plan</Table.Th>
+                <Table.Th>Tokens del plan</Table.Th>
+                <Table.Th ta="right">Enviados</Table.Th>
+                <Table.Th ta="right" pr="md">
+                  De campaña
+                </Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {isLoading && (
-                <TableRow>
-                  <TableCell colSpan={5} className="pl-5">
-                    <Skeleton className="h-4 w-full" />
-                  </TableCell>
-                </TableRow>
+                <Table.Tr>
+                  <Table.Td colSpan={5} pl="md">
+                    <Skeleton h={16} />
+                  </Table.Td>
+                </Table.Tr>
               )}
               {data && groups.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-12 text-center text-[14px] text-muted-foreground">
+                <Table.Tr>
+                  <Table.Td colSpan={5} ta="center" py="xl" c="dimmed">
                     {filtered
                       ? 'Nada coincide con el filtro.'
                       : !showEmpty && data.zones.some(zone => zone.principals.length > 0)
                         ? 'Ningún principal tiene números en este mes. Marcá «Mostrar principales sin números» para verlos.'
                         : 'Tu red todavía no tiene principales.'}
-                  </TableCell>
-                </TableRow>
+                  </Table.Td>
+                </Table.Tr>
               )}
               {groups.map(group => {
                 const sum = group.principals.reduce((acc, p) => addTotals(acc, p.totals), ZERO)
                 return (
                   <Fragment key={String(group.key)}>
-                    <TableRow className="hover:bg-transparent">
-                      <TableCell className="pl-5 pt-5 font-display text-[16px] tracking-[-0.01em] text-ink">
+                    <Table.Tr className="hover:bg-transparent">
+                      <Table.Td pl="md" pt="md" fz={14} fw={600}>
                         {group.name}
-                      </TableCell>
-                      <TableCell className="pt-5 text-[12px] text-muted-foreground">
+                      </Table.Td>
+                      <Table.Td pt="md" fz={12} c="dimmed" className="font-mono tabular-nums">
                         {sum.numbers === 1 ? '1 número' : `${int(sum.numbers)} números`}
-                      </TableCell>
-                      <TableCell className="pt-5 text-[12px] text-muted-foreground">
+                      </Table.Td>
+                      <Table.Td pt="md" fz={12} c="dimmed" className="font-mono tabular-nums">
                         {tokens(sum.consumedMessages)}
-                      </TableCell>
-                      <TableCell className="pt-5 text-right text-[13px] font-semibold text-ink">
+                      </Table.Td>
+                      <Table.Td pt="md" ta="right" fw={600} className={NUM}>
                         {int(sum.sentMessages)}
-                      </TableCell>
-                      <TableCell className="pr-5 pt-5 text-right text-[13px] font-semibold text-ink">
+                      </Table.Td>
+                      <Table.Td pt="md" ta="right" pr="md" fw={600} className={NUM}>
                         {int(sum.campaignMessages)}
-                      </TableCell>
-                    </TableRow>
+                      </Table.Td>
+                    </Table.Tr>
                     {group.principals.map(principal => (
                       <PrincipalRows key={principal.id} principal={principal} runningPeriod={runningPeriod} />
                     ))}
                   </Fragment>
                 )
               })}
-            </TableBody>
+            </Table.Tbody>
           </Table>
-        </div>
-      </Card>
-    </div>
+        </Table.ScrollContainer>
+      </Paper>
+    </PageContainer>
   )
 }
