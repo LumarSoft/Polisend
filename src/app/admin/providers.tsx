@@ -10,6 +10,7 @@ import { AuthProvider } from '@/features/admin/context/auth-context'
 import { SupportProvider } from '@/features/admin/context/support-context'
 import { PanelToaster } from '@/features/admin/components/panel-toaster'
 import { PanelThemeProvider } from '@/features/admin/context/panel-theme-context'
+import { PanelMantineProvider } from '@/features/admin/components/panel-mantine-provider'
 
 function makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -31,16 +32,18 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={sessionClient}>
       <PanelThemeProvider>
-        <AuthProvider>
-          {/* An Owner inside another user's panel: above the acting principal, which does not apply there. */}
-          <SupportProvider>
-            <ActingPrincipalProvider>
-              <PrincipalContent>{children}</PrincipalContent>
-            </ActingPrincipalProvider>
-          </SupportProvider>
-          {/* Outside the principal's content: a toast survives the remount it announces. */}
-          <PanelToaster />
-        </AuthProvider>
+        <PanelMantineProvider>
+          <AuthProvider>
+            {/* An Owner inside another user's panel: above the acting principal, which does not apply there. */}
+            <SupportProvider>
+              <ActingPrincipalProvider>
+                <PrincipalContent>{children}</PrincipalContent>
+              </ActingPrincipalProvider>
+            </SupportProvider>
+            {/* Outside the principal's content: a toast survives the remount it announces. */}
+            <PanelToaster />
+          </AuthProvider>
+        </PanelMantineProvider>
       </PanelThemeProvider>
     </QueryClientProvider>
   )
