@@ -35,14 +35,17 @@ export const OPPORTUNITY_STATUS_LABELS: Record<OpportunityStatus, string> = {
 
 export const OPPORTUNITY_STATUS_ORDER: OpportunityStatus[] = ['NEW', 'CONTACTED', 'REPLIED', 'QUOTED', 'WON', 'LOST']
 
-export const OPPORTUNITY_STATUS_CLASSES: Record<OpportunityStatus, string> = {
-  NEW: 'border-line-2 bg-secondary text-muted-foreground',
-  CONTACTED: 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-400',
-  REPLIED: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-400',
-  QUOTED:
-    'border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-400',
-  WON: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-400',
-  LOST: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400',
+/** Mantine colors of the status badges; `violet` is the panel's accent (ember), see PanelMantineProvider. */
+export const OPPORTUNITY_STATUS_COLORS: Record<
+  OpportunityStatus,
+  'gray' | 'blue' | 'yellow' | 'violet' | 'green' | 'red'
+> = {
+  NEW: 'gray',
+  CONTACTED: 'blue',
+  REPLIED: 'yellow',
+  QUOTED: 'violet',
+  WON: 'green',
+  LOST: 'red',
 }
 
 export const LOST_REASON_LABELS: Record<OpportunityLostReason, string> = {
@@ -86,6 +89,15 @@ export const REVIEW_CLASSES: Record<CampaignReview, string> = {
   REJECTED: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400',
   ERROR: 'border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400',
   NOT_SUBMITTED: 'border-line-2 bg-secondary text-muted-foreground',
+}
+
+/** The same review as a Mantine badge color. */
+export const REVIEW_COLORS: Record<CampaignReview, 'green' | 'yellow' | 'red' | 'gray'> = {
+  APPROVED: 'green',
+  PENDING: 'yellow',
+  REJECTED: 'red',
+  ERROR: 'red',
+  NOT_SUBMITTED: 'gray',
 }
 
 /** One status for the whole campaign: approved in some account wins, then pending, rejected, error. */

@@ -1,7 +1,7 @@
 'use client'
 
-import { AlertCircle, Download, FileText, Loader2, RefreshCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { AlertCircle, Download, FileText, RefreshCw } from 'lucide-react'
+import { Button, Group, Loader, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
 import type { AdminClientDetail, AdminPolizaDetail, AdminPolizaDocumento } from '@/types/api/clients'
 import { useAdminPolizaDocumentos, useDownloadPolizaDocumento } from '../hooks/use-admin-poliza-documentos'
 import { policyName, RiskIcon } from '../lib/asegurados-ui'
@@ -18,26 +18,29 @@ function DocumentoRow({
   const download = useDownloadPolizaDocumento(client.id, poliza)
 
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line-2 bg-paper px-4 py-2.5">
+    <Group gap="sm" wrap="nowrap" px="sm" py={8} className="rounded-md border border-line-2 bg-paper">
       <FileText className="size-4 shrink-0 text-ink-3" />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[13px] font-medium text-ink">{doc.name}</p>
+        <Text size="sm" fw={500} truncate>
+          {doc.name}
+        </Text>
         {download.isError && (
-          <p className="text-[11.5px] text-red-600 dark:text-red-400">Triunfo no entregó el archivo. Probá de nuevo.</p>
+          <Text size="xs" c="red">
+            Triunfo no entregó el archivo. Probá de nuevo.
+          </Text>
         )}
       </div>
       <Button
         type="button"
-        variant="ghost"
-        size="sm"
+        variant="subtle"
+        size="compact-sm"
         onClick={() => download.mutate(doc)}
-        disabled={download.isPending}
-        className="h-7 gap-1.5 px-2 text-[12px] text-ink-3 hover:bg-ember-soft hover:text-ember-2"
+        loading={download.isPending}
+        leftSection={<Download className="size-3.5" />}
       >
-        {download.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
         Descargar
       </Button>
-    </div>
+    </Group>
   )
 }
 
@@ -48,59 +51,73 @@ export function TriunfoDocumentosCard({ client, poliza }: { client: AdminClientD
   const subject = [poliza.vehicle?.brand, poliza.vehicle?.model].filter(Boolean).join(' ') || policyName(poliza)
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line-2 bg-card">
-      <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-canvas-2 text-ink-3">
-          <RiskIcon type={poliza.riskType} className="size-4.5" />
-        </div>
+    <Paper withBorder radius="md" className="overflow-hidden">
+      <Group gap="sm" wrap="nowrap" px="md" py="sm" className="border-b border-line-2">
+        <ThemeIcon variant="default" size={32} radius="sm" c="dimmed">
+          <RiskIcon type={poliza.riskType} className="size-4" />
+        </ThemeIcon>
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-semibold text-ink">{subject}</p>
-          <p className="text-[11.5px] text-muted-foreground">
-            Póliza {poliza.certificateNumber}
-            {poliza.vehicle?.licensePlate ? ` · ${poliza.vehicle.licensePlate}` : ''}
-          </p>
+          <Text fz={14} fw={600} truncate>
+            {subject}
+          </Text>
+          <Text size="xs" c="dimmed">
+            Póliza <span className="font-mono tabular-nums">{poliza.certificateNumber}</span>
+            {poliza.vehicle?.licensePlate ? (
+              <>
+                {' · '}
+                <span className="font-mono">{poliza.vehicle.licensePlate}</span>
+              </>
+            ) : (
+              ''
+            )}
+          </Text>
         </div>
-      </div>
+      </Group>
 
-      <div className="px-5 py-4">
+      <div className="px-4 py-3">
         {isLoading && (
-          <div className="flex items-center gap-2 text-[13px] text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            Buscando los documentos en Triunfo…
-          </div>
+          <Group gap="xs">
+            <Loader size="xs" />
+            <Text size="sm" c="dimmed">
+              Buscando los documentos en Triunfo…
+            </Text>
+          </Group>
         )}
 
         {isError && (
-          <div className="flex items-center justify-between gap-3">
-            <span className="flex items-center gap-2 text-[13px] text-red-600 dark:text-red-400">
-              <AlertCircle className="size-4" />
-              No se pudieron traer los documentos de Triunfo.
-            </span>
+          <Group justify="space-between" gap="sm" wrap="nowrap">
+            <Group gap="xs" wrap="nowrap" className="text-[13px]">
+              <AlertCircle className="size-4 shrink-0 text-red-600 dark:text-red-400" />
+              <Text size="sm" c="red">
+                No se pudieron traer los documentos de Triunfo.
+              </Text>
+            </Group>
             <Button
               type="button"
-              variant="outline"
-              size="sm"
+              variant="default"
+              size="compact-sm"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="h-7 gap-1.5 px-2.5 text-[12px]"
+              leftSection={<RefreshCw className="size-3.5" />}
             >
-              <RefreshCw className="size-3.5" />
               Reintentar
             </Button>
-          </div>
+          </Group>
         )}
 
         {data &&
           (data.length === 0 ? (
-            <p className="text-[13px] text-muted-foreground">Triunfo no tiene documentos para esta póliza.</p>
+            <Text size="sm" c="dimmed">
+              Triunfo no tiene documentos para esta póliza.
+            </Text>
           ) : (
-            <div className="flex flex-col gap-2">
+            <Stack gap={8}>
               {data.map(doc => (
                 <DocumentoRow key={doc.code} client={client} poliza={poliza} doc={doc} />
               ))}
-            </div>
+            </Stack>
           ))}
       </div>
-    </div>
+    </Paper>
   )
 }

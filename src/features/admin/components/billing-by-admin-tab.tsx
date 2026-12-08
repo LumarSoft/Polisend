@@ -2,16 +2,14 @@
 
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, PauseCircle, UserRound } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge, Group, Paper, Progress, Table, Text, UnstyledButton } from '@mantine/core'
 import type { AdminBilling, BillingNumber, PlanOffer } from '@/types/api/billing'
 import { useBillingByAdmin, useBillingOverview } from '../hooks/use-billing'
 import { numberLabel } from '../lib/number-label'
 import { tokens } from '../lib/tokens'
 import { ConsumptionBar, PlanSelect } from './billing-number-parts'
-import { HEAD, int, MonthPicker, thisMonth, TokensHint } from './billing-ui'
+import { HEAD_ROW, int, MonthPicker, thisMonth, TokensHint } from './billing-ui'
+import { PanelState } from './panel-ui'
 
 const SHOWN_CODES = 6
 
@@ -25,58 +23,70 @@ function totalsOf(numbers: BillingNumber[]): { used: number; included: number } 
 
 function NumbersTable({ numbers, plans }: { numbers: BillingNumber[]; plans: PlanOffer[] | null }) {
   if (numbers.length === 0) {
-    return <p className="px-5 py-4 text-[13px] text-muted-foreground">Ningún número se factura a sus códigos.</p>
+    return (
+      <Text size="sm" c="dimmed" px="md" py="sm">
+        Ningún número se factura a sus códigos.
+      </Text>
+    )
   }
   return (
-    <div className="overflow-x-auto">
-      <Table className="min-w-[680px]">
-        <TableHeader>
-          <TableRow className="border-line-2 hover:bg-transparent">
-            <TableHead className={`h-10 pl-5 ${HEAD}`}>Número</TableHead>
-            <TableHead className={HEAD}>Plan del mes</TableHead>
-            <TableHead className={HEAD}>Tokens usados</TableHead>
-            {plans && <TableHead className={`pr-5 ${HEAD}`}>Plan asignado</TableHead>}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
+    <Table.ScrollContainer minWidth={680}>
+      <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+        <Table.Thead className="bg-secondary/40">
+          <Table.Tr className={HEAD_ROW}>
+            <Table.Th pl="md">Número</Table.Th>
+            <Table.Th>Plan del mes</Table.Th>
+            <Table.Th>Tokens usados</Table.Th>
+            {plans && <Table.Th pr="md">Plan asignado</Table.Th>}
+          </Table.Tr>
+        </Table.Thead>
+        <Table.Tbody>
           {numbers.map(row => (
-            <TableRow key={row.id}>
-              <TableCell className="whitespace-normal pl-5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-mono text-[13px] text-ink">{numberLabel(row)}</span>
+            <Table.Tr key={row.id} className="align-top">
+              <Table.Td pl="md">
+                <Group gap={6}>
+                  <Text size="sm" className="font-mono tabular-nums">
+                    {numberLabel(row)}
+                  </Text>
                   {!row.isActive && (
-                    <Badge variant="outline" className="border-line-2 text-[10px] text-muted-foreground">
+                    <Badge variant="light" color="gray" size="sm" radius="sm">
                       inactivo
                     </Badge>
                   )}
                   {row.limit?.paused && (
-                    <Badge variant="outline" className="gap-1 border-amber/50 text-[10px] text-ink-3">
-                      <PauseCircle className="size-3" /> asistente en pausa
+                    <Badge
+                      variant="light"
+                      color="yellow"
+                      size="sm"
+                      radius="sm"
+                      leftSection={<PauseCircle className="size-3" />}
+                    >
+                      asistente en pausa
                     </Badge>
                   )}
-                </div>
-                <div className="text-[11.5px] text-muted-foreground">
+                </Group>
+                <Text size="xs" c="dimmed">
                   {row.responsibleCode
                     ? `Productor ${row.responsibleCode.code}${row.responsibleCode.holderName ? ` · ${row.responsibleCode.holderName}` : ''}`
                     : 'Sin productor responsable'}
-                </div>
-              </TableCell>
-              <TableCell className="text-[13px] text-ink-3">
+                </Text>
+              </Table.Td>
+              <Table.Td c="dimmed">
                 {row.plan.trial ? `Prueba · ${tokens(row.plan.includedMessages)}` : row.plan.name}
-              </TableCell>
-              <TableCell className="min-w-[200px]">
+              </Table.Td>
+              <Table.Td miw={200}>
                 <ConsumptionBar row={row} />
-              </TableCell>
+              </Table.Td>
               {plans && (
-                <TableCell className="pr-5">
+                <Table.Td pr="md">
                   <PlanSelect row={row} plans={plans} showLabel={false} />
-                </TableCell>
+                </Table.Td>
               )}
-            </TableRow>
+            </Table.Tr>
           ))}
-        </TableBody>
+        </Table.Tbody>
       </Table>
-    </div>
+    </Table.ScrollContainer>
   )
 }
 
@@ -97,56 +107,69 @@ function AdminBlock({ title, subtitle, codes, numbers, plans }: BlockProps) {
   const extraCodes = (codes?.length ?? 0) - SHOWN_CODES
 
   return (
-    <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-      <button
-        type="button"
+    <Paper withBorder radius="md" className="overflow-hidden">
+      <UnstyledButton
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 text-left transition-colors hover:bg-secondary/40"
+        className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3 text-left transition-colors hover:bg-secondary/40"
       >
         <span className="flex min-w-0 items-start gap-2">
-          <Chevron className="mt-1 size-4 shrink-0 text-muted-foreground" />
+          <Chevron className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5 text-[14.5px] font-semibold text-ink">
+            <Text component="span" fz={14} fw={600} className="flex items-center gap-1.5">
               <UserRound className="size-4 text-ember-2" />
               {title}
-            </span>
-            {subtitle && <span className="block truncate text-[12px] text-muted-foreground">{subtitle}</span>}
+            </Text>
+            {subtitle && (
+              <Text component="span" size="xs" c="dimmed" truncate className="block">
+                {subtitle}
+              </Text>
+            )}
             {codes && codes.length > 0 && (
               <span className="mt-1.5 flex flex-wrap gap-1">
                 {codes.slice(0, SHOWN_CODES).map(code => (
-                  <span
+                  <Badge
+                    component="span"
                     key={code.id}
                     title={code.name ?? undefined}
-                    className="rounded-md border border-line-2 bg-secondary/60 px-1.5 py-0.5 text-[11px] font-medium text-ink-3"
+                    variant="default"
+                    size="sm"
+                    radius="sm"
+                    tt="none"
+                    fw={500}
+                    className="font-mono tabular-nums"
                   >
                     {code.code}
-                  </span>
+                  </Badge>
                 ))}
-                {extraCodes > 0 && <span className="px-1 text-[11px] text-muted-foreground">+{extraCodes}</span>}
+                {extraCodes > 0 && (
+                  <Text component="span" size="xs" c="dimmed" px={4} className="font-mono tabular-nums">
+                    +{extraCodes}
+                  </Text>
+                )}
               </span>
             )}
           </span>
         </span>
         <span className="w-full max-w-[240px] sm:w-56">
-          <span className="block h-2 overflow-hidden rounded-full bg-line-2">
-            <span
-              className={`block h-full rounded-full ${percent >= 80 ? 'bg-amber' : 'bg-ember'}`}
-              style={{ width: `${percent}%` }}
-            />
-          </span>
-          <span className="mt-1 block text-[12px] text-ink-3">
-            <span className="font-semibold text-ink">{int(used)}</span> de {tokens(included)} ·{' '}
-            {numbers.length === 1 ? '1 número' : `${int(numbers.length)} números`}
-          </span>
+          <Progress value={percent} color={percent >= 80 ? 'yellow' : 'violet'} size="sm" radius="xl" />
+          <Text component="span" size="xs" c="dimmed" mt={4} className="block">
+            <Text span inherit fw={600} c="var(--mantine-color-text)" className="font-mono tabular-nums">
+              {int(used)}
+            </Text>{' '}
+            de <span className="font-mono tabular-nums">{tokens(included)}</span> ·{' '}
+            <span className="font-mono tabular-nums">
+              {numbers.length === 1 ? '1 número' : `${int(numbers.length)} números`}
+            </span>
+          </Text>
         </span>
-      </button>
+      </UnstyledButton>
       {open && (
         <div className="border-t border-line-2">
           <NumbersTable numbers={numbers} plans={plans} />
         </div>
       )}
-    </Card>
+    </Paper>
   )
 }
 
@@ -165,27 +188,19 @@ export function BillingByAdminTab() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+      <Group justify="space-between" align="flex-end" gap="md" mb="md">
         <MonthPicker id="by-admin-period" value={period} onChange={setPeriod} />
         <TokensHint />
-      </div>
-      <p className="mb-4 max-w-2xl text-[13px] text-muted-foreground">
+      </Group>
+      <Text size="sm" c="dimmed" maw={680} mb="md">
         Cada Admin con los números que se facturan a sus códigos. Si varios Admin comparten un código, el número aparece
         debajo de cada uno. {running ? 'El plan de cada número se cambia acá mismo.' : ''}
-      </p>
+      </Text>
 
-      {isError && <p className="mb-4 text-[14px] text-destructive">No se pudo cargar el consumo por administrador.</p>}
-      {isLoading && (
-        <div className="flex flex-col gap-3">
-          {Array.from({ length: 2 }).map((_, i) => (
-            <Skeleton key={i} className="h-[120px] rounded-xl" />
-          ))}
-        </div>
-      )}
+      {isError && <PanelState kind="error" title="No se pudo cargar el consumo por administrador." className="mb-4" />}
+      {isLoading && <PanelState kind="loading" />}
       {data && data.admins.length === 0 && data.unassigned.length === 0 && (
-        <Card className="border-line-2 p-8 text-center text-[14px] text-muted-foreground">
-          No hay números de WhatsApp en este principal.
-        </Card>
+        <PanelState kind="empty" title="No hay números de WhatsApp en este principal." />
       )}
       {data && (
         <div className="flex flex-col gap-3">

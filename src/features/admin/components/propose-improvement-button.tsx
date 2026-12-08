@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Lightbulb } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { Button, Modal, Text, Tooltip } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { ProposalForm } from './proposals-board'
 
@@ -18,43 +17,47 @@ export function ProposeImprovementButton({ screen, className }: { screen: string
   const router = useRouter()
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
-            data-help="proponer-mejora"
-            onClick={() => setOpen(true)}
-            className={cn(
-              'flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-line-2 bg-background px-2.5 text-[12.5px] text-ink-3 shadow-xs transition-colors',
-              'hover:border-ember/40 hover:bg-ember-soft hover:text-ember-2',
-              className,
-            )}
-          >
-            <Lightbulb className="size-4" />
-            <span className="hidden font-medium sm:inline">Proponer mejora</span>
-            <span className="sr-only sm:hidden">Proponer una mejora</span>
-          </button>
-        </TooltipTrigger>
-        <TooltipContent className="sm:hidden">Proponer una mejora</TooltipContent>
+    <>
+      <Tooltip label="Proponer una mejora" classNames={{ tooltip: 'sm:hidden' }}>
+        <Button
+          type="button"
+          data-help="proponer-mejora"
+          onClick={() => setOpen(true)}
+          variant="default"
+          size="sm"
+          radius="xl"
+          px={10}
+          fw={500}
+          leftSection={<Lightbulb className="size-4" />}
+          classNames={{ section: 'max-sm:m-0' }}
+          className={cn('shrink-0 text-[12.5px] text-ink-3 hover:text-ember-2', className)}
+        >
+          <span className="hidden sm:inline">Proponer mejora</span>
+          <span className="sr-only sm:hidden">Proponer una mejora</span>
+        </Button>
       </Tooltip>
-      <DialogContent className="gap-5 sm:max-w-[520px]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display">
+      <Modal
+        opened={open}
+        onClose={() => setOpen(false)}
+        centered
+        size={520}
+        title={
+          <Text fw={600} className="flex items-center gap-2">
             <Lightbulb className="size-4 text-ember-2" /> Proponer una mejora
-          </DialogTitle>
-          <DialogDescription>
-            ¿Algo que te haría el trabajo más fácil o que no anda como esperabas? Contanos y lo vemos. La propuesta la
-            ve toda tu oficina en Mejoras.
-          </DialogDescription>
-        </DialogHeader>
+          </Text>
+        }
+      >
+        <Text size="sm" c="dimmed" mb="md">
+          ¿Algo que te haría el trabajo más fácil o que no anda como esperabas? Contanos y lo vemos. La propuesta la ve
+          toda tu oficina en Mejoras.
+        </Text>
         <ProposalForm
           bare
           screen={screen}
           onCreated={() => setOpen(false)}
           toastAction={{ label: 'Ver propuestas', onClick: () => router.push('/admin/mejoras?tab=propuestas') }}
         />
-      </DialogContent>
-    </Dialog>
+      </Modal>
+    </>
   )
 }

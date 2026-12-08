@@ -1,9 +1,8 @@
 'use client'
 
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { cn } from '@/lib/utils'
+import { Badge, Group, Paper, Skeleton, Text } from '@mantine/core'
 import { useOrganizationTriunfoErrors } from '../hooks/use-organization-triunfo'
+import { PanelState } from './panel-ui'
 import { formatDayTime, TRIUNFO_ERROR_KIND_LABELS, triunfoOperationLabel } from '../lib/triunfo-errors'
 
 /**
@@ -16,43 +15,43 @@ export function OrganizacionTriunfoErrores({ orgId }: { orgId: number }) {
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-[15px] font-semibold text-ink">Errores de Triunfo</h2>
-      <Card className="overflow-hidden p-0">
+      <Text component="h2" fz={14} fw={600}>
+        Errores de Triunfo
+      </Text>
+      <Paper withBorder radius="md" className="overflow-hidden">
         {isLoading ? (
-          <Skeleton className="m-5 h-20" />
+          <Skeleton h={80} radius="md" m="md" w="auto" />
         ) : isError ? (
-          <p role="alert" className="p-5 text-[13px] text-destructive">
-            No se pudieron cargar los errores.
-          </p>
+          <PanelState kind="error" title="No se pudieron cargar los errores." bare />
         ) : !errors?.length ? (
-          <p className="p-5 text-[13px] text-muted-foreground">Ninguna llamada a Triunfo falló todavía.</p>
+          <PanelState kind="empty" title="Ninguna llamada a Triunfo falló todavía." bare />
         ) : (
-          <ul className="divide-y divide-line">
+          <ul className="divide-y divide-line-2">
             {errors.map(error => (
-              <li key={error.id} className="flex flex-col gap-1.5 p-4">
-                <div className="flex flex-wrap items-center gap-2 text-[12px]">
-                  <span
-                    className={cn(
-                      'rounded-full px-2 py-0.5 font-medium',
-                      error.kind === 'CREDENTIALS_REJECTED'
-                        ? 'bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300'
-                        : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300',
-                    )}
+              <li key={error.id} className="flex flex-col gap-1.5 px-4 py-3">
+                <Group gap={8} wrap="wrap">
+                  <Badge
+                    variant="light"
+                    size="sm"
+                    radius="sm"
+                    color={error.kind === 'CREDENTIALS_REJECTED' ? 'red' : 'yellow'}
                   >
                     {TRIUNFO_ERROR_KIND_LABELS[error.kind]}
                     {error.httpStatus != null ? ` ${error.httpStatus}` : ''}
-                  </span>
-                  <span className="text-ink">{triunfoOperationLabel(error.operation)}</span>
-                  <span className="ml-auto tabular-nums text-muted-foreground">
+                  </Badge>
+                  <Text size="xs">{triunfoOperationLabel(error.operation)}</Text>
+                  <Text size="xs" c="dimmed" ml="auto" className="font-mono tabular-nums">
                     {error.occurrences} {error.occurrences === 1 ? 'vez' : 'veces'} · primera{' '}
                     {formatDayTime(error.firstSeenAt)} · última {formatDayTime(error.lastSeenAt)}
-                  </span>
-                </div>
-                <p className="break-words text-[13px] text-ink">{error.message}</p>
+                  </Text>
+                </Group>
+                <Text size="sm" className="break-words">
+                  {error.message}
+                </Text>
                 {error.sample && (
                   <details className="text-[12px] text-muted-foreground">
                     <summary className="cursor-pointer select-none">Detalle</summary>
-                    <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded-md bg-muted p-2 font-mono text-[11px]">
+                    <pre className="mt-1 max-h-48 overflow-auto rounded-md bg-secondary/60 p-2 font-mono text-[11px] break-all whitespace-pre-wrap">
                       {error.sample}
                     </pre>
                   </details>
@@ -61,7 +60,7 @@ export function OrganizacionTriunfoErrores({ orgId }: { orgId: number }) {
             ))}
           </ul>
         )}
-      </Card>
+      </Paper>
     </section>
   )
 }

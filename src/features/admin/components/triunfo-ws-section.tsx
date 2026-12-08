@@ -1,18 +1,15 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { CheckCircle2, Loader2, PlugZap, TriangleAlert } from 'lucide-react'
+import { CheckCircle2, PlugZap, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Group, Paper, PasswordInput, Stack, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { TriunfoWsCredentialStatus } from '@/types/api/triunfo'
 import { useSaveTriunfoWsCredential, useTriunfoWsCredential } from '../hooks/use-triunfo-access'
 import { md5Hex } from '../lib/md5'
 import { TriunfoPasswordNote } from './triunfo-credential-form'
+import { PanelState } from './panel-ui'
 
 /**
  * The Owner's Triunfo web-service user ("WS…"), for the whole network: it reads the novedades of every zone. It
@@ -22,46 +19,54 @@ export function TriunfoWsSection() {
   const { data: status, isLoading, isError } = useTriunfoWsCredential(true)
 
   return (
-    <Card className="max-w-3xl border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="font-display text-[18px]">Usuario web service de tus zonas</CardTitle>
-        <CardDescription>
-          El usuario que Triunfo habilitó para tu red (empieza con WS). Trae las novedades de la cartera de todos los
-          productores de tus zonas. No sirve para cotizar ni para bajar documentos: para eso cada principal y cada
-          productor carga su usuario de TriunfoNet.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        {isLoading && <Skeleton className="h-32" />}
-        {isError && <p className="text-[14px] text-destructive">No se pudo cargar el usuario web service.</p>}
+    <Paper withBorder radius="md" p="md" className="max-w-3xl">
+      <Text component="h2" fz={14} fw={600}>
+        Usuario web service de tus zonas
+      </Text>
+      <Text fz={13} c="dimmed" mt={4}>
+        El usuario que Triunfo habilitó para tu red (empieza con WS). Trae las novedades de la cartera de todos los
+        productores de tus zonas. No sirve para cotizar ni para bajar documentos: para eso cada principal y cada
+        productor carga su usuario de TriunfoNet.
+      </Text>
+      <Stack gap="md" mt="md">
+        {isLoading && <PanelState kind="loading" bare />}
+        {isError && <PanelState kind="error" title="No se pudo cargar el usuario web service." bare />}
         {status && (
           <>
             <WsStatusLine status={status} />
             <WsForm key={`${status.username ?? ''}|${status.verifiedCode ?? ''}`} status={status} />
           </>
         )}
-      </CardContent>
-    </Card>
+      </Stack>
+    </Paper>
   )
 }
 
 function WsStatusLine({ status }: { status: TriunfoWsCredentialStatus }) {
   if (!status.configured) {
     return (
-      <p className="flex items-start gap-2 text-[13px] text-destructive">
-        <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-        Todavía sin usuario web service: las novedades de tus zonas no se pueden traer.
-      </p>
+      <Group gap={8} wrap="nowrap" align="flex-start">
+        <Text c="red" component="span" className="mt-0.5 shrink-0">
+          <TriangleAlert className="size-4" />
+        </Text>
+        <Text fz={13} c="red">
+          Todavía sin usuario web service: las novedades de tus zonas no se pueden traer.
+        </Text>
+      </Group>
     )
   }
   const when = status.verifiedAt ? new Date(status.verifiedAt).toLocaleDateString('es-AR') : null
   return (
-    <p className="flex items-start gap-2 text-[13px] text-muted-foreground">
-      <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-      Usuario {status.username}
-      {when ? ` · validado el ${when}` : ''}
-      {status.verifiedCode ? ` con el productor ${status.verifiedCode}` : ''}
-    </p>
+    <Group gap={8} wrap="nowrap" align="flex-start">
+      <Text c="green" component="span" className="mt-0.5 shrink-0">
+        <CheckCircle2 className="size-4" />
+      </Text>
+      <Text fz={13} c="dimmed">
+        Usuario {status.username}
+        {when ? ` · validado el ${when}` : ''}
+        {status.verifiedCode ? ` con el productor ${status.verifiedCode}` : ''}
+      </Text>
+    </Group>
   )
 }
 
@@ -90,50 +95,43 @@ function WsForm({ status }: { status: TriunfoWsCredentialStatus }) {
   return (
     <>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="triunfo-ws-usuario" className="text-[11px]">
-            Usuario web service
-          </Label>
-          <Input
-            id="triunfo-ws-usuario"
-            required
-            autoComplete="off"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            placeholder="WS…"
-            className="h-9 w-60"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="triunfo-ws-password" className="text-[11px]">
-            Contraseña
-          </Label>
-          <Input
-            id="triunfo-ws-password"
-            type="password"
-            required
-            autoComplete="new-password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            className="h-9 w-48"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="triunfo-ws-productor" className="text-[11px]">
-            Productor para validar
-          </Label>
-          <Input
-            id="triunfo-ws-productor"
-            inputMode="numeric"
-            required
-            value={productor}
-            onChange={e => setProductor(e.target.value)}
-            placeholder="Ej: 6130"
-            className="h-9 w-32"
-          />
-        </div>
-        <Button type="submit" size="sm" className="h-9" disabled={save.isPending}>
-          {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
+        <TextInput
+          id="triunfo-ws-usuario"
+          label="Usuario web service"
+          size="sm"
+          required
+          withAsterisk={false}
+          autoComplete="off"
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+          placeholder="WS…"
+          className="w-60"
+        />
+        <PasswordInput
+          id="triunfo-ws-password"
+          label="Contraseña"
+          size="sm"
+          required
+          withAsterisk={false}
+          autoComplete="new-password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+          className="w-48"
+        />
+        <TextInput
+          id="triunfo-ws-productor"
+          label="Productor para validar"
+          size="sm"
+          inputMode="numeric"
+          required
+          withAsterisk={false}
+          value={productor}
+          onChange={e => setProductor(e.target.value)}
+          placeholder="Ej: 6130"
+          className="w-32"
+          classNames={{ input: 'font-mono tabular-nums' }}
+        />
+        <Button type="submit" size="sm" loading={save.isPending} leftSection={<PlugZap className="size-4" />}>
           {status.configured ? 'Actualizar y validar' : 'Validar y guardar'}
         </Button>
       </form>

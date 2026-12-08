@@ -1,29 +1,24 @@
 'use client'
 
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { AlertTriangle, FileText, Loader2, Lock, RefreshCw } from 'lucide-react'
+import { Alert, Badge, Box, Button, Group, Paper, Stack, Table, Text } from '@mantine/core'
 import type { TemplateRow, TemplatesAccount, TemplatesNumber } from '@/types/api/templates'
 import { usePlatformTemplates } from '../hooks/use-platform-templates'
 import { useRole } from '../hooks/use-role'
 import { categoryLabel, messagingLimitLabel, needsAttention, qualityOf, templateStatus } from '../lib/templates-format'
-import { HEAD } from './billing-ui'
-
-const CHIP = 'inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium whitespace-nowrap'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 function NumberLine({ number }: { number: TemplatesNumber }) {
   const quality = qualityOf(number.quality)
   const limit = messagingLimitLabel(number.messagingLimit)
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px]">
-      <span className="font-medium text-ink">
+      <span className="font-mono font-medium text-ink tabular-nums">
         {number.number}
-        {number.branchName ? ` · ${number.branchName}` : ''}
+        {number.branchName ? <span className="font-sans"> · {number.branchName}</span> : ''}
       </span>
       <span className="inline-flex items-center gap-1 text-muted-foreground">
-        <span className={`size-2 rounded-full ${quality.dot}`} aria-hidden />
+        <Box w={8} h={8} bg={`${quality.color}.6`} className="rounded-full" aria-hidden />
         {quality.label}
       </span>
       {limit && <span className="text-muted-foreground">· {limit}</span>}
@@ -35,45 +30,59 @@ function TemplateLine({ template }: { template: TemplateRow }) {
   const status = templateStatus(template.status)
   const use = template.use ?? 'No la usa la plataforma'
   return (
-    <TableRow className={template.inUse ? '' : 'opacity-70'}>
-      <TableCell className="min-w-[180px] whitespace-normal pl-5">
-        <div className="break-all font-mono text-[12.5px] text-ink">{template.name}</div>
-        <div className="text-[11.5px] text-muted-foreground">{template.language}</div>
-        <div className="mt-0.5 text-[12px] text-muted-foreground md:hidden">{use}</div>
-      </TableCell>
-      <TableCell
-        className={`hidden whitespace-normal text-[13px] md:table-cell ${template.use ? 'text-ink-3' : 'text-muted-foreground'}`}
-      >
-        {use}
-      </TableCell>
-      <TableCell className="hidden text-[13px] text-ink-3 lg:table-cell">{categoryLabel(template.category)}</TableCell>
-      <TableCell className="whitespace-normal pr-5">
-        <span className={`${CHIP} ${status.classes}`}>{status.label}</span>
-        {template.reason && <div className="mt-1 text-[12px] text-red-700 dark:text-red-400">{template.reason}</div>}
+    <Table.Tr className={template.inUse ? 'align-top' : 'align-top opacity-70'}>
+      <Table.Td pl="md" miw={180}>
+        <Text className="font-mono break-all" fz={12.5}>
+          {template.name}
+        </Text>
+        <Text size="xs" c="dimmed">
+          {template.language}
+        </Text>
+        <Text size="xs" c="dimmed" mt={2} className="md:hidden">
+          {use}
+        </Text>
+      </Table.Td>
+      <Table.Td className="hidden md:table-cell">
+        <Text size="sm" c={template.use ? undefined : 'dimmed'}>
+          {use}
+        </Text>
+      </Table.Td>
+      <Table.Td className="hidden lg:table-cell">{categoryLabel(template.category)}</Table.Td>
+      <Table.Td pr="md">
+        <Badge variant="light" color={status.color} size="sm" radius="sm">
+          {status.label}
+        </Badge>
+        {template.reason && (
+          <Text size="xs" c="red" mt={4}>
+            {template.reason}
+          </Text>
+        )}
         {template.status === 'MISSING' && (
-          <div className="mt-1 text-[12px] text-muted-foreground">
+          <Text size="xs" c="dimmed" mt={4}>
             {template.managed
               ? 'Se crea sola en la próxima hora. Hasta que Meta la apruebe, los números de esta cuenta no pueden enviarla.'
               : 'Los números de esta cuenta no pueden enviarla.'}
-          </div>
+          </Text>
         )}
         {template.inUse && template.use?.endsWith('(texto anterior)') && (
-          <div className="mt-1 text-[12px] text-muted-foreground">
+          <Text size="xs" c="dimmed" mt={4}>
             Se sigue mandando hasta que Meta apruebe el texto nuevo.
-          </div>
+          </Text>
         )}
-      </TableCell>
-    </TableRow>
+      </Table.Td>
+    </Table.Tr>
   )
 }
 
 function AccountCard({ account }: { account: TemplatesAccount }) {
   const pending = needsAttention(account)
   return (
-    <Card className="gap-0 overflow-hidden border-line-2 py-0 shadow-sm">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-2 px-5 py-4">
+    <Paper withBorder radius="md" className="overflow-hidden">
+      <Group justify="space-between" align="flex-start" gap="sm" px="md" py="sm" className="border-b border-line-2">
         <div className="min-w-0">
-          <div className="text-[15px] font-semibold text-ink">{account.wabaName ?? 'Cuenta sin nombre'}</div>
+          <Text fz={14} fw={600}>
+            {account.wabaName ?? 'Cuenta sin nombre'}
+          </Text>
           <ul className="mt-1.5 space-y-1">
             {account.numbers.map(number => (
               <NumberLine key={number.number} number={number} />
@@ -81,38 +90,39 @@ function AccountCard({ account }: { account: TemplatesAccount }) {
           </ul>
         </div>
         {pending > 0 && (
-          <span
-            className={`${CHIP} border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400`}
-          >
+          <Badge variant="light" color="red" size="sm" radius="sm" tt="none">
             {pending === 1 ? '1 plantilla necesaria sin aprobar' : `${pending} plantillas necesarias sin aprobar`}
-          </span>
+          </Badge>
         )}
-      </div>
+      </Group>
       {account.error ? (
-        <p className="flex items-start gap-2 px-5 py-4 text-[13px] text-amber-800 dark:text-amber-300">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+        <Alert variant="light" color="yellow" radius="md" m="md" icon={<AlertTriangle className="size-4" />}>
           {account.error}
-        </p>
+        </Alert>
       ) : account.templates.length === 0 ? (
-        <p className="px-5 py-4 text-[13px] text-muted-foreground">Esta cuenta no tiene plantillas en Meta.</p>
+        <Text size="sm" c="dimmed" px="md" py="sm">
+          Esta cuenta no tiene plantillas en Meta.
+        </Text>
       ) : (
-        <Table className="table-fixed">
-          <TableHeader>
-            <TableRow className="border-line-2 hover:bg-transparent">
-              <TableHead className={`h-10 pl-5 md:w-[36%] lg:w-[32%] ${HEAD}`}>Plantilla</TableHead>
-              <TableHead className={`hidden md:table-cell md:w-[34%] lg:w-[30%] ${HEAD}`}>Uso</TableHead>
-              <TableHead className={`hidden lg:table-cell lg:w-[12%] ${HEAD}`}>Categoría</TableHead>
-              <TableHead className={`pr-5 ${HEAD}`}>Estado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+        <Table fz={13} verticalSpacing={8} highlightOnHover className="table-fixed">
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+              <Table.Th pl="md" className="md:w-[36%] lg:w-[32%]">
+                Plantilla
+              </Table.Th>
+              <Table.Th className="hidden md:table-cell md:w-[34%] lg:w-[30%]">Uso</Table.Th>
+              <Table.Th className="hidden lg:table-cell lg:w-[12%]">Categoría</Table.Th>
+              <Table.Th pr="md">Estado</Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {account.templates.map(template => (
               <TemplateLine key={`${template.name}:${template.language}`} template={template} />
             ))}
-          </TableBody>
+          </Table.Tbody>
         </Table>
       )}
-    </Card>
+    </Paper>
   )
 }
 
@@ -123,9 +133,9 @@ export function TemplatesView() {
 
   if (!roleLoading && !isDeveloper) {
     return (
-      <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-        <p className="text-[14px] text-muted-foreground">Acceso restringido.</p>
-      </div>
+      <PageContainer>
+        <PanelState kind="empty" icon={Lock} title="Acceso restringido." />
+      </PageContainer>
     )
   }
 
@@ -134,53 +144,54 @@ export function TemplatesView() {
     : null
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Plataforma</div>
-          <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">Plantillas</h1>
-          <p className="mt-1.5 text-[14px] text-muted-foreground">
-            Las plantillas de Meta de cada cuenta de WhatsApp: si están aprobadas, para qué las usa la plataforma y
-            cuáles le faltan. Cada plantilla vive en una sola cuenta, y un número solo puede enviar las de la suya. Los
-            avisos y los textos de las campañas se crean solos en cada cuenta, al conectar un número y una vez por hora;
-            Meta revisa cada copia. Cuando cambia el texto de un aviso, mientras Meta revisa el nuevo se sigue mandando
-            el anterior.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          {checkedAt && <span className="text-[12px] text-muted-foreground">Consultado a las {checkedAt}</span>}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="h-9 text-[12.5px]"
-          >
-            {isFetching ? <Loader2 className="size-4 animate-spin" /> : <RefreshCw className="size-4" />}
-            Consultar a Meta
-          </Button>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Plantillas"
+        icon={FileText}
+        description="Las plantillas de Meta de cada cuenta de WhatsApp: si están aprobadas, para qué las usa la plataforma y cuáles le faltan. Cada plantilla vive en una sola cuenta, y un número solo puede enviar las de la suya. Los avisos y los textos de las campañas se crean solos en cada cuenta, al conectar un número y una vez por hora; Meta revisa cada copia. Cuando cambia el texto de un aviso, mientras Meta revisa el nuevo se sigue mandando el anterior."
+        actions={
+          <>
+            {checkedAt && (
+              <Text size="xs" c="dimmed">
+                Consultado a las <span className="font-mono tabular-nums">{checkedAt}</span>
+              </Text>
+            )}
+            <Button
+              type="button"
+              size="xs"
+              variant="default"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              leftSection={
+                isFetching ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />
+              }
+            >
+              Consultar a Meta
+            </Button>
+          </>
+        }
+      />
 
-      {isError && <p className="text-[14px] text-destructive">No se pudieron consultar las plantillas.</p>}
-      {(roleLoading || isLoading) && <Skeleton className="h-[320px] rounded-xl" />}
+      {isError && <PanelState kind="error" title="No se pudieron consultar las plantillas." />}
+      {(roleLoading || isLoading) && <PanelState kind="loading" />}
       {data && data.organizations.length === 0 && (
-        <p className="text-[14px] text-muted-foreground">Ninguna organización tiene un número de WhatsApp conectado.</p>
+        <PanelState kind="empty" title="Ninguna organización tiene un número de WhatsApp conectado." />
       )}
 
-      <div className="space-y-10">
+      <Stack gap="xl">
         {data?.organizations.map(org => (
           <section key={org.id}>
-            <h2 className="mb-3 font-display text-[20px] tracking-[-0.02em] text-ink">{org.name}</h2>
-            <div className="space-y-4">
+            <Text component="h2" fz={15} fw={600} mb="sm">
+              {org.name}
+            </Text>
+            <Stack gap="sm">
               {org.accounts.map(account => (
                 <AccountCard key={account.id} account={account} />
               ))}
-            </div>
+            </Stack>
           </section>
         ))}
-      </div>
-    </div>
+      </Stack>
+    </PageContainer>
   )
 }

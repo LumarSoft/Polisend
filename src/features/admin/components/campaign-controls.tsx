@@ -1,28 +1,28 @@
 import { Lightbulb, Lock, Users } from 'lucide-react'
 import { toast } from 'sonner'
+import { Badge, Group, Paper, Switch, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { Campaign } from '@/types/api/campaigns'
 import { useCampaignSettingsActions } from '../hooks/use-campaigns'
-import { campaignReview, REVIEW_CLASSES, REVIEW_LABELS } from '../lib/campaigns-format'
-import { PanelSwitch } from './panel-switch'
-
-const CHIP = 'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium'
+import { campaignReview, REVIEW_COLORS, REVIEW_LABELS } from '../lib/campaigns-format'
 
 /** "Cómo funciona": who the campaign finds, when it writes again and what the office does, under the page's title. */
 export function CampaignHowItWorks({ steps }: { steps: string[] }) {
   if (!steps.length) return null
   return (
-    <section className="mt-4 rounded-xl border border-line-2 bg-secondary/40 px-4 py-3.5">
-      <h2 className="flex items-center gap-1.5 text-[12px] font-medium uppercase tracking-[0.12em] text-ink-3">
+    <Paper component="section" withBorder radius="md" p="md" mb="md">
+      <Group gap={6} wrap="nowrap">
         <Lightbulb className="size-3.5 text-ember-2" />
-        Cómo funciona
-      </h2>
-      <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-relaxed text-ink-3 marker:text-faint">
+        <Text component="h2" fz={14} fw={600}>
+          Cómo funciona
+        </Text>
+      </Group>
+      <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-4 text-[13px] leading-relaxed text-muted-foreground marker:text-faint">
         {steps.map(step => (
           <li key={step}>{step}</li>
         ))}
       </ul>
-    </section>
+    </Paper>
   )
 }
 
@@ -48,16 +48,21 @@ export function CampaignSwitch({ campaign }: { campaign: Campaign }) {
     )
 
   return (
-    <div className="flex items-center gap-2.5 rounded-xl border border-line-2 bg-card px-3.5 py-2.5">
-      <span className="text-[13px] font-medium text-ink">{campaign.enabled ? 'Prendida' : 'Apagada'}</span>
-      <PanelSwitch
-        on={campaign.enabled}
-        label={`${campaign.enabled ? 'Apagar' : 'Prender'} ${campaign.label}`}
-        disabled={locked && !campaign.enabled}
-        busy={busy}
-        onChange={flip}
-      />
-    </div>
+    <Paper withBorder radius="md" px="sm" py={6}>
+      <Group gap={10} wrap="nowrap">
+        <Text size="sm" fw={500}>
+          {campaign.enabled ? 'Prendida' : 'Apagada'}
+        </Text>
+        <Switch
+          size="sm"
+          checked={campaign.enabled}
+          aria-label={`${campaign.enabled ? 'Apagar' : 'Prender'} ${campaign.label}`}
+          disabled={(locked && !campaign.enabled) || busy}
+          onChange={event => flip(event.currentTarget.checked)}
+          className={busy ? 'cursor-wait' : undefined}
+        />
+      </Group>
+    </Paper>
   )
 }
 
@@ -65,29 +70,32 @@ export function CampaignSwitch({ campaign }: { campaign: Campaign }) {
 export function CampaignChips({ campaign }: { campaign: Campaign }) {
   if (!campaign.plan.included) {
     return (
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className={`${CHIP} border-line-2 bg-secondary text-muted-foreground`}>
-          <Lock className="size-3" />
+      <Group gap={6}>
+        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" leftSection={<Lock className="size-3" />}>
           {campaign.plan.byRole
             ? 'No habilitada para tu usuario'
             : campaign.plan.availableIn
               ? `Disponible en el plan ${campaign.plan.availableIn}`
               : 'No incluida en tu plan'}
-        </span>
-      </div>
+        </Badge>
+      </Group>
     )
   }
   const review = campaignReview(campaign.templates)
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span className={`${CHIP} border-line-2 bg-background text-ink-3`}>
-        <Users className="size-3" />
-        {campaign.candidates === 1 ? '1 cliente' : `${campaign.candidates.toLocaleString('es-AR')} clientes`}
-      </span>
-      <span className={`${CHIP} border-ember-ring bg-ember-soft text-ember-2`}>
-        {campaign.discountPercent}% de beneficio
-      </span>
-      <span className={`${CHIP} ${REVIEW_CLASSES[review]}`}>{REVIEW_LABELS[review]}</span>
-    </div>
+    <Group gap={6}>
+      <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" leftSection={<Users className="size-3" />}>
+        <span className="font-mono tabular-nums">
+          {campaign.candidates === 1 ? '1' : campaign.candidates.toLocaleString('es-AR')}
+        </span>{' '}
+        {campaign.candidates === 1 ? 'cliente' : 'clientes'}
+      </Badge>
+      <Badge variant="light" color="violet" size="sm" radius="sm" tt="none">
+        <span className="font-mono tabular-nums">{campaign.discountPercent}%</span> de beneficio
+      </Badge>
+      <Badge variant="light" color={REVIEW_COLORS[review]} size="sm" radius="sm" tt="none">
+        {REVIEW_LABELS[review]}
+      </Badge>
+    </Group>
   )
 }

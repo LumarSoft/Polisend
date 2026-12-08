@@ -1,8 +1,7 @@
 'use client'
 
 import { Bot, Clock, Landmark, Users } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Checkbox, Input, Text, TextInput } from '@mantine/core'
 import { WEEKDAY_LABEL, WEEKDAYS, type WeeklySchedule } from '@/types/api/business-hours'
 import { TRANSFER_BY_OFFICE } from '@/types/api/config'
 import type { OnboardWhatsappRequest } from '@/types/api/whatsapp-onboarding'
@@ -110,13 +109,8 @@ interface Props {
   errors?: Partial<Record<NumberSetupField, string>>
 }
 
-function Hint({ children }: { children: React.ReactNode }) {
-  return <p className="text-[12.5px] text-muted-foreground">{children}</p>
-}
-
-function FieldError({ message }: { message?: string }) {
-  return message ? <p className="text-[12.5px] text-destructive">{message}</p> : null
-}
+/** Hints go under the input, as everywhere in the panel's forms. */
+const BELOW: ('label' | 'input' | 'description' | 'error')[] = ['label', 'input', 'description', 'error']
 
 /**
  * The assistant of a number, asked together with the branch name before the
@@ -130,117 +124,104 @@ export function NumberSetupFields({ value, onChange, errors = {} }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="setup-bot-name">Nombre del bot</Label>
-        <div className="relative">
-          <Bot className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id={NUMBER_SETUP_INPUT_IDS.botName}
-            required
-            maxLength={60}
-            placeholder="Ej: Nico"
-            className="h-10 pl-9"
-            aria-invalid={errors.botName ? true : undefined}
-            value={value.botName}
-            onChange={e => set('botName', e.target.value)}
-          />
-        </div>
-        <Hint>Cómo se presenta el asistente en los chats de este número.</Hint>
-        <FieldError message={errors.botName} />
-      </div>
+      <TextInput
+        id={NUMBER_SETUP_INPUT_IDS.botName}
+        label="Nombre del bot"
+        required
+        withAsterisk={false}
+        maxLength={60}
+        placeholder="Ej: Nico"
+        leftSection={<Bot className="size-4" />}
+        value={value.botName}
+        onChange={e => set('botName', e.target.value)}
+        inputWrapperOrder={BELOW}
+        description="Cómo se presenta el asistente en los chats de este número."
+        error={errors.botName}
+      />
+
+      <TextInput
+        id={NUMBER_SETUP_INPUT_IDS.presentationName}
+        label="De quién es asistente"
+        required
+        withAsterisk={false}
+        maxLength={120}
+        placeholder="Ej: Vanesa Aguilar"
+        value={value.presentationName}
+        onChange={e => set('presentationName', e.target.value)}
+        inputWrapperOrder={BELOW}
+        description={
+          <>
+            El nombre de la sucursal o de quien la atiende, tal como lo conocen los clientes. Es el que el bot usa al
+            saludar y cuando responde en texto libre.
+            {presentation && (
+              <span className="mt-1 block">
+                Va a saludar así:{' '}
+                <span className="font-medium text-ink">
+                  ¡Hola! Soy {botName}, el asistente de {presentation} 👋
+                </span>
+              </span>
+            )}
+          </>
+        }
+        error={errors.presentationName}
+      />
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="setup-presentation">De quién es asistente</Label>
-        <Input
-          id={NUMBER_SETUP_INPUT_IDS.presentationName}
-          required
-          maxLength={120}
-          placeholder="Ej: Vanesa Aguilar"
-          className="h-10"
-          aria-invalid={errors.presentationName ? true : undefined}
-          value={value.presentationName}
-          onChange={e => set('presentationName', e.target.value)}
+        <TextInput
+          id={NUMBER_SETUP_INPUT_IDS.transferAlias}
+          label="Alias para transferencias"
+          required={!value.transferByOffice}
+          withAsterisk={false}
+          disabled={value.transferByOffice}
+          maxLength={60}
+          placeholder={value.transferByOffice ? 'La oficina pasa los datos' : 'Ej: TRUENO.VUELO.DELTA'}
+          leftSection={<Landmark className="size-4" />}
+          value={value.transferByOffice ? '' : value.transferAlias}
+          onChange={e => set('transferAlias', e.target.value)}
+          error={errors.transferAlias}
         />
-        <Hint>
-          El nombre de la sucursal o de quien la atiende, tal como lo conocen los clientes. Es el que el bot usa al
-          saludar y cuando responde en texto libre.
-        </Hint>
-        {presentation && (
-          <Hint>
-            Va a saludar así:{' '}
-            <span className="font-medium text-ink">
-              ¡Hola! Soy {botName}, el asistente de {presentation} 👋
-            </span>
-          </Hint>
-        )}
-        <FieldError message={errors.presentationName} />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="setup-transfer-alias">Alias para transferencias</Label>
-        <div className="relative">
-          <Landmark className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id={NUMBER_SETUP_INPUT_IDS.transferAlias}
-            required={!value.transferByOffice}
-            disabled={value.transferByOffice}
-            maxLength={60}
-            placeholder={value.transferByOffice ? 'La oficina pasa los datos' : 'Ej: TRUENO.VUELO.DELTA'}
-            className="h-10 pl-9"
-            aria-invalid={errors.transferAlias ? true : undefined}
-            value={value.transferByOffice ? '' : value.transferAlias}
-            onChange={e => set('transferAlias', e.target.value)}
-          />
-        </div>
-        <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
-          <input
-            id={NUMBER_SETUP_INPUT_IDS.transferByOffice}
-            type="checkbox"
-            className="size-4 accent-ember-2"
-            checked={value.transferByOffice}
-            onChange={e => set('transferByOffice', e.target.checked)}
-          />
-          En esta sucursal no damos alias: los datos los pasa la oficina por el chat
-        </label>
-        <Hint>
+        <Checkbox
+          id={NUMBER_SETUP_INPUT_IDS.transferByOffice}
+          size="sm"
+          checked={value.transferByOffice}
+          onChange={e => set('transferByOffice', e.target.checked)}
+          label="En esta sucursal no damos alias: los datos los pasa la oficina por el chat"
+        />
+        <Text size="xs" c="dimmed">
           {value.transferByOffice
             ? 'Si un cliente quiere pagar por transferencia, el bot le dice que la oficina le pasa los datos y les avisa en Asuntos pendientes.'
             : 'El alias que el bot da cuando un cliente quiere pagar por transferencia. El CBU, el titular y el banco se completan después en Asistente.'}
-        </Hint>
-        <FieldError message={errors.transferAlias} />
+        </Text>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="setup-staff">Personas de la oficina</Label>
-        <div className="relative">
-          <Users className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id={NUMBER_SETUP_INPUT_IDS.staff}
-            required
-            placeholder="Ej: Vanesa, Vane, Emilia, Emi"
-            className="h-10 pl-9"
-            aria-invalid={errors.staff ? true : undefined}
-            value={value.staff}
-            onChange={e => set('staff', e.target.value)}
-          />
+      <TextInput
+        id={NUMBER_SETUP_INPUT_IDS.staff}
+        label="Personas de la oficina"
+        required
+        withAsterisk={false}
+        placeholder="Ej: Vanesa, Vane, Emilia, Emi"
+        leftSection={<Users className="size-4" />}
+        value={value.staff}
+        onChange={e => set('staff', e.target.value)}
+        inputWrapperOrder={BELOW}
+        description="Separadas por coma, con las variantes con que las nombran los clientes. Si alguien escribe «Hola Vane», el bot le avisa a esa persona y sigue atendiendo."
+        error={errors.staff}
+      />
+
+      <Input.Wrapper
+        label={
+          <span className="inline-flex items-center gap-2">
+            <Clock className="size-4 text-muted-foreground" /> Horario de atención
+          </span>
+        }
+        description="Cuándo contesta la oficina de esta sucursal. Fuera de ese horario el bot avisa que responden al reabrir."
+        error={errors.weekly}
+        inputWrapperOrder={['label', 'description', 'input', 'error']}
+      >
+        <div className="mt-2">
+          <WeeklyScheduleFields value={value.weekly} onChange={weekly => set('weekly', weekly)} />
         </div>
-        <Hint>
-          Separadas por coma, con las variantes con que las nombran los clientes. Si alguien escribe «Hola Vane», el bot
-          le avisa a esa persona y sigue atendiendo.
-        </Hint>
-        <FieldError message={errors.staff} />
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label className="flex items-center gap-2">
-          <Clock className="size-4 text-muted-foreground" /> Horario de atención
-        </Label>
-        <Hint>
-          Cuándo contesta la oficina de esta sucursal. Fuera de ese horario el bot avisa que responden al reabrir.
-        </Hint>
-        <WeeklyScheduleFields value={value.weekly} onChange={weekly => set('weekly', weekly)} />
-        <FieldError message={errors.weekly} />
-      </div>
+      </Input.Wrapper>
     </div>
   )
 }

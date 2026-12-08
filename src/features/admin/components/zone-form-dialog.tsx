@@ -1,18 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
 import type { CreateZoneRequest, Zone } from '@/types/api/hierarchy'
 import { CODE_HINT, isValidCode } from '../lib/producer-code'
 
@@ -31,15 +20,18 @@ interface ZoneFormDialogProps {
 /** New zone or rename one: name and, optionally, its Triunfo code (informational for now). */
 export function ZoneFormDialog({ open, onOpenChange, zone, description, saving, onSave }: ZoneFormDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[440px]">
-        <DialogHeader>
-          <DialogTitle className="font-display text-[20px]">{zone ? 'Editar zona' : 'Nueva zona'}</DialogTitle>
-          <DialogDescription>{description}</DialogDescription>
-        </DialogHeader>
-        {open && <ZoneForm zone={zone} saving={saving} onSave={onSave} onCancel={() => onOpenChange(false)} />}
-      </DialogContent>
-    </Dialog>
+    <Modal
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      centered
+      size={440}
+      title={<Text fw={600}>{zone ? 'Editar zona' : 'Nueva zona'}</Text>}
+    >
+      <Text size="sm" c="dimmed" mb="md">
+        {description}
+      </Text>
+      {open && <ZoneForm zone={zone} saving={saving} onSave={onSave} onCancel={() => onOpenChange(false)} />}
+    </Modal>
   )
 }
 
@@ -67,43 +59,41 @@ function ZoneForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 py-2">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="zone-name">Nombre</Label>
-        <Input
+    <form onSubmit={submit}>
+      <Stack gap="md">
+        <TextInput
           id="zone-name"
+          label="Nombre"
           required
+          withAsterisk={false}
           maxLength={120}
           value={name}
-          onChange={event => setName(event.target.value)}
+          onChange={event => setName(event.currentTarget.value)}
           placeholder="Rosario"
-          autoFocus
+          data-autofocus
+          error={nameError}
         />
-        {nameError && <p className="text-[12px] text-destructive">{nameError}</p>}
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="zone-code">Código de Triunfo (opcional)</Label>
-        <Input
+        <TextInput
           id="zone-code"
+          label="Código de Triunfo (opcional)"
           maxLength={20}
           value={code}
-          onChange={event => setCode(event.target.value)}
+          onChange={event => setCode(event.currentTarget.value)}
           placeholder="R-1"
-          className="font-mono"
+          classNames={{ input: 'font-mono' }}
+          error={codeError}
+          description={codeError ? undefined : 'Si la zona tiene un código en Triunfo. Por ahora es solo informativo.'}
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
         />
-        <p className={`text-[12px] ${codeError ? 'text-destructive' : 'text-muted-foreground'}`}>
-          {codeError ?? 'Si la zona tiene un código en Triunfo. Por ahora es solo informativo.'}
-        </p>
-      </div>
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={saving}>
-          {saving && <Loader2 className="size-4 animate-spin" />}
-          {zone ? 'Guardar' : 'Crear zona'}
-        </Button>
-      </DialogFooter>
+        <Group justify="flex-end" gap="xs" mt="xs">
+          <Button type="button" variant="default" onClick={onCancel}>
+            Cancelar
+          </Button>
+          <Button type="submit" loading={saving}>
+            {zone ? 'Guardar' : 'Crear zona'}
+          </Button>
+        </Group>
+      </Stack>
     </form>
   )
 }

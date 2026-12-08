@@ -1,20 +1,9 @@
 'use client'
 
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowRightLeft, Info, Loader2, MailCheck, Send, ShieldOff } from 'lucide-react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { ArrowRightLeft, Info, MailCheck, Send, ShieldOff } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Alert, Button, Group, Loader, Modal, Text } from '@mantine/core'
 import type { NetworkUser, NetworkUserRole } from '@/types/api/hierarchy'
 import type { ZoneKey } from '../lib/network'
 import { useNetworkUserForm, type NetworkUserFormState, type SavedResult } from '../hooks/use-network-user-form'
@@ -32,6 +21,7 @@ import {
 } from './user-access-fields'
 import type { AccountAccessAction } from '../hooks/use-account-access'
 import { AccountAccessDialog } from './account-access-dialog'
+import { PanelState } from './panel-ui'
 import { UserDataFields } from './user-data-fields'
 
 interface UserFormDialogProps {
@@ -52,7 +42,9 @@ interface UserFormDialogProps {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{title}</h3>
+      <Text component="h3" fz={11} fw={500} tt="uppercase" lts="0.12em" c="dimmed">
+        {title}
+      </Text>
       {children}
     </section>
   )
@@ -60,10 +52,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Note({ children }: { children: ReactNode }) {
   return (
-    <p className="flex items-start gap-2 text-[12.5px] text-muted-foreground">
+    <Text size="xs" c="dimmed" className="flex items-start gap-2">
       <Info className="mt-0.5 size-3.5 shrink-0" />
       <span>{children}</span>
-    </p>
+    </Text>
   )
 }
 
@@ -166,47 +158,48 @@ function CodesSection({ form, onEditCodes }: { form: NetworkUserFormState; onEdi
 function RestoreDialog({ form }: { form: NetworkUserFormState }) {
   const { fields } = form
   return (
-    <AlertDialog open={form.restoreUserId !== null} onOpenChange={open => !open && form.cancelRestore()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Ese correo es de un usuario eliminado</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div className="flex flex-col gap-2">
-              <span>
-                Podés restaurar a <span className="font-medium text-ink">{fields.email}</span> como{' '}
-                {roleLabel(fields.role)} de <span className="font-medium text-ink">{form.restorePrincipalName}</span>
-                {fields.role === ROLES.admin ? ', con los códigos que marcaste' : ''}. No recupera nada de antes: ni el
-                rol, ni los códigos, ni la verificación en dos pasos.
-              </span>
-              {form.restoreMayMiss && (
-                <span>
-                  Solo vuelve si estaba en {form.restorePrincipalName}. Si era de otro principal, no cambia nada y te lo
-                  decimos.
-                </span>
-              )}
-              <span>
-                {fields.password && !form.isDeveloper
-                  ? 'Va a entrar con la contraseña que escribiste.'
-                  : 'No le ponemos contraseña: le mandamos un enlace a su correo para que elija la suya.'}
-              </span>
-              {form.platformNotice && <span>{form.platformNotice}</span>}
-            </div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={form.restoring}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={form.restoring}
-            onClick={e => {
-              e.preventDefault()
-              form.restore()
-            }}
-          >
-            {form.restoring ? 'Restaurando…' : 'Restaurar'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Modal
+      opened={form.restoreUserId !== null}
+      onClose={() => form.cancelRestore()}
+      closeOnClickOutside={!form.restoring}
+      closeOnEscape={!form.restoring}
+      withCloseButton={false}
+      centered
+      title={<Text fw={600}>Ese correo es de un usuario eliminado</Text>}
+    >
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground">
+        <span>
+          Podés restaurar a <span className="font-medium text-foreground">{fields.email}</span> como{' '}
+          {roleLabel(fields.role)} de <span className="font-medium text-foreground">{form.restorePrincipalName}</span>
+          {fields.role === ROLES.admin ? ', con los códigos que marcaste' : ''}. No recupera nada de antes: ni el rol,
+          ni los códigos, ni la verificación en dos pasos.
+        </span>
+        {form.restoreMayMiss && (
+          <span>
+            Solo vuelve si estaba en {form.restorePrincipalName}. Si era de otro principal, no cambia nada y te lo
+            decimos.
+          </span>
+        )}
+        <span>
+          {fields.password && !form.isDeveloper
+            ? 'Va a entrar con la contraseña que escribiste.'
+            : 'No le ponemos contraseña: le mandamos un enlace a su correo para que elija la suya.'}
+        </span>
+        {form.platformNotice && <span>{form.platformNotice}</span>}
+      </div>
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={() => form.cancelRestore()} disabled={form.restoring}>
+          Cancelar
+        </Button>
+        <Button
+          onClick={() => form.restore()}
+          disabled={form.restoring}
+          leftSection={form.restoring ? <Loader size={14} color="currentColor" /> : undefined}
+        >
+          {form.restoring ? 'Restaurando…' : 'Restaurar'}
+        </Button>
+      </Group>
+    </Modal>
   )
 }
 
@@ -217,6 +210,7 @@ function UserForm({
   defaultRole,
   onEditCodes,
   onDone,
+  onNestedChange,
 }: {
   user: NetworkUser | null
   defaultPrincipalId: number | null
@@ -224,6 +218,8 @@ function UserForm({
   defaultRole?: NetworkUserRole
   onEditCodes?: () => void
   onDone: () => void
+  /** A confirmation is open over the form: Esc and a click outside close only that one. */
+  onNestedChange: (nested: boolean) => void
 }) {
   const saved = ({ title, description }: SavedResult) => {
     toast.success(title, description ? { description } : undefined)
@@ -233,27 +229,29 @@ function UserForm({
   const [accessAction, setAccessAction] = useState<AccountAccessAction | null>(null)
   const { fields } = form
 
+  const nested = form.restoreUserId !== null || accessAction !== null
+  useEffect(() => {
+    onNestedChange(nested)
+  }, [nested, onNestedChange])
+  useEffect(() => () => onNestedChange(false), [onNestedChange])
+
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault()
     form.submit()
   }
 
   if (form.optionsLoading) {
-    return (
-      <div className="flex justify-center p-10">
-        <Loader2 className="size-5 animate-spin text-muted-foreground" />
-      </div>
-    )
+    return <PanelState kind="loading" />
   }
   if (form.optionsError) {
-    return <p className="p-6 text-center text-[14px] text-destructive">No se pudo cargar tu red. Probá de nuevo.</p>
+    return <PanelState kind="error" bare title="No se pudo cargar tu red. Probá de nuevo." />
   }
 
   const passwordMode = form.isDeveloper ? (form.isEdit ? 'link' : 'invitation') : form.isEdit ? 'change' : 'optional'
 
   return (
     <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto p-4">
         <Section title="Datos">
           <UserDataFields
             idPrefix="network-user"
@@ -267,29 +265,31 @@ function UserForm({
             emailReadOnly={form.isEdit && form.isDeveloper}
           />
           {user && (
-            <div className="flex flex-wrap items-center gap-2">
+            <Group gap="xs">
               <Button
                 type="button"
-                variant="outline"
-                className="h-9 border-line-2"
+                variant="default"
+                size="xs"
+                leftSection={<Send className="size-3.5" />}
                 onClick={() => setAccessAction('password-setup')}
               >
-                <Send className="size-4" />
                 Mandar enlace para elegir contraseña
               </Button>
               {user.twoFactorEnabled && !form.isSelf && (
                 <Button
                   type="button"
-                  variant="outline"
-                  className="h-9 border-line-2"
+                  variant="default"
+                  size="xs"
+                  leftSection={<ShieldOff className="size-3.5" />}
                   onClick={() => setAccessAction('reset-two-factor')}
                 >
-                  <ShieldOff className="size-4" />
                   Reiniciar verificación en dos pasos
                 </Button>
               )}
-              <span className="text-[12px] text-muted-foreground">El enlace le llega a su correo actual.</span>
-            </div>
+              <Text size="xs" c="dimmed">
+                El enlace le llega a su correo actual.
+              </Text>
+            </Group>
           )}
         </Section>
 
@@ -308,40 +308,53 @@ function UserForm({
         <CodesSection form={form} onEditCodes={onEditCodes} />
 
         {(form.summary || form.credentialsNote || form.moveNote) && (
-          <div className="flex flex-col gap-1.5 rounded-lg border border-ember-2/30 bg-ember-soft/50 p-3.5">
-            {form.summary && <p className="text-[13.5px] font-medium text-ink">{form.summary}</p>}
-            {form.moveNote && (
-              <p className="flex items-start gap-2 text-[12.5px] text-ink-3">
-                <ArrowRightLeft className="mt-0.5 size-3.5 shrink-0" />
-                {form.moveNote}
-              </p>
-            )}
-            {form.credentialsNote && (
-              <p className="flex items-start gap-2 text-[12.5px] text-ink-3">
-                <MailCheck className="mt-0.5 size-3.5 shrink-0" />
-                {form.credentialsNote}
-              </p>
-            )}
-            {form.platformNotice && <p className="text-[12px] text-muted-foreground">{form.platformNotice}</p>}
-          </div>
+          <Alert variant="light" color="violet" radius="md" p="sm">
+            <div className="flex flex-col gap-1.5">
+              {form.summary && (
+                <Text size="sm" fw={500}>
+                  {form.summary}
+                </Text>
+              )}
+              {form.moveNote && (
+                <Text size="xs" className="flex items-start gap-2 text-ink-3">
+                  <ArrowRightLeft className="mt-0.5 size-3.5 shrink-0" />
+                  {form.moveNote}
+                </Text>
+              )}
+              {form.credentialsNote && (
+                <Text size="xs" className="flex items-start gap-2 text-ink-3">
+                  <MailCheck className="mt-0.5 size-3.5 shrink-0" />
+                  {form.credentialsNote}
+                </Text>
+              )}
+              {form.platformNotice && (
+                <Text size="xs" c="dimmed">
+                  {form.platformNotice}
+                </Text>
+              )}
+            </div>
+          </Alert>
         )}
 
         {form.errorMessage && (
-          <p role="alert" className="text-[13px] text-destructive">
+          <Text role="alert" size="sm" c="red">
             {form.errorMessage}
-          </p>
+          </Text>
         )}
       </div>
 
-      <div className="flex flex-col-reverse gap-2 border-t border-line-2 bg-muted/50 p-4 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" onClick={onDone}>
+      <Group justify="flex-end" gap="xs" p="md" className="border-t border-line-2 bg-secondary/40">
+        <Button type="button" variant="default" onClick={onDone}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={form.saving}>
-          {form.saving && <Loader2 className="size-4 animate-spin" />}
+        <Button
+          type="submit"
+          disabled={form.saving}
+          leftSection={form.saving ? <Loader size={14} color="currentColor" /> : undefined}
+        >
           {form.saving ? 'Guardando…' : form.isEdit ? 'Guardar cambios' : 'Crear usuario'}
         </Button>
-      </div>
+      </Group>
 
       <RestoreDialog form={form} />
       {user && (
@@ -367,35 +380,51 @@ export function UserFormDialog({
   onEditCodes,
 }: UserFormDialogProps) {
   const isEdit = user !== null
+  // While a confirmation is open over the form (restore, password link, 2FA reset), Esc closes only that one.
+  const [nested, setNested] = useState(false)
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[92vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[620px]">
-        <DialogHeader className="border-b border-line-2 p-5">
-          <DialogTitle className="font-display text-[20px]">{isEdit ? 'Editar usuario' : 'Nuevo usuario'}</DialogTitle>
-          <DialogDescription>
+    <Modal
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      closeOnEscape={!nested}
+      closeOnClickOutside={!nested}
+      centered
+      size={620}
+      padding={0}
+      title={
+        <div>
+          <Text fw={600}>{isEdit ? 'Editar usuario' : 'Nuevo usuario'}</Text>
+          <Text size="sm" c="dimmed" mt={2}>
             {isEdit
               ? `${user.name || user.email} · ${user.principal.name}`
               : 'Sus datos, su rol y qué principal y códigos va a ver.'}
-          </DialogDescription>
-        </DialogHeader>
-        {open && (
-          <UserForm
-            key={user?.id ?? 'new'}
-            user={user}
-            defaultPrincipalId={defaultPrincipalId}
-            defaultZoneKey={defaultZoneKey}
-            defaultRole={defaultRole}
-            onEditCodes={
-              onEditCodes &&
-              (() => {
-                onOpenChange(false)
-                onEditCodes()
-              })
-            }
-            onDone={() => onOpenChange(false)}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
+          </Text>
+        </div>
+      }
+      classNames={{
+        content: 'flex flex-col overflow-hidden',
+        header: 'items-start border-b border-line-2 px-4 py-3',
+        body: 'flex min-h-0 flex-1 flex-col',
+      }}
+    >
+      {open && (
+        <UserForm
+          key={user?.id ?? 'new'}
+          user={user}
+          defaultPrincipalId={defaultPrincipalId}
+          defaultZoneKey={defaultZoneKey}
+          defaultRole={defaultRole}
+          onEditCodes={
+            onEditCodes &&
+            (() => {
+              onOpenChange(false)
+              onEditCodes()
+            })
+          }
+          onDone={() => onOpenChange(false)}
+          onNestedChange={setNested}
+        />
+      )}
+    </Modal>
   )
 }

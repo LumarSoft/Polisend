@@ -1,15 +1,11 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import Link from 'next/link'
-import { Bot, Clock, ImageIcon, Loader2, PlugZap, ShieldCheck, Smartphone, Tags, UserRound } from 'lucide-react'
+import { Bot, Clock, ImageIcon, PlugZap, Settings, ShieldCheck, Smartphone, Tags, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Alert, Anchor, Button, Checkbox, Paper, Skeleton, Stack, Tabs, Text, TextInput } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import { useProfile } from '../hooks/use-profile'
 import { useProducerConfig } from '../hooks/use-producer-config'
 import { useUpdateProducerConfig } from '../hooks/use-update-producer-config'
@@ -35,6 +31,7 @@ import { TriunfoCodeCredentialsSection } from './triunfo-code-credentials-sectio
 import { splitNames } from '../lib/number-assistant-form'
 import { useUrlTab } from '../hooks/use-panel-link'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** "Mili, Milagros" → ["Mili", "Milagros"]. */
 /** How the bot names the organization: its name and an optional short name ("Seguros del Litoral (SDL)"). */
@@ -43,21 +40,53 @@ interface OrgNaming {
   shortName: string | null
 }
 
+/** One settings block: a bordered paper with a 14 px title and a dimmed line under it. */
+function SettingsCard({
+  title,
+  description,
+  className,
+  children,
+  ...rest
+}: {
+  title: ReactNode
+  description?: ReactNode
+  className?: string
+  children?: ReactNode
+  'data-help'?: string
+}) {
+  return (
+    <Paper withBorder radius="md" p="md" className={cn('max-w-xl', className)} {...rest}>
+      <Text component="h2" fz={14} fw={600}>
+        {title}
+      </Text>
+      {description && (
+        <Text fz={13} c="dimmed" mt={4}>
+          {description}
+        </Text>
+      )}
+      {children && <div className="mt-4">{children}</div>}
+    </Paper>
+  )
+}
+
 /** Reminds the SuperAdmin that this is the whole organization's; each number's own assistant is in Números. */
 function OwnNumberHint() {
   return (
-    <div className="flex max-w-xl gap-3 rounded-xl border border-ember-ring bg-ember-soft px-4 py-3 text-[13px] text-ink-3">
-      <Smartphone className="mt-0.5 size-4 shrink-0 text-ember-2" />
-      <p>
-        Esto vale para los números que no tienen lo suyo. El bot se enciende y se apaga en cada número, y cada número
-        tiene sus feriados y pausas; también se le puede dar su propio nombre, personas, horario y datos. Todo eso está
-        en{' '}
-        <Link href="/admin/numeros" className="font-medium text-ember-2 underline-offset-2 hover:underline">
-          Números → Asistente
-        </Link>
-        .
-      </p>
-    </div>
+    <Alert
+      variant="light"
+      color="violet"
+      radius="md"
+      icon={<Smartphone className="size-4" />}
+      className="max-w-xl"
+      styles={{ message: { fontSize: 13 } }}
+    >
+      Esto vale para los números que no tienen lo suyo. El bot se enciende y se apaga en cada número, y cada número
+      tiene sus feriados y pausas; también se le puede dar su propio nombre, personas, horario y datos. Todo eso está en{' '}
+      <Anchor component={Link} href="/admin/numeros" fz={13} fw={500}>
+        Números → Asistente
+      </Anchor>
+      .
+    </Alert>
   )
 }
 
@@ -67,19 +96,20 @@ function OwnNumberHint() {
  */
 function OrganizationOnlyHint({ what }: { what: string }) {
   return (
-    <div className="flex max-w-xl gap-3 rounded-xl border border-ember-ring bg-ember-soft px-4 py-3 text-[13px] text-ink-3">
-      <Smartphone className="mt-0.5 size-4 shrink-0 text-ember-2" />
-      <p>
-        Esto es de toda la organización y solo un SuperAdmin lo cambia. {what} se cambia en{' '}
-        <Link
-          href="/admin/configuracion?tab=asistente"
-          className="font-medium text-ember-2 underline-offset-2 hover:underline"
-        >
-          Configuración → Asistente
-        </Link>
-        .
-      </p>
-    </div>
+    <Alert
+      variant="light"
+      color="violet"
+      radius="md"
+      icon={<Smartphone className="size-4" />}
+      className="max-w-xl"
+      styles={{ message: { fontSize: 13 } }}
+    >
+      Esto es de toda la organización y solo un SuperAdmin lo cambia. {what} se cambia en{' '}
+      <Anchor component={Link} href="/admin/configuracion?tab=asistente" fz={13} fw={500}>
+        Configuración → Asistente
+      </Anchor>
+      .
+    </Alert>
   )
 }
 
@@ -123,70 +153,57 @@ function BotConfigForm({
     : `Soy el asistente de ${org.name}${org.shortName ? ` (${org.shortName})` : ''}`
 
   return (
-    <Card data-help="config-bot" className="max-w-xl border-line-2 shadow-sm">
-      <form onSubmit={handleSubmit} className="contents">
-        <CardHeader>
-          <CardTitle className="font-display text-[18px]">Asistente de WhatsApp</CardTitle>
-          <CardDescription>
-            Elegí el nombre con el que el bot se presenta. Si lo dejás vacío, se presenta como “el asistente de{' '}
-            {org.shortName ?? org.name}”. Vale para todos los números que no tengan uno propio (Números → Asistente).
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <fieldset disabled={!canEdit} className="flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="bot-name">Nombre del asistente</Label>
-              <div className="relative">
-                <Bot className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="bot-name"
-                  type="text"
-                  maxLength={60}
-                  placeholder="Ej: NICO (dejá vacío para no usar nombre)"
-                  className="h-10 pl-9"
-                  value={botName}
-                  onChange={e => setBotName(e.target.value)}
-                />
-              </div>
-              <p className="text-[12.5px] text-muted-foreground">
+    <SettingsCard
+      data-help="config-bot"
+      title="Asistente de WhatsApp"
+      description={
+        <>
+          Elegí el nombre con el que el bot se presenta. Si lo dejás vacío, se presenta como “el asistente de{' '}
+          {org.shortName ?? org.name}”. Vale para todos los números que no tengan uno propio (Números → Asistente).
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit}>
+        <fieldset disabled={!canEdit} className="flex flex-col gap-4">
+          <TextInput
+            id="bot-name"
+            label="Nombre del asistente"
+            type="text"
+            maxLength={60}
+            placeholder="Ej: NICO (dejá vacío para no usar nombre)"
+            leftSection={<Bot className="size-4" />}
+            value={botName}
+            onChange={e => setBotName(e.target.value)}
+            inputWrapperOrder={['label', 'input', 'description', 'error']}
+            description={
+              <>
                 Vista previa: <span className="text-ink">{preview}</span>
-              </p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="staff-names">Personas de la oficina</Label>
-              <Input
-                id="staff-names"
-                type="text"
-                maxLength={200}
-                placeholder="Ej: Mili, Milagros"
-                className="h-10"
-                value={staff}
-                onChange={e => setStaff(e.target.value)}
-              />
-              <p className="text-[12.5px] text-muted-foreground">
-                Separados por coma. Si un cliente le escribe a alguien por su nombre (“Hola Mili”), el bot le avisa a
-                esa persona en Asuntos pendientes y sigue atendiendo al cliente.
-              </p>
-            </div>
-          </fieldset>
-        </CardContent>
-        <CardFooter>
+              </>
+            }
+          />
+          <TextInput
+            id="staff-names"
+            label="Personas de la oficina"
+            type="text"
+            maxLength={200}
+            placeholder="Ej: Mili, Milagros"
+            value={staff}
+            onChange={e => setStaff(e.target.value)}
+            inputWrapperOrder={['label', 'input', 'description', 'error']}
+            description="Separados por coma. Si un cliente le escribe a alguien por su nombre (“Hola Mili”), el bot le avisa a esa persona en Asuntos pendientes y sigue atendiendo al cliente."
+          />
+        </fieldset>
+        <div className="mt-4">
           {canEdit ? (
-            <Button type="submit" disabled={!hasChanges || updateConfig.isPending} className="h-10">
-              {updateConfig.isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" /> Guardando…
-                </>
-              ) : (
-                'Guardar cambios'
-              )}
+            <Button type="submit" size="sm" disabled={!hasChanges} loading={updateConfig.isPending}>
+              Guardar cambios
             </Button>
           ) : (
             <SuperAdminOnlyNote />
           )}
-        </CardFooter>
+        </div>
       </form>
-    </Card>
+    </SettingsCard>
   )
 }
 
@@ -206,30 +223,40 @@ const TAB_VALUES = TABS.map(tab => tab.value)
 const OWNER_TABS = TABS.filter(tab => tab.value === 'cuenta' || tab.value === 'marca' || tab.value === 'triunfo')
 const OWNER_TAB_VALUES = OWNER_TABS.map(tab => tab.value)
 
+/** The tab strip of both Configuraciones; `data-help` per tab, for the guided tours. */
+function SettingsTabList({ tabs }: { tabs: readonly (typeof TABS)[number][] }) {
+  return (
+    <Tabs.List className="flex-wrap">
+      {tabs.map(item => (
+        <Tabs.Tab
+          key={item.value}
+          value={item.value}
+          data-help={`config-${item.value}`}
+          leftSection={<item.icon className="size-4" />}
+          fz={13}
+        >
+          {item.label}
+        </Tabs.Tab>
+      ))}
+    </Tabs.List>
+  )
+}
+
 /** Whether the panel lists inactive and Triunfo-blocked codes (Mi red, Usuarios › Productores, the filters). */
 function HiddenCodesCard() {
   const [show, setShow] = useShowHiddenCodes()
   return (
-    <Card className="max-w-xl border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="font-display text-[18px]">Códigos de productor</CardTitle>
-        <CardDescription>
-          Los códigos inactivos y los que Triunfo bloqueó (no admiten pólizas nuevas, renovaciones ni endosos) no se
-          muestran en Mi red, en Usuarios ni en los filtros. Se recuerda en este navegador.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <label className="flex items-center gap-2.5 text-[14px] text-ink">
-          <input
-            type="checkbox"
-            checked={show}
-            onChange={event => setShow(event.target.checked)}
-            className="size-4 accent-ember"
-          />
-          Mostrar códigos inactivos y bloqueados
-        </label>
-      </CardContent>
-    </Card>
+    <SettingsCard
+      title="Códigos de productor"
+      description="Los códigos inactivos y los que Triunfo bloqueó (no admiten pólizas nuevas, renovaciones ni endosos) no se muestran en Mi red, en Usuarios ni en los filtros. Se recuerda en este navegador."
+    >
+      <Checkbox
+        size="xs"
+        checked={show}
+        onChange={event => setShow(event.currentTarget.checked)}
+        label="Mostrar códigos inactivos y bloqueados"
+      />
+    </SettingsCard>
   )
 }
 
@@ -239,23 +266,22 @@ function OwnerLogoCard() {
   const { data: home } = useHomeProfile(homePrincipalId)
   const { upload, remove } = useOwnLogo(homePrincipalId ?? undefined)
   return (
-    <Card className="max-w-xl border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="font-display text-[18px]">Tu logo</CardTitle>
-        <CardDescription>
+    <SettingsCard
+      title="Tu logo"
+      description={
+        <>
           El de tu organización{home?.organization ? ` (${home.organization.displayName})` : ''}: se ve en el panel y en
           la credencial que se imprime para sus asegurados. PNG, JPG o WebP de hasta 2 MB; se guarda en un cuadrado. El
           logo de cada principal lo carga su SuperAdmin.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        {home ? (
-          <LogoUploader brand={brandOf(home.organization, home.role)} upload={upload} remove={remove} canEdit />
-        ) : (
-          <Skeleton className="h-24 w-full" />
-        )}
-      </CardContent>
-    </Card>
+        </>
+      }
+    >
+      {home ? (
+        <LogoUploader brand={brandOf(home.organization, home.role)} upload={upload} remove={remove} canEdit />
+      ) : (
+        <Skeleton h={96} radius="md" />
+      )}
+    </SettingsCard>
   )
 }
 
@@ -263,45 +289,36 @@ function OwnerLogoCard() {
 function OwnerSettingsView() {
   const [tab, setTab] = useUrlTab(OWNER_TAB_VALUES, 'cuenta')
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8 md:py-10">
-      <div className="mb-7">
-        <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Configuración</div>
-        <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">Configuración</h1>
-        <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
-          Tu cuenta, tu logo y el usuario web service de tus zonas. El asistente, los horarios, los precios, las
-          coberturas y el acceso a Triunfo de cada principal los configura su SuperAdmin.
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Configuración"
+        icon={Settings}
+        description="Tu cuenta, tu logo y el usuario web service de tus zonas. El asistente, los horarios, los precios, las coberturas y el acceso a Triunfo de cada principal los configura su SuperAdmin."
+      />
 
-      <Tabs value={tab} onValueChange={value => setTab(value as (typeof OWNER_TAB_VALUES)[number])}>
-        <TabsList variant="line" className="h-auto max-w-full flex-wrap justify-start gap-1">
-          {OWNER_TABS.map(item => (
-            <TabsTrigger
-              key={item.value}
-              value={item.value}
-              data-help={`config-${item.value}`}
-              className="gap-1.5 px-3 py-1.5 text-[13.5px]"
-            >
-              <item.icon className="size-4" />
-              {item.label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <Tabs
+        value={tab}
+        onChange={value => value && setTab(value as (typeof OWNER_TAB_VALUES)[number])}
+        keepMounted={false}
+      >
+        <SettingsTabList tabs={OWNER_TABS} />
 
-        <TabsContent value="cuenta" className="mt-6 space-y-5">
-          <MyAccountSection />
-          <HiddenCodesCard />
-        </TabsContent>
+        <Tabs.Panel value="cuenta" pt="lg">
+          <Stack gap="md">
+            <MyAccountSection />
+            <HiddenCodesCard />
+          </Stack>
+        </Tabs.Panel>
 
-        <TabsContent value="marca" className="mt-6">
+        <Tabs.Panel value="marca" pt="lg">
           <OwnerLogoCard />
-        </TabsContent>
+        </Tabs.Panel>
 
-        <TabsContent value="triunfo" className="mt-6">
+        <Tabs.Panel value="triunfo" pt="lg">
           <TriunfoWsSection />
-        </TabsContent>
+        </Tabs.Panel>
       </Tabs>
-    </div>
+    </PageContainer>
   )
 }
 
@@ -310,34 +327,23 @@ function LogoCard({ canEdit }: { canEdit: boolean }) {
   const brand = usePanelBrand()
   const { upload, remove } = useOwnLogo()
   return (
-    <Card className="max-w-xl border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="font-display text-[18px]">Logo de la organización</CardTitle>
-        <CardDescription>
-          Se ve en el panel y en la credencial que se imprime para los asegurados. PNG, JPG o WebP de hasta 2 MB; se
-          guarda en un cuadrado. Sin logo se muestran las iniciales.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <SettingsCard
+      title="Logo de la organización"
+      description="Se ve en el panel y en la credencial que se imprime para los asegurados. PNG, JPG o WebP de hasta 2 MB; se guarda en un cuadrado. Sin logo se muestran las iniciales."
+    >
+      <Stack gap="sm">
         <LogoUploader brand={brand} upload={upload} remove={remove} canEdit={canEdit} />
         {!canEdit && <SuperAdminOnlyNote />}
-      </CardContent>
-    </Card>
+      </Stack>
+    </SettingsCard>
   )
 }
 
 function FormSkeleton() {
   return (
-    <Card className="max-w-xl border-line-2">
-      <CardHeader>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-4 w-64" />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </CardContent>
-    </Card>
+    <Paper withBorder radius="md" className="max-w-xl">
+      <PanelState kind="loading" bare />
+    </Paper>
   )
 }
 
@@ -358,7 +364,7 @@ function PrincipalSettingsView() {
   const [tab, setTab] = useUrlTab(TAB_VALUES, 'cuenta')
 
   const organizationAssistant = config ? (
-    <div className="space-y-5">
+    <Stack gap="md">
       {canManageOrg && <OwnNumberHint />}
       <BotConfigForm
         key={`${config.botName ?? ''}|${(config.staffNames ?? []).join(',')}`}
@@ -371,75 +377,63 @@ function PrincipalSettingsView() {
         canEdit={canEditOrg}
       />
       <BotProfileSection canEdit={canEditOrg} />
-    </div>
+    </Stack>
   ) : (
     <FormSkeleton />
   )
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-5 py-8 md:px-8 md:py-10">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Configuración</div>
-          <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">
-            Configuración
-          </h1>
-          <p className="mt-1.5 text-[14px] text-muted-foreground">
-            Gestioná tu cuenta, el asistente de WhatsApp, los horarios de atención y los precios.
-          </p>
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Configuración"
+        icon={Settings}
+        description="Gestioná tu cuenta, el asistente de WhatsApp, los horarios de atención y los precios."
+      />
 
-      <>
-        <Tabs value={tab} onValueChange={value => setTab(value as (typeof TAB_VALUES)[number])}>
-          <TabsList variant="line" className="h-auto max-w-full flex-wrap justify-start gap-1">
-            {TABS.map(tab => (
-              <TabsTrigger
-                key={tab.value}
-                value={tab.value}
-                data-help={`config-${tab.value}`}
-                className="gap-1.5 px-3 py-1.5 text-[13.5px]"
-              >
-                <tab.icon className="size-4" />
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+      <Tabs value={tab} onChange={value => value && setTab(value as (typeof TAB_VALUES)[number])} keepMounted={false}>
+        <SettingsTabList tabs={TABS} />
 
-          <TabsContent value="cuenta" className="mt-6 space-y-5">
+        <Tabs.Panel value="cuenta" pt="lg">
+          <Stack gap="md">
             <MyAccountSection />
             {canManageOrg && <HiddenCodesCard />}
-          </TabsContent>
+          </Stack>
+        </Tabs.Panel>
 
-          <TabsContent value="asistente" className="mt-6">
-            {isAdmin ? <OwnNumberSettings fallback={organizationAssistant} /> : organizationAssistant}
-          </TabsContent>
+        <Tabs.Panel value="asistente" pt="lg">
+          {isAdmin ? <OwnNumberSettings fallback={organizationAssistant} /> : organizationAssistant}
+        </Tabs.Panel>
 
-          <TabsContent value="marca" className="mt-6">
-            <LogoCard canEdit={canManageOrg} />
-          </TabsContent>
+        <Tabs.Panel value="marca" pt="lg">
+          <LogoCard canEdit={canManageOrg} />
+        </Tabs.Panel>
 
-          <TabsContent value="horarios" className="mt-6 space-y-5">
+        <Tabs.Panel value="horarios" pt="lg">
+          <Stack gap="md">
             {isAdmin && <OrganizationOnlyHint what="El horario y los feriados de tu número" />}
             <BusinessHoursSection canEdit={canEditOrg} />
-          </TabsContent>
+          </Stack>
+        </Tabs.Panel>
 
-          <TabsContent value="coberturas" className="mt-6 space-y-5">
+        <Tabs.Panel value="coberturas" pt="lg">
+          <Stack gap="md">
             {isAdmin && <OrganizationOnlyHint what="Qué coberturas ofrece tu número, cuál recomienda y en qué orden" />}
             <CoverageSettingsSection canEdit={canEditOrg} />
             <MotoCoverageSettingsSection canEdit={canEditOrg} />
-          </TabsContent>
+          </Stack>
+        </Tabs.Panel>
 
-          <TabsContent value="precios" className="mt-6">
-            <PricingPlansSection canEdit={canEditOrg} />
-          </TabsContent>
+        <Tabs.Panel value="precios" pt="lg">
+          <PricingPlansSection canEdit={canEditOrg} />
+        </Tabs.Panel>
 
-          <TabsContent value="triunfo" className="mt-6 space-y-5">
+        <Tabs.Panel value="triunfo" pt="lg">
+          <Stack gap="md">
             <TriunfoSettingsSection canEdit={canEditOrg} />
             <TriunfoCodeCredentialsSection manager={canManageOrg} />
-          </TabsContent>
-        </Tabs>
-      </>
-    </div>
+          </Stack>
+        </Tabs.Panel>
+      </Tabs>
+    </PageContainer>
   )
 }

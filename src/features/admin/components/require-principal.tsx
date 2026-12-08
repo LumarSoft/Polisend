@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Building2 } from 'lucide-react'
+import { Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { NO_ZONE } from '../lib/network'
 import { NetworkFilter } from './network-filter'
@@ -24,17 +25,19 @@ export function RequirePrincipal({
 
   const title = zone && zone.key !== NO_ZONE ? `Elegí un principal de la zona ${zone.name}` : 'Elegí un principal'
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 px-5 py-16 text-center md:px-8">
-      <div className="flex size-12 items-center justify-center rounded-full bg-ember-soft text-ember-2">
+    <Stack align="center" gap="md" ta="center" maw={768} mx="auto" w="100%" px="md" py={64}>
+      <ThemeIcon variant="light" size={44} radius="xl">
         <Building2 className="size-5" />
-      </div>
+      </ThemeIcon>
       <div>
-        <h2 className="font-display text-[22px] tracking-[-0.02em] text-ink">{title}</h2>
-        <p className="mt-1.5 text-[14px] text-muted-foreground">
+        <Title order={2} fz={18} fw={600}>
+          {title}
+        </Title>
+        <Text size="sm" c="dimmed" mt={6}>
           Las pantallas de trabajo muestran un principal por vez: elegilo para ver sus datos.
-        </p>
+        </Text>
       </div>
       {showFilter && <NetworkFilter showProducer={false} className="justify-center" />}
-    </div>
+    </Stack>
   )
 }

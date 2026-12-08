@@ -1,35 +1,26 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { AlertTriangle, Bot, Loader2, Phone, Plus, PowerOff, Trash2 } from 'lucide-react'
+import { AlertTriangle, Bot, Coins, Phone, Plus, PowerOff, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Input,
+  Modal,
+  Paper,
+  Select,
+  Skeleton,
+  Stack,
+  Table,
+  Text,
+  TextInput,
+} from '@mantine/core'
 import { BranchNameField } from './branch-name-field'
 import { ConectarWhatsapp } from './conectar-whatsapp'
-import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
 import type { AdminPhoneNumber } from '@/types/api/phone-numbers'
 import { useRole } from '../hooks/use-role'
 import { useProducerCodes } from '../hooks/use-producer-codes'
@@ -46,8 +37,12 @@ import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
 import { TokensHint } from './billing-ui'
 import { BotCodesPicker, botCodeIds, botCodesLabel } from './bot-codes-picker'
+import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 const int = (n: number) => n.toLocaleString('es-AR')
+
+/** The Select's value for a number without a responsible code. */
+const UNASSIGNED = 'none'
 
 const formatMoment = (iso: string) =>
   new Date(iso).toLocaleString('es-AR', {
@@ -61,26 +56,34 @@ const formatMoment = (iso: string) =>
 /** What happened to each dropped number and what to do, above the reconnect button. */
 function DisconnectedNotice({ numbers }: { numbers: AdminPhoneNumber[] }) {
   return (
-    <div className="mb-3 flex gap-3">
-      <AlertTriangle className="mt-0.5 size-5 shrink-0 text-destructive" />
-      <div>
-        <h2 className="font-display text-[15px] text-ink">WhatsApp desconectado</h2>
-        <ul className="mt-1 flex flex-col gap-1 text-[13px] text-ink-3">
-          {numbers.map(n => (
-            <li key={n.id}>
-              <span className="font-medium text-ink">{numberLabel(n)}</span> se desconectó el{' '}
-              {formatMoment(n.disconnectedAt as string)}. Motivo: {n.disconnectReasonLabel ?? n.disconnectReason}.
-            </li>
-          ))}
-        </ul>
-        <p className="mt-2 text-[13px] text-muted-foreground">
-          Mientras tanto el bot no recibe ni responde mensajes y lo que se envíe desde el panel no llega. Con el celular
-          de WhatsApp Business a mano, tocá <span className="font-medium text-ink">Reconectar número</span> y seguí los
-          pasos de Meta. No hace falta darlo de baja: se conservan el consumo del mes, los chats y los códigos. No uses
-          “Conectar” ni “Añadir número” en el Administrador de WhatsApp de Meta: saca el número de la app del celular.
-        </p>
-      </div>
-    </div>
+    <Alert
+      variant="light"
+      color="red"
+      radius="md"
+      mb="md"
+      icon={<AlertTriangle className="size-4" />}
+      title={
+        <Text component="h2" fz={14} fw={600}>
+          WhatsApp desconectado
+        </Text>
+      }
+    >
+      <ul className="flex flex-col gap-1 text-[13px] text-ink-3">
+        {numbers.map(n => (
+          <li key={n.id}>
+            <span className="font-medium text-ink">{numberLabel(n)}</span> se desconectó el{' '}
+            <span className="font-mono tabular-nums">{formatMoment(n.disconnectedAt as string)}</span>. Motivo:{' '}
+            {n.disconnectReasonLabel ?? n.disconnectReason}.
+          </li>
+        ))}
+      </ul>
+      <Text size="sm" c="dimmed" mt="xs">
+        Mientras tanto el bot no recibe ni responde mensajes y lo que se envíe desde el panel no llega. Con el celular
+        de WhatsApp Business a mano, tocá <span className="font-medium text-ink">Reconectar número</span> y seguí los
+        pasos de Meta. No hace falta darlo de baja: se conservan el consumo del mes, los chats y los códigos. No uses
+        “Conectar” ni “Añadir número” en el Administrador de WhatsApp de Meta: saca el número de la app del celular.
+      </Text>
+    </Alert>
   )
 }
 
@@ -122,36 +125,34 @@ function AdminConnect({ dropped }: { dropped: AdminPhoneNumber[] }) {
 
   if (codes.length === 0) {
     return (
-      <p className="text-[13px] text-muted-foreground">
+      <Text size="sm" c="dimmed">
         Tu usuario no tiene códigos de productor asignados. Pedile al SuperAdmin que te asigne uno para conectar
         números.
-      </p>
+      </Text>
     )
   }
 
   return (
     <div className="flex flex-col gap-3">
       {codes.length > 1 ? (
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="connect-code">Código responsable</Label>
-          <select
-            id="connect-code"
-            value={responsible}
-            onChange={e => setPicked(Number(e.target.value))}
-            className="h-10 w-fit rounded-md border border-line-2 bg-background px-3 text-[13px]"
-          >
-            {codes.map(c => (
-              <option key={c.id} value={c.id}>
-                {c.code}
-                {c.holderName ? ` · ${c.holderName}` : ''}
-              </option>
-            ))}
-          </select>
-        </div>
+        <Select
+          id="connect-code"
+          label="Código responsable"
+          w="fit-content"
+          miw={260}
+          allowDeselect={false}
+          value={responsible != null ? String(responsible) : null}
+          onChange={value => value && setPicked(Number(value))}
+          data={codes.map(c => ({
+            value: String(c.id),
+            label: `${c.code}${c.holderName ? ` · ${c.holderName}` : ''}`,
+          }))}
+        />
       ) : (
-        <p className="text-[13px] text-muted-foreground">
-          El número queda a cargo de tu código <span className="font-medium text-ink">{codes[0].code}</span>.
-        </p>
+        <Text size="sm" c="dimmed">
+          El número queda a cargo de tu código{' '}
+          <span className="font-mono font-medium text-ink tabular-nums">{codes[0].code}</span>.
+        </Text>
       )}
       <ConnectNumber dropped={dropped} responsibleProducerCodeId={responsible} />
     </div>
@@ -207,82 +208,72 @@ function NumberForm({ existing, onDone }: { existing: AdminPhoneNumber | null; o
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="meta-id">Meta phone_number_id</Label>
-        <Input
+    <form onSubmit={handleSubmit}>
+      <Stack gap="md">
+        <TextInput
           id="meta-id"
+          label="Meta phone_number_id"
           required
+          withAsterisk={false}
           disabled={isEdit}
           placeholder="p.ej. 552431122334455"
           value={phoneNumberId}
           onChange={e => setPhoneNumberId(e.target.value)}
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+          description="El id que Meta envía en el webhook (no el número visible)."
+          classNames={{ input: 'font-mono tabular-nums' }}
         />
-        <p className="text-[12px] text-muted-foreground">El id que Meta envía en el webhook (no el número visible).</p>
-      </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="display">Número visible</Label>
-        <Input
+        <TextInput
           id="display"
+          label="Número visible"
           required
+          withAsterisk={false}
           placeholder="+54 9 11 5555-5555"
           value={number}
           onChange={e => setNumber(e.target.value)}
+          classNames={{ input: 'font-mono tabular-nums' }}
         />
-      </div>
 
-      <BranchNameField id="number-form-branch" required number={number} value={branchName} onChange={setBranchName} />
+        <BranchNameField id="number-form-branch" required number={number} value={branchName} onChange={setBranchName} />
 
-      <div className="flex flex-col gap-2">
-        <Label>Código responsable (facturación)</Label>
-        <p className="text-[12px] text-muted-foreground">
-          El código al que se factura. El bot siempre responde por él.
-        </p>
-        <select
-          value={responsible ?? ''}
-          onChange={e => setResponsible(e.target.value ? Number(e.target.value) : undefined)}
-          className="h-10 rounded-md border border-line-2 bg-background px-3 text-[13px]"
+        <Select
+          label="Código responsable (facturación)"
+          description="El código al que se factura. El bot siempre responde por él."
+          allowDeselect={false}
+          value={responsible != null ? String(responsible) : UNASSIGNED}
+          onChange={value => setResponsible(value && value !== UNASSIGNED ? Number(value) : undefined)}
+          data={[
+            { value: UNASSIGNED, label: '— Sin asignar —' },
+            ...(codes ?? []).map(c => ({
+              value: String(c.id),
+              label: `${c.code}${c.holderName ? ` · ${c.holderName}` : ''}`,
+            })),
+          ]}
+        />
+
+        <Input.Wrapper
+          label="El bot responde por"
+          description="Los asegurados de estos códigos que le escriban a este número. A uno de otro código el bot no lo encuentra en la cartera. Lo que se ve en el panel no cambia."
         >
-          <option value="">— Sin asignar —</option>
-          {(codes ?? []).map(c => (
-            <option key={c.id} value={c.id}>
-              {c.code}
-              {c.holderName ? ` · ${c.holderName}` : ''}
-            </option>
-          ))}
-        </select>
-      </div>
+          <div className="mt-2">
+            {codes ? (
+              <BotCodesPicker codes={codes} value={answered} onChange={setPicked} responsibleId={responsible} />
+            ) : (
+              <Skeleton h={160} radius="md" />
+            )}
+          </div>
+        </Input.Wrapper>
 
-      <div className="flex flex-col gap-2">
-        <Label>El bot responde por</Label>
-        <p className="text-[12px] text-muted-foreground">
-          Los asegurados de estos códigos que le escriban a este número. A uno de otro código el bot no lo encuentra en
-          la cartera. Lo que se ve en el panel no cambia.
-        </p>
-        {codes ? (
-          <BotCodesPicker codes={codes} value={answered} onChange={setPicked} responsibleId={responsible} />
-        ) : (
-          <Skeleton className="h-40 w-full" />
-        )}
-      </div>
-
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onDone}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={pending || !codes}>
-          {pending ? (
-            <>
-              <Loader2 className="size-4 animate-spin" /> Guardando…
-            </>
-          ) : isEdit ? (
-            'Guardar'
-          ) : (
-            'Registrar'
-          )}
-        </Button>
-      </DialogFooter>
+        <Group justify="flex-end" gap="xs" mt="xs">
+          <Button type="button" variant="default" onClick={onDone}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={!codes} loading={pending}>
+            {isEdit ? 'Guardar' : 'Registrar'}
+          </Button>
+        </Group>
+      </Stack>
     </form>
   )
 }
@@ -311,10 +302,15 @@ export function NumerosView() {
 
   if (!roleLoading && !canView) {
     return (
-      <div className="mx-auto w-full max-w-5xl px-5 py-16 text-center md:px-8">
-        <h1 className="font-display text-[22px] text-ink">Acceso restringido</h1>
-        <p className="mt-2 text-[14px] text-muted-foreground">Tu usuario no tiene acceso a los números.</p>
-      </div>
+      <PageContainer>
+        <PanelState
+          kind="empty"
+          icon={Phone}
+          title="Acceso restringido"
+          hint="Tu usuario no tiene acceso a los números."
+          className="mt-10"
+        />
+      </PageContainer>
     )
   }
 
@@ -324,35 +320,34 @@ export function NumerosView() {
   const columns = canManageOrg ? 5 : 4
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Plataforma</div>
-          <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">
-            Números y consumo
-          </h1>
-          <p className="mt-1.5 text-[14px] text-muted-foreground">
-            {canManageOrg
-              ? 'Números de WhatsApp, código responsable y consumo del mes: tokens y uso de la IA.'
-              : 'Los números de WhatsApp a tu cargo y los tokens que usaron en el mes.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* An Owner's Zona › Principal: the numbers are the whole principal's. */}
-          <NetworkFilter showProducer={false} />
-          {canManageOrg && tenantEnabled && (
-            <Button
-              onClick={() => {
-                setEditing(null)
-                setDialogOpen(true)
-              }}
-              className="h-10"
-            >
-              <Plus className="size-4" /> Registrar número
-            </Button>
-          )}
-        </div>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Números y consumo"
+        icon={Phone}
+        description={
+          canManageOrg
+            ? 'Números de WhatsApp, código responsable y consumo del mes: tokens y uso de la IA.'
+            : 'Los números de WhatsApp a tu cargo y los tokens que usaron en el mes.'
+        }
+        actions={
+          <>
+            {/* An Owner's Zona › Principal: the numbers are the whole principal's. */}
+            <NetworkFilter showProducer={false} />
+            {canManageOrg && tenantEnabled && (
+              <Button
+                size="sm"
+                leftSection={<Plus className="size-4" />}
+                onClick={() => {
+                  setEditing(null)
+                  setDialogOpen(true)
+                }}
+              >
+                Registrar número
+              </Button>
+            )}
+          </>
+        }
+      />
 
       <RequirePrincipal showFilter={false}>
         {/* Embedded Signup leaves the number connected and subscribed to the
@@ -360,263 +355,294 @@ export function NumerosView() {
           for numbers that already exist in Meta. An admin connects numbers for
           their own codes. */}
         {canView && (
-          <Card
-            className={`mb-4 p-4 ${disconnected.length > 0 ? 'border-destructive/40 bg-destructive/5' : 'border-line-2'}`}
+          <Paper
+            withBorder
+            radius="md"
+            p="md"
+            mb="md"
+            className={disconnected.length > 0 ? 'border-destructive/40' : undefined}
           >
             {disconnected.length > 0 ? (
               <DisconnectedNotice numbers={disconnected} />
             ) : (
-              <div className="mb-3">
-                <h2 className="font-display text-[15px] text-ink">Conectar un número desde Meta</h2>
-                <p className="mt-1 text-[13px] text-muted-foreground">
+              <div className="mb-4">
+                <Text component="h2" fz={14} fw={600}>
+                  Conectar un número desde Meta
+                </Text>
+                <Text size="sm" c="dimmed" mt={4}>
                   Abre el alta de Meta y deja el número listo para recibir mensajes. El número sigue funcionando en la
                   app de WhatsApp Business del celular.
                   {canManageOrg &&
                     ' El bot del número nuevo responde por todos los códigos: en Editar elegís por cuáles.'}
-                </p>
+                </Text>
               </div>
             )}
             {canManageOrg ? <ConnectNumber dropped={disconnected} /> : <AdminConnect dropped={disconnected} />}
-          </Card>
+          </Paper>
         )}
 
-        <div className="mb-4 flex flex-wrap items-end gap-3">
-          <div>
-            <Label htmlFor="billing-period">Mes de consumo</Label>
-            <Input
-              id="billing-period"
-              type="month"
-              value={period}
-              max={currentMonth}
-              onChange={event => {
-                if (event.target.value) setPeriod(event.target.value)
-              }}
-              className="mt-1 w-48"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <p className="text-[13px] text-muted-foreground">
+        <Group align="flex-end" gap="md" mb="md">
+          <TextInput
+            id="billing-period"
+            label="Mes de consumo"
+            type="month"
+            value={period}
+            max={currentMonth}
+            onChange={event => {
+              if (event.target.value) setPeriod(event.target.value)
+            }}
+            w={192}
+            classNames={{ input: 'font-mono tabular-nums' }}
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <Text size="sm" c="dimmed">
               Cuenta cada mensaje que envía el asistente, la oficina desde el panel o un aviso. Los planes están en
               Facturación.
-            </p>
+            </Text>
             <TokensHint />
           </div>
-        </div>
-        {isError && (
-          <p role="alert" className="mb-4 text-destructive">
-            No se pudo cargar el consumo de este mes.
-          </p>
-        )}
+        </Group>
+        {isError && <PanelState kind="error" title="No se pudo cargar el consumo de este mes." className="mb-4" />}
         {period < '2026-10' && (
-          <p className="mb-4 text-[13px] text-muted-foreground">
+          <Text size="sm" c="dimmed" mb="md">
             El conteo de tokens y consultas a la IA comienza con la actualización de octubre. Los meses anteriores
             conservan el consumo registrado.
-          </p>
+          </Text>
         )}
-        <Card className="mb-4 flex items-center justify-between border-line-2 p-4">
-          <span className="text-[13px] text-muted-foreground">
-            Tokens del mes · {period} ({canManageOrg ? 'todos los números' : 'tus números'})
-          </span>
-          <span className="font-display text-[20px] text-ink">{numbers && !isError ? int(totalMessages) : '—'}</span>
-        </Card>
+        <StatStrip
+          className="mb-4"
+          stats={[
+            {
+              key: 'tokens',
+              label: 'Tokens del mes',
+              value: numbers && !isError ? int(totalMessages) : '—',
+              hint: `${period} (${canManageOrg ? 'todos los números' : 'tus números'})`,
+              icon: Coins,
+            },
+          ]}
+        />
 
-        <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead className="h-11 pl-5 text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                  Número
-                </TableHead>
-                <TableHead className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                  Responsable
-                </TableHead>
-                <TableHead className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                  Tokens del mes
-                </TableHead>
-                {canManageOrg && (
-                  <TableHead className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
-                    Uso de IA
-                  </TableHead>
+        <Paper withBorder radius="md" className="overflow-hidden">
+          <Table.ScrollContainer minWidth={canManageOrg ? 920 : 760}>
+            <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+              <Table.Thead className="bg-secondary/40">
+                <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                  <Table.Th pl="md">Número</Table.Th>
+                  <Table.Th>Responsable</Table.Th>
+                  <Table.Th>Tokens del mes</Table.Th>
+                  {canManageOrg && <Table.Th>Uso de IA</Table.Th>}
+                  <Table.Th w={96} pr="md" />
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {isLoading && (
+                  <Table.Tr>
+                    <Table.Td colSpan={columns} p={0}>
+                      <PanelState kind="loading" title="Cargando números…" />
+                    </Table.Td>
+                  </Table.Tr>
                 )}
-                <TableHead className="w-24 pr-5" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading &&
-                Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: columns }).map((_, j) => (
-                      <TableCell key={j} className={j === 0 ? 'pl-5' : undefined}>
-                        <Skeleton className={j === 0 ? 'h-4 w-40' : 'h-4 w-20'} />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
 
-              {numbers && numbers.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={columns} className="py-16 text-center">
-                    <div className="flex flex-col items-center gap-3">
-                      <div className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-                        <Phone className="size-5" />
-                      </div>
-                      <p className="text-[14px] text-muted-foreground">
-                        {canManageOrg ? 'Todavía no hay números registrados.' : 'Todavía no tenés números a tu cargo.'}
-                      </p>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
-
-              {numbers?.map(n => (
-                <TableRow key={n.id}>
-                  <TableCell className="pl-5">
-                    <div className="flex flex-col">
-                      <span className="text-[14px] font-medium text-ink">{numberLabel(n)}</span>
-                      <span className="font-mono text-[11px] text-muted-foreground">{n.phoneNumberId}</span>
-                      <MetaPortfolioLine portfolio={n.portfolio} />
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {n.disconnectedAt && (
-                          <Badge variant="destructive" title={n.disconnectReasonLabel ?? undefined}>
-                            Desconectado de WhatsApp
-                          </Badge>
-                        )}
-                        {!n.isActive && (
-                          <Badge variant="secondary" className="text-faint-2">
-                            Inactivo
-                          </Badge>
-                        )}
-                        {n.budgetExceededAt && (
-                          <Badge
-                            className="bg-destructive/15 text-destructive"
-                            title="Se alcanzó el límite de IA del mes: el asistente sigue atendiendo con los menús."
-                          >
-                            IA en pausa
-                          </Badge>
-                        )}
-                        <Badge
-                          variant="secondary"
-                          className="text-ink-3"
-                          title="Los códigos por los que responde el bot de este número. En el panel se ve todo igual."
-                        >
-                          Bot: {botCodesLabel(botCodeIds(n), orgCodes)}
-                        </Badge>
-                        {n.assistant?.customized && (
-                          <Badge
-                            className="gap-1 bg-ember-soft text-ember-2"
-                            title="Este número tiene su propio asistente"
-                          >
-                            <Bot className="size-3" />
-                            {n.assistant.botName ?? 'Asistente propio'}
-                          </Badge>
-                        )}
-                        {n.usage.planPaused && (
-                          <Badge
-                            className="gap-1 bg-amber/15 text-ink-3"
-                            title="Llegó al límite de su plan este mes: se elige en Inicio o en Facturación si sigue en el plan siguiente"
-                          >
-                            <PowerOff className="size-3" />
-                            En pausa por el plan
-                          </Badge>
-                        )}
-                        {n.botEnabled === false && (
-                          <Badge
-                            className="gap-1 bg-destructive/10 text-destructive"
-                            title="El bot está apagado en este número: la oficina responde sus chats"
-                          >
-                            <PowerOff className="size-3" />
-                            Bot apagado
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-[13px] text-ink-3">
-                    {n.responsibleCode
-                      ? `${n.responsibleCode.code}${n.responsibleCode.holderName ? ` · ${n.responsibleCode.holderName}` : ''}`
-                      : '—'}
-                  </TableCell>
-                  <TableCell className="text-[13px]">
-                    <span className="font-medium text-ink">{int(n.usage.messages)}</span>
-                    <div className="text-[11px] text-muted-foreground">
-                      {n.usage.plan ? `plan ${n.usage.plan.trial ? 'Prueba' : n.usage.plan.name}` : 'tokens usados'}
-                      {n.usage.upgraded && ' · subió de plan'}
-                    </div>
-                  </TableCell>
-                  {canManageOrg && (
-                    <TableCell className="text-[13px]">
-                      <span className="text-ink">{int(n.usage.openaiCalls ?? 0)} consultas a la IA</span>
-                      <div className="text-[11px] text-muted-foreground">respuestas que no resolvieron los menús</div>
-                    </TableCell>
-                  )}
-                  <TableCell className="pr-5">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 gap-1.5"
+                {numbers && numbers.length === 0 && (
+                  <Table.Tr>
+                    <Table.Td colSpan={columns} p={0}>
+                      <PanelState
+                        kind="empty"
+                        bare
+                        icon={Phone}
                         title={
-                          n.canConfigureAssistant
-                            ? 'Nombre, personas, horario y datos propios de este número'
-                            : 'Ver el asistente de este número'
+                          canManageOrg ? 'Todavía no hay números registrados.' : 'Todavía no tenés números a tu cargo.'
                         }
-                        data-help="numero-asistente"
-                        onClick={() => {
-                          setAssistantId(n.id)
-                          setAssistantOpen(true)
-                        }}
-                      >
-                        <Bot className="size-4" /> Asistente
-                      </Button>
-                      {canManageOrg && (
-                        <>
-                          <Button
-                            variant="ghost"
+                      />
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+
+                {numbers?.map(n => (
+                  <Table.Tr key={n.id} className="align-top">
+                    <Table.Td pl="md">
+                      <div className="flex min-w-[260px] flex-col">
+                        <Text size="sm" fw={500}>
+                          {numberLabel(n)}
+                        </Text>
+                        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                          {n.phoneNumberId}
+                        </span>
+                        <MetaPortfolioLine portfolio={n.portfolio} />
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {n.disconnectedAt && (
+                            <Badge
+                              variant="light"
+                              color="red"
+                              size="sm"
+                              radius="sm"
+                              title={n.disconnectReasonLabel ?? undefined}
+                            >
+                              Desconectado de WhatsApp
+                            </Badge>
+                          )}
+                          {!n.isActive && (
+                            <Badge variant="light" color="gray" size="sm" radius="sm">
+                              Inactivo
+                            </Badge>
+                          )}
+                          {n.budgetExceededAt && (
+                            <Badge
+                              variant="light"
+                              color="red"
+                              size="sm"
+                              radius="sm"
+                              title="Se alcanzó el límite de IA del mes: el asistente sigue atendiendo con los menús."
+                            >
+                              IA en pausa
+                            </Badge>
+                          )}
+                          <Badge
+                            variant="light"
+                            color="gray"
                             size="sm"
-                            className="h-8"
-                            onClick={() => {
-                              setEditing(n)
-                              setDialogOpen(true)
-                            }}
+                            radius="sm"
+                            tt="none"
+                            title="Los códigos por los que responde el bot de este número. En el panel se ve todo igual."
                           >
-                            Editar
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8 text-muted-foreground"
-                            onClick={() => setDeleteTarget(n)}
-                          >
-                            <Trash2 className="size-4" />
-                          </Button>
-                        </>
+                            Bot: {botCodesLabel(botCodeIds(n), orgCodes)}
+                          </Badge>
+                          {n.assistant?.customized && (
+                            <Badge
+                              variant="light"
+                              color="violet"
+                              size="sm"
+                              radius="sm"
+                              tt="none"
+                              leftSection={<Bot className="size-3" />}
+                              title="Este número tiene su propio asistente"
+                            >
+                              {n.assistant.botName ?? 'Asistente propio'}
+                            </Badge>
+                          )}
+                          {n.usage.planPaused && (
+                            <Badge
+                              variant="light"
+                              color="yellow"
+                              size="sm"
+                              radius="sm"
+                              leftSection={<PowerOff className="size-3" />}
+                              title="Llegó al límite de su plan este mes: se elige en Inicio o en Facturación si sigue en el plan siguiente"
+                            >
+                              En pausa por el plan
+                            </Badge>
+                          )}
+                          {n.botEnabled === false && (
+                            <Badge
+                              variant="light"
+                              color="red"
+                              size="sm"
+                              radius="sm"
+                              leftSection={<PowerOff className="size-3" />}
+                              title="El bot está apagado en este número: la oficina responde sus chats"
+                            >
+                              Bot apagado
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </Table.Td>
+                    <Table.Td>
+                      {n.responsibleCode ? (
+                        <Text size="sm" c="dimmed">
+                          <span className="font-mono tabular-nums">{n.responsibleCode.code}</span>
+                          {n.responsibleCode.holderName ? ` · ${n.responsibleCode.holderName}` : ''}
+                        </Text>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
                       )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+                    </Table.Td>
+                    <Table.Td>
+                      <span className="font-mono font-medium tabular-nums">{int(n.usage.messages)}</span>
+                      <Text size="xs" c="dimmed">
+                        {n.usage.plan ? `plan ${n.usage.plan.trial ? 'Prueba' : n.usage.plan.name}` : 'tokens usados'}
+                        {n.usage.upgraded && ' · subió de plan'}
+                      </Text>
+                    </Table.Td>
+                    {canManageOrg && (
+                      <Table.Td>
+                        <span>
+                          <span className="font-mono tabular-nums">{int(n.usage.openaiCalls ?? 0)}</span> consultas a la
+                          IA
+                        </span>
+                        <Text size="xs" c="dimmed">
+                          respuestas que no resolvieron los menús
+                        </Text>
+                      </Table.Td>
+                    )}
+                    <Table.Td pr="md">
+                      <Group justify="flex-end" gap={4} wrap="nowrap">
+                        <Button
+                          variant="subtle"
+                          color="gray"
+                          size="xs"
+                          leftSection={<Bot className="size-3.5" />}
+                          title={
+                            n.canConfigureAssistant
+                              ? 'Nombre, personas, horario y datos propios de este número'
+                              : 'Ver el asistente de este número'
+                          }
+                          data-help="numero-asistente"
+                          onClick={() => {
+                            setAssistantId(n.id)
+                            setAssistantOpen(true)
+                          }}
+                        >
+                          Asistente
+                        </Button>
+                        {canManageOrg && (
+                          <>
+                            <Button
+                              variant="subtle"
+                              color="gray"
+                              size="xs"
+                              onClick={() => {
+                                setEditing(n)
+                                setDialogOpen(true)
+                              }}
+                            >
+                              Editar
+                            </Button>
+                            <ActionIcon
+                              variant="subtle"
+                              color="gray"
+                              aria-label={`Dar de baja ${numberLabel(n)}`}
+                              title="Dar de baja"
+                              onClick={() => setDeleteTarget(n)}
+                            >
+                              <Trash2 className="size-4" />
+                            </ActionIcon>
+                          </>
+                        )}
+                      </Group>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
       </RequirePrincipal>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[480px]">
-          <DialogHeader>
-            <DialogTitle className="font-display text-[20px]">
-              {editing ? 'Editar número' : 'Registrar número'}
-            </DialogTitle>
-            <DialogDescription>
-              {editing
-                ? 'Actualizá el número visible, el código responsable o los códigos por los que responde el bot.'
-                : 'Registrá un número de Meta para que el bot lo atienda.'}
-            </DialogDescription>
-          </DialogHeader>
-          {dialogOpen && (
-            <NumberForm key={editing?.id ?? 'new'} existing={editing} onDone={() => setDialogOpen(false)} />
-          )}
-        </DialogContent>
-      </Dialog>
+      <Modal
+        opened={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        centered
+        size={480}
+        title={<Text fw={600}>{editing ? 'Editar número' : 'Registrar número'}</Text>}
+      >
+        <Text size="sm" c="dimmed" mb="md">
+          {editing
+            ? 'Actualizá el número visible, el código responsable o los códigos por los que responde el bot.'
+            : 'Registrá un número de Meta para que el bot lo atienda.'}
+        </Text>
+        {dialogOpen && <NumberForm key={editing?.id ?? 'new'} existing={editing} onDone={() => setDialogOpen(false)} />}
+      </Modal>
 
       <NumberAssistantSheet
         numberId={assistantId}
@@ -627,39 +653,42 @@ export function NumerosView() {
         }}
       />
 
-      <AlertDialog open={!!deleteTarget} onOpenChange={open => !open && setDeleteTarget(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Dar de baja el número?</AlertDialogTitle>
-            <AlertDialogDescription>
-              El bot dejará de atender{' '}
-              <span className="font-medium text-ink">{deleteTarget && numberLabel(deleteTarget)}</span> y su consumo del
-              mes deja de verse acá. Si Meta lo desconectó, no lo des de baja: usá Reconectar número.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={e => {
-                e.preventDefault()
-                if (!deleteTarget) return
-                remove.mutate(deleteTarget.id, {
-                  onSuccess: () => {
-                    toast.success('Número dado de baja')
-                    setDeleteTarget(null)
-                  },
-                  onError: () => toast.error('No se pudo dar de baja.'),
-                })
-              }}
-              disabled={remove.isPending}
-              // A solid red with white text: --destructive is a text red (light in dark mode), too pale under white.
-              className="bg-red-700 text-white hover:bg-red-800"
-            >
-              {remove.isPending ? 'Procesando…' : 'Dar de baja'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+      <Modal
+        opened={!!deleteTarget}
+        onClose={() => !remove.isPending && setDeleteTarget(null)}
+        closeOnClickOutside={!remove.isPending}
+        closeOnEscape={!remove.isPending}
+        withCloseButton={false}
+        centered
+        title={<Text fw={600}>¿Dar de baja el número?</Text>}
+      >
+        <Text size="sm" c="dimmed">
+          El bot dejará de atender{' '}
+          <span className="font-medium text-ink">{deleteTarget && numberLabel(deleteTarget)}</span> y su consumo del mes
+          deja de verse acá. Si Meta lo desconectó, no lo des de baja: usá Reconectar número.
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={() => setDeleteTarget(null)} disabled={remove.isPending}>
+            Cancelar
+          </Button>
+          <Button
+            color="red"
+            disabled={remove.isPending}
+            onClick={() => {
+              if (!deleteTarget) return
+              remove.mutate(deleteTarget.id, {
+                onSuccess: () => {
+                  toast.success('Número dado de baja')
+                  setDeleteTarget(null)
+                },
+                onError: () => toast.error('No se pudo dar de baja.'),
+              })
+            }}
+          >
+            {remove.isPending ? 'Procesando…' : 'Dar de baja'}
+          </Button>
+        </Group>
+      </Modal>
+    </PageContainer>
   )
 }

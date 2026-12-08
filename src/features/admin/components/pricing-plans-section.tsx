@@ -1,40 +1,29 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Loader2, Pencil, Plus, Save, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+  ActionIcon,
+  Badge,
+  Button,
+  Checkbox,
+  Group,
+  Modal,
+  Paper,
+  Stack,
+  Text,
+  TextInput,
+  UnstyledButton,
+} from '@mantine/core'
 import { pricingPlansService } from '@/services/pricing-plans.service'
 import type { CreatePlanRequest, FixedProductType, ProductPlan } from '@/types/api/pricing'
 import { useAuth } from '../context/auth-context'
 import { usePricingPlans } from '../hooks/use-pricing-plans'
 import { usePricingPlansActions } from '../hooks/use-pricing-plans-actions'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
+import { PanelState } from './panel-ui'
 
 const FIXED_PRODUCTS: { value: FixedProductType; label: string }[] = [
   { value: 'bolso', label: 'Bolso protegido' },
@@ -120,6 +109,8 @@ export function PricingPlansSection({ canEdit }: { canEdit: boolean }) {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<ProductPlan | null>(null)
   const [form, setForm] = useState<FormState>(emptyForm('bolso'))
+  // The plan whose delete is being confirmed.
+  const [deleting, setDeleting] = useState<ProductPlan | null>(null)
 
   // Coverage type editing per product
   const [coverageDraft, setCoverageDraft] = useState<Record<string, CoverageType[]>>({})
@@ -271,21 +262,18 @@ export function PricingPlansSection({ canEdit }: { canEdit: boolean }) {
   const saving = create.isPending || update.isPending
 
   return (
-    <Card className="max-w-xl border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="font-display text-[18px]">Planes y precios</CardTitle>
-        <CardDescription>
-          Definí las coberturas de cada producto una sola vez y luego creá los planes indicando los montos.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-8">
+    <Paper withBorder radius="md" p="md" className="max-w-xl">
+      <Text component="h2" fz={14} fw={600}>
+        Planes y precios
+      </Text>
+      <Text fz={13} c="dimmed" mt={4}>
+        Definí las coberturas de cada producto una sola vez y luego creá los planes indicando los montos.
+      </Text>
+      <Stack gap="xl" mt="md">
         {!canEdit && <SuperAdminOnlyNote />}
         <fieldset disabled={!canEdit} className="contents">
           {isLoading ? (
-            <div className="flex flex-col gap-3">
-              <Skeleton className="h-16 w-full" />
-              <Skeleton className="h-16 w-full" />
-            </div>
+            <PanelState kind="loading" bare />
           ) : (
             FIXED_PRODUCTS.map(product => {
               const productPlans = (plans ?? []).filter(p => p.productType === product.value)
@@ -295,101 +283,101 @@ export function PricingPlansSection({ canEdit }: { canEdit: boolean }) {
               const isSyncing = coverageSyncing[product.value] ?? false
 
               return (
-                <div key={product.value} className="flex flex-col gap-3">
-                  <h3 className="text-[14px] font-semibold text-ink">{product.label}</h3>
+                <Stack key={product.value} gap="sm">
+                  <Text component="h3" fz={13} fw={600}>
+                    {product.label}
+                  </Text>
 
                   {/* Coverage types section */}
-                  <div className="rounded-lg border border-line-2 bg-canvas-2 px-3 py-3">
-                    <div className="mb-2.5 flex items-center justify-between">
-                      <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">
-                        Coberturas del producto
-                      </span>
+                  <Paper withBorder radius="md" p="sm" className="bg-canvas-2">
+                    <Group justify="space-between" mb="xs">
+                      <SubLabel>Coberturas del producto</SubLabel>
                       {!isEditingCoverage && (
-                        <button
-                          type="button"
+                        <UnstyledButton
                           onClick={() => startCoverageEdit(product.value, coverageTypes)}
-                          className="flex items-center gap-1 text-[11.5px] text-ink-3 hover:text-ink"
+                          className="flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-foreground"
                         >
                           <Pencil className="size-3" />
                           {coverageTypes.length > 0 ? 'Editar' : 'Definir'}
-                        </button>
+                        </UnstyledButton>
                       )}
-                    </div>
+                    </Group>
 
                     {isEditingCoverage ? (
-                      <div className="flex flex-col gap-2">
-                        <div className="grid grid-cols-[1fr_minmax(80px,0.6fr)_auto] gap-2 px-1 text-[10px] uppercase tracking-[0.12em] text-faint">
-                          <span>Nombre</span>
-                          <span>Rubro</span>
-                          <span />
+                      <Stack gap="xs">
+                        <div className="grid grid-cols-[1fr_minmax(80px,0.6fr)_auto] gap-2 px-1">
+                          <SubLabel>Nombre</SubLabel>
+                          <SubLabel>Rubro</SubLabel>
+                          <span className="w-7" />
                         </div>
                         {draft.map((ct, i) => (
                           <div key={i} className="grid grid-cols-[1fr_minmax(80px,0.6fr)_auto] items-center gap-2">
-                            <Input
+                            <TextInput
+                              size="xs"
                               value={ct.label}
                               onChange={e => updateCoverageType(product.value, i, 'label', e.target.value)}
                               placeholder="Incendio"
-                              className="h-9"
                             />
-                            <Input
+                            <TextInput
+                              size="xs"
                               value={ct.category}
                               onChange={e => updateCoverageType(product.value, i, 'category', e.target.value)}
                               placeholder="EDIFICIO"
-                              className="h-9"
                             />
-                            <Button
-                              type="button"
-                              size="icon"
-                              variant="ghost"
-                              className="size-9 text-destructive"
+                            <ActionIcon
+                              variant="subtle"
+                              color="red"
                               onClick={() => removeCoverageType(product.value, i)}
                               disabled={draft.length === 1}
+                              aria-label="Quitar cobertura"
+                              title="Quitar cobertura"
                             >
                               <Trash2 className="size-4" />
-                            </Button>
+                            </ActionIcon>
                           </div>
                         ))}
                         <Button
                           type="button"
-                          size="sm"
-                          variant="outline"
-                          className="mt-1 h-8 w-fit gap-1.5 border-line-2 text-[12.5px]"
+                          size="xs"
+                          variant="default"
+                          className="w-fit"
                           onClick={() => addCoverageType(product.value)}
+                          leftSection={<Plus className="size-3.5" />}
                         >
-                          <Plus className="size-3.5" />
                           Agregar cobertura
                         </Button>
-                        <div className="mt-1 flex gap-2">
+                        <Group gap="xs" mt={4}>
                           <Button
                             type="button"
-                            size="sm"
-                            className="h-8 gap-1.5 text-[12.5px]"
+                            size="xs"
                             onClick={() => void syncCoverages(product.value)}
-                            disabled={isSyncing}
+                            loading={isSyncing}
+                            leftSection={<Save className="size-3.5" />}
                           >
-                            {isSyncing ? <Loader2 className="size-3.5 animate-spin" /> : <Save className="size-3.5" />}
                             {productPlans.length > 0 ? 'Guardar y sincronizar en todos los planes' : 'Guardar'}
                           </Button>
                           <Button
                             type="button"
-                            size="sm"
-                            variant="ghost"
-                            className="h-8 text-[12.5px]"
+                            size="xs"
+                            variant="subtle"
+                            color="gray"
                             onClick={() => cancelCoverageEdit(product.value)}
                             disabled={isSyncing}
                           >
                             Cancelar
                           </Button>
-                        </div>
-                      </div>
+                        </Group>
+                      </Stack>
                     ) : coverageTypes.length === 0 ? (
-                      <p className="text-[12.5px] text-faint">Sin coberturas definidas todavía.</p>
+                      <Text fz={12} c="dimmed">
+                        Sin coberturas definidas todavía.
+                      </Text>
                     ) : (
                       <ul className="flex flex-col gap-1.5">
                         {coverageTypes.map(ct => (
                           <li
                             key={coverageKey(ct.label, ct.category)}
-                            className="flex items-center gap-2 text-[12.5px] text-ink-3"
+                            className="flex items-center gap-2 text-[12.5px] text-muted-foreground"
                           >
                             <span className="size-1 shrink-0 rounded-full bg-faint" />
                             {ct.label}
@@ -398,269 +386,291 @@ export function PricingPlansSection({ canEdit }: { canEdit: boolean }) {
                         ))}
                       </ul>
                     )}
-                  </div>
+                  </Paper>
 
                   {/* Plans list */}
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-faint">Planes</span>
+                  <Group justify="space-between">
+                    <SubLabel>Planes</SubLabel>
                     <Button
                       type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8 gap-1.5 border-line-2 text-[12.5px]"
+                      size="xs"
+                      variant="default"
                       onClick={() => openCreate(product.value)}
+                      leftSection={<Plus className="size-3.5" />}
                     >
-                      <Plus className="size-3.5" />
                       Nuevo plan
                     </Button>
-                  </div>
+                  </Group>
 
                   {productPlans.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-line-2 px-3 py-4 text-center text-[12.5px] text-muted-foreground">
-                      Sin planes todavía.
-                    </p>
+                    <PanelState kind="empty" title="Sin planes todavía." className="py-4" />
                   ) : (
-                    <div className="flex flex-col gap-2">
+                    <ul className="divide-y divide-line-2 overflow-hidden rounded-md border border-line-2">
                       {productPlans.map(plan => (
-                        <div
-                          key={plan.id}
-                          className="flex items-center gap-3 rounded-lg border border-line-2 px-3 py-2.5"
-                        >
+                        <li key={plan.id} className="flex items-center gap-2 px-3 py-2">
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="truncate text-[13.5px] font-medium text-ink">{plan.name}</span>
+                            <Group gap={8} wrap="nowrap">
+                              <Text size="sm" fw={500} truncate>
+                                {plan.name}
+                              </Text>
                               {!plan.isActive && (
-                                <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+                                <Badge variant="light" color="gray" size="xs" radius="sm">
                                   Inactivo
                                 </Badge>
                               )}
-                            </div>
-                            <span className="text-[12px] text-muted-foreground">{money(plan.monthlyPrice)} / mes</span>
+                            </Group>
+                            <Text fz={12} c="dimmed">
+                              <span className="font-mono tabular-nums">{money(plan.monthlyPrice)}</span> / mes
+                            </Text>
                           </div>
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            className="size-8 text-ink-3"
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
                             onClick={() => openEdit(plan)}
+                            aria-label="Editar plan"
+                            title="Editar plan"
                           >
                             <Pencil className="size-4" />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button type="button" size="icon" variant="ghost" className="size-8 text-destructive">
-                                <Trash2 className="size-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>¿Eliminar el plan &quot;{plan.name}&quot;?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Dejará de aparecer en el cotizador. Esta acción no se puede deshacer.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction onClick={() => handleDelete(plan)}>Eliminar</AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            onClick={() => setDeleting(plan)}
+                            aria-label="Eliminar plan"
+                            title="Eliminar plan"
+                          >
+                            <Trash2 className="size-4" />
+                          </ActionIcon>
+                        </li>
                       ))}
-                    </div>
+                    </ul>
                   )}
-                </div>
+                </Stack>
               )
             })
           )}
         </fieldset>
-      </CardContent>
+      </Stack>
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="sm:max-w-md">
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>{editing ? 'Editar plan' : 'Nuevo plan'}</DialogTitle>
-              <DialogDescription>{FIXED_PRODUCTS.find(p => p.value === form.productType)?.label}</DialogDescription>
-            </DialogHeader>
+      <Modal
+        opened={deleting !== null}
+        onClose={() => setDeleting(null)}
+        centered
+        size="md"
+        title={<Text fw={600}>¿Eliminar el plan &quot;{deleting?.name}&quot;?</Text>}
+      >
+        <Text size="sm" c="dimmed">
+          Dejará de aparecer en el cotizador. Esta acción no se puede deshacer.
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button type="button" variant="default" onClick={() => setDeleting(null)}>
+            Cancelar
+          </Button>
+          <Button
+            type="button"
+            onClick={() => {
+              if (deleting) handleDelete(deleting)
+              setDeleting(null)
+            }}
+          >
+            Eliminar
+          </Button>
+        </Group>
+      </Modal>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="plan-name">Nombre</Label>
-              <Input
-                id="plan-name"
-                value={form.name}
-                onChange={e => setField('name', e.target.value)}
-                placeholder="Básico, Plus…"
-                required
-              />
-            </div>
+      <Modal
+        opened={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        centered
+        size="md"
+        title={
+          <div>
+            <Text fw={600}>{editing ? 'Editar plan' : 'Nuevo plan'}</Text>
+            <Text size="sm" c="dimmed">
+              {FIXED_PRODUCTS.find(p => p.value === form.productType)?.label}
+            </Text>
+          </div>
+        }
+      >
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <TextInput
+            id="plan-name"
+            label="Nombre"
+            value={form.name}
+            onChange={e => setField('name', e.target.value)}
+            placeholder="Básico, Plus…"
+            required
+            withAsterisk={false}
+          />
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="plan-price">Precio mensual (ARS)</Label>
-                <Input
-                  id="plan-price"
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={form.monthlyPrice}
-                  onChange={e => setField('monthlyPrice', e.target.value)}
-                  placeholder="4200"
-                  required
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Label htmlFor="plan-order">Orden</Label>
-                <Input
-                  id="plan-order"
-                  type="number"
-                  min={0}
-                  value={form.sortOrder}
-                  onChange={e => setField('sortOrder', e.target.value)}
-                />
-              </div>
-            </div>
+          <div className="grid grid-cols-2 gap-3">
+            <TextInput
+              id="plan-price"
+              label="Precio mensual (ARS)"
+              type="number"
+              min={0}
+              step="0.01"
+              value={form.monthlyPrice}
+              onChange={e => setField('monthlyPrice', e.target.value)}
+              placeholder="4200"
+              required
+              withAsterisk={false}
+              classNames={{ input: 'font-mono tabular-nums' }}
+            />
+            <TextInput
+              id="plan-order"
+              label="Orden"
+              type="number"
+              min={0}
+              value={form.sortOrder}
+              onChange={e => setField('sortOrder', e.target.value)}
+              classNames={{ input: 'font-mono tabular-nums' }}
+            />
+          </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="plan-desc">Descripción (opcional)</Label>
-              <Input
-                id="plan-desc"
-                value={form.description}
-                onChange={e => setField('description', e.target.value)}
-                placeholder="Protección esencial…"
-              />
-            </div>
+          <TextInput
+            id="plan-desc"
+            label="Descripción (opcional)"
+            value={form.description}
+            onChange={e => setField('description', e.target.value)}
+            placeholder="Protección esencial…"
+          />
 
-            {/* Coverage section: amounts-only when types exist, full editor for first plan */}
-            {(() => {
-              const productPlans = (plans ?? []).filter(p => p.productType === form.productType)
-              const coverageTypes = getProductCoverageTypes(productPlans)
-              const showAmountsOnly = editing !== null || coverageTypes.length > 0
+          {/* Coverage section: amounts-only when types exist, full editor for first plan */}
+          {(() => {
+            const productPlans = (plans ?? []).filter(p => p.productType === form.productType)
+            const coverageTypes = getProductCoverageTypes(productPlans)
+            const showAmountsOnly = editing !== null || coverageTypes.length > 0
 
-              if (showAmountsOnly) {
-                return (
-                  <div className="flex flex-col gap-2">
-                    <Label>Montos asegurados</Label>
-                    <div className="flex flex-col gap-1.5">
-                      {form.coverageItems.map((row, i) => (
-                        <div
-                          key={i}
-                          className="flex items-center gap-3 rounded-lg border border-line-2 bg-canvas-2 px-3 py-2"
-                        >
+            if (showAmountsOnly) {
+              return (
+                <Stack gap="xs">
+                  <Text fz={14} fw={500}>
+                    Montos asegurados
+                  </Text>
+                  <Stack gap={6}>
+                    {form.coverageItems.map((row, i) => (
+                      <Paper key={i} withBorder radius="md" px="sm" py={6} className="bg-canvas-2">
+                        <Group gap="sm" wrap="nowrap">
                           <div className="min-w-0 flex-1">
-                            <div className="text-[12.5px] font-medium text-ink">{row.label}</div>
-                            {row.category && (
-                              <div className="text-[10px] uppercase tracking-[0.12em] text-faint">{row.category}</div>
-                            )}
+                            <Text fz={12} fw={500}>
+                              {row.label}
+                            </Text>
+                            {row.category && <SubLabel>{row.category}</SubLabel>}
                           </div>
-                          <Input
+                          <TextInput
+                            size="xs"
                             type="number"
                             min={0}
                             value={row.amount}
                             onChange={e => updateRow(i, 'amount', e.target.value)}
                             placeholder="0"
-                            className="h-9 w-32 text-right"
+                            className="w-32"
+                            classNames={{ input: 'text-right font-mono tabular-nums' }}
                           />
-                        </div>
-                      ))}
-                    </div>
-                    <p className="text-[11px] text-faint">
-                      Para cambiar las coberturas del producto usá la sección &quot;Coberturas del producto&quot;.
-                    </p>
-                  </div>
-                )
-              }
-
-              return (
-                <div className="flex flex-col gap-2">
-                  <Label>Coberturas</Label>
-                  <p className="-mt-1 text-[11.5px] text-muted-foreground">
-                    Primer plan del producto — definí las coberturas acá. Una vez creado vas a poder gestionarlas desde
-                    la sección &quot;Coberturas del producto&quot;.
-                  </p>
-                  <div className="flex flex-col gap-2">
-                    <div className="grid grid-cols-[1fr_minmax(70px,0.7fr)_minmax(90px,0.8fr)_auto] gap-2 px-1 text-[10px] uppercase tracking-[0.12em] text-faint">
-                      <span>Cobertura</span>
-                      <span>Rubro</span>
-                      <span>Suma ($)</span>
-                      <span />
-                    </div>
-                    {form.coverageItems.map((row, i) => (
-                      <div
-                        key={i}
-                        className="grid grid-cols-[1fr_minmax(70px,0.7fr)_minmax(90px,0.8fr)_auto] items-center gap-2"
-                      >
-                        <Input
-                          value={row.label}
-                          onChange={e => updateRow(i, 'label', e.target.value)}
-                          placeholder="Incendio"
-                          className="h-9"
-                        />
-                        <Input
-                          value={row.category}
-                          onChange={e => updateRow(i, 'category', e.target.value)}
-                          placeholder="EDIFICIO"
-                          className="h-9"
-                        />
-                        <Input
-                          type="number"
-                          min={0}
-                          value={row.amount}
-                          onChange={e => updateRow(i, 'amount', e.target.value)}
-                          placeholder="9000000"
-                          className="h-9"
-                        />
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="ghost"
-                          className="size-9 text-destructive"
-                          onClick={() => removeRow(i)}
-                          disabled={form.coverageItems.length === 1}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </div>
+                        </Group>
+                      </Paper>
                     ))}
-                  </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    className="mt-1 h-8 w-fit gap-1.5 border-line-2 text-[12.5px]"
-                    onClick={addRow}
-                  >
-                    <Plus className="size-3.5" />
-                    Agregar cobertura
-                  </Button>
-                </div>
+                  </Stack>
+                  <Text fz={11} c="dimmed">
+                    Para cambiar las coberturas del producto usá la sección &quot;Coberturas del producto&quot;.
+                  </Text>
+                </Stack>
               )
-            })()}
+            }
 
-            <label className="flex items-center gap-2 text-[13.5px] text-ink">
-              <input
-                type="checkbox"
-                checked={form.isActive}
-                onChange={e => setField('isActive', e.target.checked)}
-                className="size-4 accent-ember"
-              />
-              Activo (visible en el cotizador)
-            </label>
+            return (
+              <Stack gap="xs">
+                <Text fz={14} fw={500}>
+                  Coberturas
+                </Text>
+                <Text fz={11} c="dimmed" mt={-4}>
+                  Primer plan del producto — definí las coberturas acá. Una vez creado vas a poder gestionarlas desde la
+                  sección &quot;Coberturas del producto&quot;.
+                </Text>
+                <Stack gap="xs">
+                  <div className="grid grid-cols-[1fr_minmax(70px,0.7fr)_minmax(90px,0.8fr)_auto] gap-2 px-1">
+                    <SubLabel>Cobertura</SubLabel>
+                    <SubLabel>Rubro</SubLabel>
+                    <SubLabel>Suma ($)</SubLabel>
+                    <span className="w-7" />
+                  </div>
+                  {form.coverageItems.map((row, i) => (
+                    <div
+                      key={i}
+                      className="grid grid-cols-[1fr_minmax(70px,0.7fr)_minmax(90px,0.8fr)_auto] items-center gap-2"
+                    >
+                      <TextInput
+                        size="xs"
+                        value={row.label}
+                        onChange={e => updateRow(i, 'label', e.target.value)}
+                        placeholder="Incendio"
+                      />
+                      <TextInput
+                        size="xs"
+                        value={row.category}
+                        onChange={e => updateRow(i, 'category', e.target.value)}
+                        placeholder="EDIFICIO"
+                      />
+                      <TextInput
+                        size="xs"
+                        type="number"
+                        min={0}
+                        value={row.amount}
+                        onChange={e => updateRow(i, 'amount', e.target.value)}
+                        placeholder="9000000"
+                        classNames={{ input: 'font-mono tabular-nums' }}
+                      />
+                      <ActionIcon
+                        variant="subtle"
+                        color="red"
+                        onClick={() => removeRow(i)}
+                        disabled={form.coverageItems.length === 1}
+                        aria-label="Quitar cobertura"
+                        title="Quitar cobertura"
+                      >
+                        <Trash2 className="size-4" />
+                      </ActionIcon>
+                    </div>
+                  ))}
+                </Stack>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="default"
+                  className="w-fit"
+                  onClick={addRow}
+                  leftSection={<Plus className="size-3.5" />}
+                >
+                  Agregar cobertura
+                </Button>
+              </Stack>
+            )
+          })()}
 
-            <DialogFooter>
-              <Button type="submit" disabled={saving} className="h-10">
-                {saving ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" /> Guardando…
-                  </>
-                ) : (
-                  'Guardar plan'
-                )}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </Card>
+          <Checkbox
+            size="xs"
+            checked={form.isActive}
+            onChange={e => setField('isActive', e.currentTarget.checked)}
+            label="Activo (visible en el cotizador)"
+          />
+
+          <Group justify="flex-end">
+            <Button type="submit" loading={saving}>
+              Guardar plan
+            </Button>
+          </Group>
+        </form>
+      </Modal>
+    </Paper>
+  )
+}
+
+/** The small uppercase label over a group of fields or a list. */
+function SubLabel({ children }: { children: string }) {
+  return (
+    <Text fz={10} fw={600} tt="uppercase" lts="0.12em" c="dimmed">
+      {children}
+    </Text>
   )
 }

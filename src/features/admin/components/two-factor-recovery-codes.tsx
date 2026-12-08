@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Copy, Download, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { Alert, Button, Checkbox, Group, Paper } from '@mantine/core'
 import { saveBlob } from '@/lib/download'
 import { copyToClipboard } from '../lib/clipboard'
 import { RECOVERY_CODES_FILE_NAME, recoveryCodesText } from '../lib/two-factor'
@@ -28,43 +28,39 @@ export function TwoFactorRecoveryCodes({ email, codes, onDone }: TwoFactorRecove
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-[13px] leading-relaxed text-amber-900 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-        <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-        <span>
-          Es la única vez que los vas a ver. Cada código sirve una sola vez para entrar si no tenés el teléfono a mano:
-          copialos o descargalos y guardalos en un lugar seguro.
-        </span>
-      </div>
+      <Alert variant="light" color="yellow" radius="md" icon={<TriangleAlert className="size-4" />}>
+        Es la única vez que los vas a ver. Cada código sirve una sola vez para entrar si no tenés el teléfono a mano:
+        copialos o descargalos y guardalos en un lugar seguro.
+      </Alert>
 
-      <ol className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border border-line-2 bg-canvas px-4 py-3.5 font-mono text-[14px] tracking-wider text-ink">
-        {codes.map((code, index) => (
-          <li key={code} className="flex items-baseline gap-2">
-            <span className="w-5 text-right text-[11px] text-muted-foreground">{index + 1}.</span>
-            <span>{code}</span>
-          </li>
-        ))}
-      </ol>
+      <Paper withBorder radius="md" px="md" py="sm" className="bg-canvas">
+        <ol className="grid grid-cols-2 gap-x-4 gap-y-2 font-mono text-[14px] tracking-wider text-foreground tabular-nums">
+          {codes.map((code, index) => (
+            <li key={code} className="flex items-baseline gap-2">
+              <span className="w-5 text-right text-[11px] text-muted-foreground">{index + 1}.</span>
+              <span>{code}</span>
+            </li>
+          ))}
+        </ol>
+      </Paper>
 
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" onClick={() => void copy()}>
-          <Copy className="size-4" /> Copiar
+      <Group gap="xs">
+        <Button type="button" variant="default" leftSection={<Copy className="size-4" />} onClick={() => void copy()}>
+          Copiar
         </Button>
-        <Button type="button" variant="outline" onClick={download}>
-          <Download className="size-4" /> Descargar
+        <Button type="button" variant="default" leftSection={<Download className="size-4" />} onClick={download}>
+          Descargar
         </Button>
-      </div>
+      </Group>
 
-      <label className="flex items-start gap-2.5 text-[13px] text-ink">
-        <input
-          type="checkbox"
-          className="mt-0.5 size-4 shrink-0 accent-ember"
-          checked={saved}
-          onChange={e => setSaved(e.target.checked)}
-        />
-        Ya guardé mis códigos de recuperación.
-      </label>
+      <Checkbox
+        size="sm"
+        checked={saved}
+        onChange={e => setSaved(e.currentTarget.checked)}
+        label="Ya guardé mis códigos de recuperación."
+      />
 
-      <Button type="button" disabled={!saved} onClick={onDone} className="h-10">
+      <Button type="button" fullWidth disabled={!saved} onClick={onDone}>
         Listo
       </Button>
     </div>

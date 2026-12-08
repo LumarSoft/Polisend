@@ -2,19 +2,9 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { CheckCheck, Eye, Loader2, MessageSquare, MessageSquareReply, Send, Trash2 } from 'lucide-react'
+import { CheckCheck, Eye, MessageSquare, MessageSquareReply, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ActionIcon, Badge, Button, Checkbox, Group, Loader, Modal, Table, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { Rejection } from '@/types/api/rejections'
@@ -55,16 +45,19 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
 
   if (isError) {
     return (
-      <p role="alert" className="p-10 text-center text-destructive">
+      <Text role="alert" c="red" ta="center" p="xl">
         No se pudo cargar el Excel.
-      </p>
+      </Text>
     )
   }
   if (isLoading || !data) {
     return (
-      <p className="flex items-center justify-center gap-2 p-10 text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> Cargando rechazos…
-      </p>
+      <Group justify="center" gap="xs" p="xl">
+        <Loader size="xs" />
+        <Text size="sm" c="dimmed">
+          Cargando rechazos…
+        </Text>
+      </Group>
     )
   }
 
@@ -110,22 +103,39 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
     }
   }
 
+  const sendBlocked = !notices.included
+    ? notices.byRole
+      ? 'Tu usuario no tiene habilitado el envío de avisos'
+      : 'Tu plan no incluye el envío de avisos'
+    : data.templateReady
+      ? undefined
+      : 'La plantilla de WhatsApp todavía no está habilitada'
+
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line-2 p-4">
+      <Group justify="space-between" align="flex-start" gap="sm" p="md" className="border-b border-line-2">
         <div className="min-w-0">
-          <h2 className="truncate text-[15px] font-semibold text-ink">{data.fileName}</h2>
-          <p className="mt-0.5 text-[12.5px] text-muted-foreground">
+          <Text fz={15} fw={600} truncate component="h2">
+            {data.fileName}
+          </Text>
+          <Text size="xs" c="dimmed" mt={2}>
             {data.periodLabel ? `${data.periodLabel} · ` : ''}Cargado por {personName(data.createdBy)} el{' '}
             {formatMoment(data.createdAt)}
-          </p>
+          </Text>
         </div>
-        <Button variant="ghost" size="sm" onClick={() => setConfirm('delete')} disabled={busy || totals.sending > 0}>
-          <Trash2 className="size-3.5" /> Eliminar carga
+        <Button
+          variant="subtle"
+          color="gray"
+          size="xs"
+          onClick={() => setConfirm('delete')}
+          disabled={busy || totals.sending > 0}
+          leftSection={<Trash2 className="size-3.5" />}
+        >
+          Eliminar carga
         </Button>
-      </div>
+      </Group>
 
-      <div className="flex flex-wrap gap-2 border-b border-line-2 px-4 py-3 text-[12.5px]">
+      <Group gap={6} px="md" py="sm" className="border-b border-line-2">
         <Chip label="Para enviar" value={totals.ready} strong />
         <Chip label="Avisados" value={totals.sent} />
         {totals.undelivered > 0 && <Chip label="Sin entregar" value={totals.undelivered} />}
@@ -134,14 +144,13 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
         <Chip label="Ya pagadas" value={totals.paid} />
         {totals.notified > 0 && <Chip label="Ya avisados antes" value={totals.notified} />}
         <Chip label="Sin WhatsApp" value={totals.noPhone} />
-      </div>
+      </Group>
 
       {totals.replied + totals.unanswered > 0 && (
-        <div
-          data-help="rechazos-respuestas"
-          className="flex flex-wrap items-center gap-2 border-b border-line-2 px-4 py-3"
-        >
-          <span className="text-[12.5px] text-muted-foreground">Seguimiento:</span>
+        <Group data-help="rechazos-respuestas" gap={6} px="md" py="sm" className="border-b border-line-2">
+          <Text size="xs" c="dimmed" mr={4}>
+            Seguimiento:
+          </Text>
           <FilterChip
             label="Respondieron"
             value={totals.replied}
@@ -155,227 +164,253 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
             onClick={() => toggleReplyFilter('unanswered')}
           />
           {replyFilter !== 'all' && (
-            <button
-              type="button"
-              onClick={() => setReplyFilter('all')}
-              className="text-[12.5px] text-muted-foreground underline-offset-2 hover:text-ink hover:underline"
-            >
+            <Button variant="subtle" color="gray" size="compact-xs" onClick={() => setReplyFilter('all')}>
               Ver todos
-            </button>
+            </Button>
           )}
-        </div>
+        </Group>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <Group gap="xs" px="md" py="sm">
         <Button
+          size="xs"
           onClick={() => setConfirm('send')}
           disabled={busy || !notices.included || !data.templateReady || selection.toSend.length === 0}
-          title={
-            !notices.included
-              ? notices.byRole
-                ? 'Tu usuario no tiene habilitado el envío de avisos'
-                : 'Tu plan no incluye el envío de avisos'
-              : data.templateReady
-                ? undefined
-                : 'La plantilla de WhatsApp todavía no está habilitada'
-          }
+          title={sendBlocked}
+          leftSection={<Send className="size-3.5" />}
+          rightSection={<Count value={selection.toSend.length} />}
         >
-          <Send className="size-4" /> Enviar aviso{selection.toSend.length === 1 ? '' : 's'} ({selection.toSend.length})
+          Enviar aviso{selection.toSend.length === 1 ? '' : 's'}
         </Button>
-        <Button variant="outline" onClick={() => setConfirm('mark')} disabled={busy || selection.toMark.length === 0}>
-          <CheckCheck className="size-4" /> Marcar como avisados a mano ({selection.toMark.length})
+        <Button
+          size="xs"
+          variant="default"
+          onClick={() => setConfirm('mark')}
+          disabled={busy || selection.toMark.length === 0}
+          leftSection={<CheckCheck className="size-3.5" />}
+          rightSection={<Count value={selection.toMark.length} />}
+        >
+          Marcar como avisados a mano
         </Button>
         {totals.sending > 0 && (
-          <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-            <Loader2 className="size-3.5 animate-spin" /> Enviando de a uno…
-          </span>
+          <Group gap={6}>
+            <Loader size={12} />
+            <Text size="xs" c="dimmed">
+              Enviando de a uno…
+            </Text>
+          </Group>
         )}
         {!notices.included && (
-          <p className="w-full text-[12.5px] text-muted-foreground">
+          <Text size="xs" c="dimmed" w="100%">
             {notices.byRole
               ? 'Tu usuario no tiene habilitado el envío de avisos de rechazos. Lo define el soporte de la plataforma.'
               : `El plan de tus números no incluye el envío de avisos de rechazos${
                   notices.availableIn ? `: está desde el plan ${notices.availableIn}` : ''
                 }. El plan de cada número se elige en Facturación.`}{' '}
             Mientras tanto podés avisar por otro medio y marcarlos como avisados a mano.
-          </p>
+          </Text>
         )}
-      </div>
+      </Group>
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[920px] text-[13px]">
-          <thead>
-            <tr className="border-y border-line-2 bg-secondary/40 text-left text-[11.5px] uppercase tracking-wide text-muted-foreground">
-              <th className="w-10 px-4 py-2">
-                <input
-                  type="checkbox"
+      <Table.ScrollContainer minWidth={920}>
+        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover className="border-t border-line-2">
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+              <Table.Th w={44} pl="md">
+                <Checkbox
+                  size="xs"
                   aria-label="Elegir todos"
-                  className="size-4 accent-[var(--color-ember-2)]"
                   disabled={replyFilter !== 'all'}
                   checked={selection.allSelected}
-                  ref={input => {
-                    if (input) input.indeterminate = selection.someSelected
-                  }}
+                  indeterminate={selection.someSelected}
                   onChange={selection.toggleAll}
                 />
-              </th>
-              <th className="px-2 py-2 font-medium">Asegurado</th>
-              <th className="px-2 py-2 font-medium">Póliza · cuota</th>
-              <th className="px-2 py-2 font-medium">Vencimiento</th>
-              <th className="px-2 py-2 text-right font-medium">Importe</th>
-              <th className="px-2 py-2 font-medium">Medio · motivo</th>
-              <th className="px-2 py-2 font-medium">WhatsApp</th>
-              <th className="px-2 py-2 font-medium">Estado</th>
-              <th className="px-2 py-2 font-medium">Respuesta</th>
-              <th className="w-10 px-2 py-2" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-line">
+              </Table.Th>
+              <Table.Th>Asegurado</Table.Th>
+              <Table.Th>Póliza · cuota</Table.Th>
+              <Table.Th>Vencimiento</Table.Th>
+              <Table.Th ta="right">Importe</Table.Th>
+              <Table.Th>Medio · motivo</Table.Th>
+              <Table.Th>WhatsApp</Table.Th>
+              <Table.Th>Estado</Table.Th>
+              <Table.Th>Respuesta</Table.Th>
+              <Table.Th w={44} />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {rows.length === 0 && (
-              <tr>
-                <td colSpan={10} className="px-4 py-8 text-center text-muted-foreground">
+              <Table.Tr>
+                <Table.Td colSpan={10} ta="center" py="xl" c="dimmed">
                   {replyFilter === 'replied' ? 'Nadie respondió todavía.' : 'Todos los avisados respondieron.'}
-                </td>
-              </tr>
+                </Table.Td>
+              </Table.Tr>
             )}
             {rows.map(row => {
               const status = statusLabel(row)
+              const selected = isOpen(row) && selection.isSelected(row.id)
               return (
-                <tr key={row.id} className={cn('align-top', !isOpen(row) && 'text-ink-3')}>
-                  <td className="px-4 py-2.5">
+                <Table.Tr
+                  key={row.id}
+                  bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
+                  className={cn('align-top', !isOpen(row) && 'text-ink-3')}
+                >
+                  <Table.Td pl="md">
                     {isOpen(row) && (
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        size="xs"
+                        mt={2}
                         aria-label={`Elegir ${row.holderName}`}
-                        className="size-4 accent-[var(--color-ember-2)]"
                         checked={selection.isSelected(row.id)}
                         onChange={() => selection.toggle(row.id)}
                       />
                     )}
-                  </td>
-                  <td className="px-2 py-2.5">
-                    <p className="min-w-[160px] font-medium text-ink">{row.holderName}</p>
-                    <p className="text-[11.5px] text-muted-foreground">
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm" fw={500} miw={160} c={isOpen(row) ? undefined : 'dimmed'}>
+                      {row.holderName}
+                    </Text>
+                    <Text size="xs" c="dimmed">
                       {row.client ? 'En la cartera' : 'No está en la cartera'} · fila {row.rowNumber}
-                    </p>
-                  </td>
-                  <td className="px-2 py-2.5 whitespace-nowrap tabular-nums">
+                    </Text>
+                  </Table.Td>
+                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">
                     {row.certificateNumber} · {row.installmentNumber}
-                  </td>
-                  <td className="px-2 py-2.5 whitespace-nowrap tabular-nums">{formatDay(row.dueDate)}</td>
-                  <td className="px-2 py-2.5 text-right whitespace-nowrap tabular-nums">{formatMoney(row.amount)}</td>
-                  <td className="px-2 py-2.5">
-                    <p>{paymentMeans(row)}</p>
-                    <p className="text-[11.5px] text-muted-foreground">{row.reason}</p>
-                  </td>
-                  <td className="px-2 py-2.5 whitespace-nowrap tabular-nums">
+                  </Table.Td>
+                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">{formatDay(row.dueDate)}</Table.Td>
+                  <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
+                    {formatMoney(row.amount)}
+                  </Table.Td>
+                  <Table.Td>
+                    <Text size="sm">{paymentMeans(row)}</Text>
+                    <Text size="xs" c="dimmed">
+                      {row.reason}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">
                     {row.waId ? formatWaId(row.waId) : <span className="text-muted-foreground">—</span>}
-                  </td>
-                  <td className="px-2 py-2.5">
-                    <span
-                      className={cn(
-                        'inline-flex rounded-full border px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap',
-                        status.tone,
-                      )}
-                    >
+                  </Table.Td>
+                  <Table.Td miw={190}>
+                    <Badge variant="light" color={status.color} size="sm" radius="sm">
                       {status.text}
-                    </span>
-                    {row.error && <p className="mt-1 max-w-[220px] text-[11.5px] text-destructive">{row.error}</p>}
+                    </Badge>
+                    {row.error && (
+                      <Text size="xs" c="red" mt={4} maw={220}>
+                        {row.error}
+                      </Text>
+                    )}
                     {row.sentAt && (row.status === 'SENT' || row.status === 'MARKED') && (
-                      <p className="mt-1 text-[11.5px] text-muted-foreground">
+                      <Text size="xs" c="dimmed" mt={4}>
                         {formatMoment(row.sentAt)}
                         {row.sentBy ? ` · ${personName(row.sentBy)}` : ''}
                         {deliveryNote(row) ? ` · ${deliveryNote(row)}` : ''}
-                      </p>
+                      </Text>
                     )}
-                  </td>
-                  <td className="px-2 py-2.5">
+                  </Table.Td>
+                  <Table.Td>
                     <ReplyCell row={row} />
-                  </td>
-                  <td className="px-2 py-2.5">
+                  </Table.Td>
+                  <Table.Td>
                     {row.conversationId ? (
-                      <Link
+                      <ActionIcon
+                        component={Link}
                         href={`/admin/inbox?conversation=${row.conversationId}`}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-ink"
+                        variant="subtle"
+                        color="gray"
                         title="Ver el chat"
                         aria-label={`Ver el chat de ${row.holderName}`}
                       >
                         <MessageSquare className="size-4" />
-                      </Link>
+                      </ActionIcon>
                     ) : (
-                      <button
-                        type="button"
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
                         onClick={() => setPreview(row)}
-                        className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-ink"
                         title="Ver el mensaje"
                         aria-label={`Ver el mensaje para ${row.holderName}`}
                       >
                         <Eye className="size-4" />
-                      </button>
+                      </ActionIcon>
                     )}
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               )
             })}
-          </tbody>
-        </table>
-      </div>
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
 
-      <Dialog open={preview !== null} onOpenChange={open => !open && setPreview(null)}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Mensaje para {preview?.holderName}</DialogTitle>
-            <DialogDescription>
-              Lo que le llega por WhatsApp{preview?.waId ? ` al ${formatWaId(preview.waId)}` : ''}.
-            </DialogDescription>
-          </DialogHeader>
-          <MessageBubble text={preview?.message ?? ''} />
-        </DialogContent>
-      </Dialog>
+      <Modal
+        opened={preview !== null}
+        onClose={() => setPreview(null)}
+        title={<Text fw={600}>Mensaje para {preview?.holderName}</Text>}
+        centered
+      >
+        <Text size="sm" c="dimmed" mb="sm">
+          Lo que le llega por WhatsApp{preview?.waId ? ` al ${formatWaId(preview.waId)}` : ''}.
+        </Text>
+        <MessageBubble text={preview?.message ?? ''} />
+      </Modal>
 
-      <AlertDialog open={confirm !== null} onOpenChange={open => !open && !busy && setConfirm(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {confirm === 'send'
-                ? `¿Enviar el aviso a ${selection.toSend.length} cliente${selection.toSend.length === 1 ? '' : 's'}?`
-                : confirm === 'mark'
-                  ? `¿Marcar ${selection.toMark.length} como avisados a mano?`
-                  : '¿Eliminar esta carga?'}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {confirm === 'send'
-                ? 'El bot les escribe por WhatsApp de a uno. Si contestan, el bot sigue la charla sabiendo que es por este rechazo y el chat aparece en Whatsapp. Por ejemplo:'
-                : confirm === 'mark'
-                  ? 'No se les manda nada. Quedan como avisados y no se vuelven a ofrecer, tampoco si el mismo rechazo viene en otro Excel.'
-                  : 'Se borra la lista de este Excel. Los avisos que ya salieron siguen en los chats.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {confirm === 'send' && example && <MessageBubble text={example.message} />}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel>
-            <Button variant={confirm === 'delete' ? 'destructive' : 'default'} onClick={runConfirmed} disabled={busy}>
-              {busy && <Loader2 className="size-4 animate-spin" />}
-              {confirm === 'send' ? 'Sí, enviar' : confirm === 'mark' ? 'Sí, marcar' : 'Sí, eliminar'}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Modal
+        opened={confirm !== null}
+        onClose={() => !busy && setConfirm(null)}
+        closeOnClickOutside={!busy}
+        closeOnEscape={!busy}
+        withCloseButton={false}
+        centered
+        title={
+          <Text fw={600}>
+            {confirm === 'send'
+              ? `¿Enviar el aviso a ${selection.toSend.length} cliente${selection.toSend.length === 1 ? '' : 's'}?`
+              : confirm === 'mark'
+                ? `¿Marcar ${selection.toMark.length} como avisados a mano?`
+                : '¿Eliminar esta carga?'}
+          </Text>
+        }
+      >
+        <Text size="sm" c="dimmed">
+          {confirm === 'send'
+            ? 'El bot les escribe por WhatsApp de a uno. Si contestan, el bot sigue la charla sabiendo que es por este rechazo y el chat aparece en Whatsapp. Por ejemplo:'
+            : confirm === 'mark'
+              ? 'No se les manda nada. Quedan como avisados y no se vuelven a ofrecer, tampoco si el mismo rechazo viene en otro Excel.'
+              : 'Se borra la lista de este Excel. Los avisos que ya salieron siguen en los chats.'}
+        </Text>
+        {confirm === 'send' && example && (
+          <div className="mt-3">
+            <MessageBubble text={example.message} />
+          </div>
+        )}
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={() => setConfirm(null)} disabled={busy}>
+            Cancelar
+          </Button>
+          <Button color={confirm === 'delete' ? 'red' : undefined} onClick={runConfirmed} loading={busy}>
+            {confirm === 'send' ? 'Sí, enviar' : confirm === 'mark' ? 'Sí, marcar' : 'Sí, eliminar'}
+          </Button>
+        </Group>
+      </Modal>
     </div>
   )
 }
 
+/** The count inside an action button, in the mono numbers of the panel. */
+function Count({ value }: { value: number }) {
+  return <span className="font-mono text-[11.5px] tabular-nums opacity-80">{value}</span>
+}
+
 function Chip({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1',
-        strong && value > 0 ? 'border-ember-ring bg-ember-soft text-ember-2' : 'border-line-2 text-ink-3',
-      )}
+    <Badge
+      variant={strong && value > 0 ? 'light' : 'default'}
+      size="lg"
+      radius="sm"
+      tt="none"
+      fw={500}
+      rightSection={<span className="font-mono font-semibold tabular-nums">{value}</span>}
     >
       {label}
-      <span className="font-semibold tabular-nums">{value}</span>
-    </span>
+    </Badge>
   )
 }
 
@@ -391,18 +426,16 @@ function FilterChip({
   onClick: () => void
 }) {
   return (
-    <button
-      type="button"
+    <Button
+      size="compact-sm"
+      variant={active ? 'light' : 'default'}
       aria-pressed={active}
       onClick={onClick}
-      className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12.5px] transition-colors',
-        active ? 'border-ember-ring bg-ember-soft text-ember-2' : 'border-line-2 text-ink-3 hover:bg-secondary',
-      )}
+      fw={500}
+      rightSection={<span className="font-mono font-semibold tabular-nums">{value}</span>}
     >
       {label}
-      <span className="font-semibold tabular-nums">{value}</span>
-    </button>
+    </Button>
   )
 }
 

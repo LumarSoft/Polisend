@@ -1,6 +1,6 @@
 'use client'
 
-import { Combobox, type ComboboxOption } from '@/components/ui/combobox'
+import { Select, Text, isOptionsGroup, type OptionsFilter } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { HierarchyPrincipal } from '@/types/api/hierarchy'
 import { useActingPrincipal } from '../context/acting-principal-context'
@@ -10,6 +10,92 @@ import { useShowHiddenCodes, visibleCodes } from '../hooks/use-hidden-codes'
 import { NO_ZONE, codesInScope, noZoneLabel, zoneKeyOf, zonesOf, type NetworkZone, type ZoneKey } from '../lib/network'
 
 const ALL = 'all'
+
+/** An option of a level: its name and a second, quieter line (a code's holder, a principal's zone), also searched. */
+interface ComboboxOption {
+  value: string
+  label: string
+  hint?: string
+}
+
+function normalize(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+}
+
+/**
+ * One level of the filter: a searchable select with its name at the left ("Zona", "Principal"). Choosing an option
+ * always reports it, the one already chosen too, as the searchable list it replaces did.
+ */
+function LevelSelect({
+  label,
+  placeholder,
+  value,
+  options,
+  onChange,
+  disabled = false,
+  className,
+}: {
+  label: string
+  placeholder: string
+  value: string | null
+  options: ComboboxOption[]
+  onChange: (value: string) => void
+  disabled?: boolean
+  className?: string
+}) {
+  const hints = new Map(options.map(option => [option.value, option.hint]))
+  const selected = options.find(option => option.value === value) ?? null
+  const filter: OptionsFilter = ({ options: items, search }) => {
+    const needle = normalize(search.trim())
+    if (!needle) return items
+    return items.filter(
+      item =>
+        !isOptionsGroup(item) && normalize(`${item.label} ${hints.get(String(item.value)) ?? ''}`).includes(needle),
+    )
+  }
+  return (
+    <Select
+      size="sm"
+      searchable
+      aria-label={selected ? `${label}: ${selected.label}` : label}
+      placeholder={placeholder}
+      value={value}
+      data={options.map(option => ({ value: option.value, label: option.label }))}
+      allowDeselect={false}
+      onOptionSubmit={onChange}
+      disabled={disabled}
+      filter={filter}
+      nothingFoundMessage="Sin resultados"
+      leftSection={
+        <Text size="xs" c="dimmed">
+          {label}
+        </Text>
+      }
+      leftSectionWidth={label.length * 6.5 + 20}
+      leftSectionPointerEvents="none"
+      renderOption={({ option }) => {
+        const hint = hints.get(option.value)
+        return (
+          <div className="min-w-0">
+            <Text size="sm" truncate>
+              {option.label}
+            </Text>
+            {hint && (
+              <Text size="xs" c="dimmed" truncate>
+                {hint}
+              </Text>
+            )}
+          </div>
+        )
+      }}
+      classNames={{ dropdown: 'min-w-60' }}
+      className={className}
+    />
+  )
+}
 
 /** The three levels as plain list filters (network mode): null = every zone, principal or productor. */
 export interface NetworkListFilterValue {
@@ -169,7 +255,7 @@ function WorkNetworkFilter({
 
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)} data-help="filtro-red">
-      <Combobox
+      <LevelSelect
         label="Zona"
         placeholder="Elegí una zona"
         value={acting.selection.zoneKey === null ? null : String(acting.selection.zoneKey)}
@@ -181,7 +267,7 @@ function WorkNetworkFilter({
         disabled={acting.isLoading}
         className="w-48"
       />
-      <Combobox
+      <LevelSelect
         label="Principal"
         placeholder="Elegí un principal"
         value={
@@ -209,7 +295,7 @@ function WorkNetworkFilter({
         className="w-64"
       />
       {showProducer && (
-        <Combobox
+        <LevelSelect
           label="Productor"
           placeholder="Todos"
           value={producer === null ? ALL : String(producer)}
@@ -250,7 +336,7 @@ function NetworkListFilter({
 
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)} data-help="filtro-red">
-      <Combobox
+      <LevelSelect
         label="Zona"
         placeholder="Todas"
         value={value.zoneKey === null ? ALL : String(value.zoneKey)}
@@ -259,7 +345,7 @@ function NetworkListFilter({
         disabled={isLoading}
         className="w-48"
       />
-      <Combobox
+      <LevelSelect
         label="Principal"
         placeholder="Todos"
         value={value.principalId === null ? ALL : principalValue(value.principalId, value.groupId ?? null)}
@@ -276,7 +362,7 @@ function NetworkListFilter({
         className="w-64"
       />
       {showProducer && (
-        <Combobox
+        <LevelSelect
           label="Productor"
           placeholder="Todos"
           value={value.producerCodeId === null ? ALL : String(value.producerCodeId)}

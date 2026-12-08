@@ -3,9 +3,7 @@
 import { useState } from 'react'
 import { Copy, Eye, EyeOff, KeyRound, Mail, MailCheck, Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { ActionIcon, Button, Paper, PasswordInput, Text, TextInput } from '@mantine/core'
 import { generatePassword, MIN_PASSWORD_LENGTH } from '../lib/network-users'
 import { copyToClipboard } from '../lib/clipboard'
 
@@ -44,42 +42,34 @@ export function PasswordField({ id, value, onChange, placeholder }: PasswordFiel
 
   return (
     <div className="flex gap-2">
-      <div className="relative flex-1">
-        <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          id={id}
-          type={visible ? 'text' : 'password'}
-          autoComplete="new-password"
-          minLength={MIN_PASSWORD_LENGTH}
-          placeholder={placeholder}
-          className="h-10 pl-9 pr-9"
-          value={value}
-          onChange={e => onChange(e.target.value)}
-        />
-        <button
-          type="button"
-          onClick={() => setVisible(v => !v)}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-ink"
-          aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-        >
-          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </button>
-      </div>
-      <Button type="button" variant="outline" className="h-10 border-line-2" onClick={generate}>
-        <Sparkles className="size-4" />
+      <PasswordInput
+        id={id}
+        autoComplete="new-password"
+        minLength={MIN_PASSWORD_LENGTH}
+        placeholder={placeholder}
+        leftSection={<KeyRound className="size-4" />}
+        visible={visible}
+        onVisibilityChange={setVisible}
+        visibilityToggleFocusable
+        visibilityToggleButtonProps={{ 'aria-label': visible ? 'Ocultar contraseña' : 'Mostrar contraseña' }}
+        visibilityToggleIcon={({ reveal }) => (reveal ? <EyeOff className="size-4" /> : <Eye className="size-4" />)}
+        className="flex-1"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+      />
+      <Button type="button" variant="default" leftSection={<Sparkles className="size-4" />} onClick={generate}>
         Generar
       </Button>
-      <Button
+      <ActionIcon
         type="button"
-        variant="outline"
-        size="icon"
-        className="size-10 border-line-2"
+        variant="default"
+        size={36}
         onClick={copy}
         disabled={!value}
         aria-label="Copiar contraseña"
       >
         <Copy className="size-4" />
-      </Button>
+      </ActionIcon>
     </div>
   )
 }
@@ -115,72 +105,73 @@ export function UserDataFields({
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${idPrefix}-name`}>
-            Nombre <span className="text-muted-foreground">(como lo llaman en la oficina)</span>
-          </Label>
-          <Input
-            id={`${idPrefix}-name`}
-            maxLength={80}
-            placeholder="Funes"
-            className="h-10"
-            value={name}
-            onChange={e => onNameChange(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${idPrefix}-email`}>Correo electrónico</Label>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id={`${idPrefix}-email`}
-              type="email"
-              required={!emailReadOnly}
-              readOnly={emailReadOnly}
-              aria-describedby={emailReadOnly ? `${idPrefix}-email-note` : undefined}
-              autoComplete="off"
-              placeholder="nombre@gmail.com"
-              className={emailReadOnly ? 'h-10 bg-secondary/40 pl-9 text-muted-foreground' : 'h-10 pl-9'}
-              value={email}
-              onChange={e => onEmailChange(e.target.value)}
-            />
-          </div>
-          {emailReadOnly && (
-            <p id={`${idPrefix}-email-note`} className="text-[12px] text-muted-foreground">
-              Polisend no cambia el correo de una cuenta: lo cambia la persona en Mi cuenta, o quien administra su
-              principal.
-            </p>
-          )}
-        </div>
+        <TextInput
+          id={`${idPrefix}-name`}
+          label={
+            <>
+              Nombre{' '}
+              <Text span c="dimmed" inherit fw={400}>
+                (como lo llaman en la oficina)
+              </Text>
+            </>
+          }
+          maxLength={80}
+          placeholder="Funes"
+          value={name}
+          onChange={e => onNameChange(e.target.value)}
+        />
+        <TextInput
+          id={`${idPrefix}-email`}
+          label="Correo electrónico"
+          type="email"
+          required={!emailReadOnly}
+          withAsterisk={false}
+          readOnly={emailReadOnly}
+          description={
+            emailReadOnly
+              ? 'Polisend no cambia el correo de una cuenta: lo cambia la persona en Mi cuenta, o quien administra su principal.'
+              : undefined
+          }
+          descriptionProps={{ id: `${idPrefix}-email-note` }}
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+          autoComplete="off"
+          placeholder="nombre@gmail.com"
+          leftSection={<Mail className="size-4" />}
+          classNames={emailReadOnly ? { input: 'bg-secondary/40 text-muted-foreground' } : undefined}
+          value={email}
+          onChange={e => onEmailChange(e.target.value)}
+        />
       </div>
 
       {passwordMode === 'invitation' || passwordMode === 'link' ? (
-        <div className="flex items-start gap-2.5 rounded-lg border border-line-2 bg-secondary/40 p-3 text-[12.5px] text-muted-foreground">
+        <Paper withBorder radius="md" p="sm" className="flex items-start gap-2.5 bg-secondary/40">
           <MailCheck className="mt-0.5 size-4 shrink-0 text-ember-2" />
-          <span>
+          <Text size="xs" c="dimmed">
             {NO_PASSWORD_REASON}{' '}
             {passwordMode === 'invitation'
               ? 'Le llega un correo con un enlace para elegir la suya: vence en 72 horas y sirve una sola vez.'
               : 'Si no puede entrar, mandale un enlace para elegir una contraseña nueva.'}
-          </span>
-        </div>
+          </Text>
+        </Paper>
       ) : (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${idPrefix}-password`}>
+        <div className="flex flex-col gap-1">
+          <Text component="label" htmlFor={`${idPrefix}-password`} size="sm" fw={500}>
             {passwordMode === 'change' ? 'Contraseña nueva' : 'Contraseña'}{' '}
-            <span className="text-muted-foreground">(opcional)</span>
-          </Label>
+            <Text span c="dimmed" inherit fw={400}>
+              (opcional)
+            </Text>
+          </Text>
           <PasswordField
             id={`${idPrefix}-password`}
             value={password}
             onChange={onPasswordChange}
             placeholder={passwordMode === 'change' ? 'Dejala vacía para no cambiarla' : 'Vacía = le mandamos un enlace'}
           />
-          <p className="text-[12px] text-muted-foreground">
+          <Text size="xs" c="dimmed">
             {passwordMode === 'change'
               ? `Mínimo ${MIN_PASSWORD_LENGTH} caracteres. Al cambiarla se cierran sus sesiones abiertas.`
               : `Si la escribís, mínimo ${MIN_PASSWORD_LENGTH} caracteres: pasásela vos.`}
-          </p>
+          </Text>
         </div>
       )}
     </div>

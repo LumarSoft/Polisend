@@ -2,29 +2,31 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Loader2, Lock } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Button, Group, Paper, Skeleton, Table, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { SettlementSeriesMonth } from '@/types/api/billing'
 import { useCloseMonth, useSettlementSeries } from '../hooks/use-settlement'
 import { capitalized, monthLabel } from '../lib/settlement-format'
-import { HEAD, int, usd } from './billing-ui'
+import { HEAD_ROW, int, NUM, usd } from './billing-ui'
+import { PanelState } from './panel-ui'
 
 // Recharts is heavy and below the fold — load it lazily.
 const SettlementChart = dynamic(() => import('./settlement-chart').then(m => m.SettlementChart), {
   ssr: false,
-  loading: () => <Skeleton className="h-[260px] rounded-xl" />,
+  loading: () => <Skeleton h={260} radius="md" />,
 })
 
 /** A past month with activity that nobody closed yet (before the monthly close existed, or the API was down). */
 const isPending = (m: SettlementSeriesMonth) => !m.closed && !m.live && (m.billedUsd !== 0 || m.activeNumbers > 0)
 
 function money(n: number) {
-  return <span className={n < 0 ? 'text-destructive' : undefined}>{usd(n)}</span>
+  return (
+    <Text span inherit c={n < 0 ? 'red' : undefined}>
+      {usd(n)}
+    </Text>
+  )
 }
 
 /** The last twelve months: the chart of how each one split, and the table with the numbers that came and went. */
@@ -53,88 +55,109 @@ export function SettlementSeriesCard() {
 
   return (
     <section className="mt-8">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <Group justify="space-between" align="flex-end" gap="sm" mb="md">
         <div>
-          <h2 className="font-display text-[20px] tracking-[-0.02em] text-ink">Últimos 12 meses</h2>
-          <p className="mt-1 max-w-2xl text-[13px] text-muted-foreground">
+          <Text component="h2" fz={14} fw={600}>
+            Últimos 12 meses
+          </Text>
+          <Text size="sm" c="dimmed" mt={4} maw={680}>
             Cómo se repartió lo facturado cada mes. Activos: números en servicio ese mes; nuevos: su primer mes; bajas:
             estaban en servicio el mes anterior y ese mes no.
-          </p>
+          </Text>
         </div>
         {pending.length > 0 && (
-          <Button type="button" size="sm" onClick={closePending} disabled={closingAll} className="h-9 text-[12.5px]">
-            {closingAll ? <Loader2 className="size-4 animate-spin" /> : <Lock className="size-4" />}
+          <Button size="xs" onClick={closePending} loading={closingAll} leftSection={<Lock className="size-3.5" />}>
             Cerrar {pending.length === 1 ? 'el mes pendiente' : `los ${pending.length} meses pendientes`}
           </Button>
         )}
-      </div>
+      </Group>
 
-      {isError && <p className="mb-4 text-[14px] text-destructive">No se pudo cargar la serie.</p>}
+      {isError && <PanelState kind="error" title="No se pudo cargar la serie." className="mb-4" />}
 
-      <Card className="mb-4 border-line-2 p-4 shadow-sm">
-        {isLoading || !data ? <Skeleton className="h-[260px] rounded-xl" /> : <SettlementChart months={months} />}
-      </Card>
+      <Paper withBorder radius="md" p="md" mb="md">
+        {isLoading || !data ? <Skeleton h={260} radius="md" /> : <SettlementChart months={months} />}
+      </Paper>
 
-      <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-        <Table>
-          <TableHeader>
-            <TableRow className="border-line-2 hover:bg-transparent">
-              <TableHead className={`h-11 pl-5 ${HEAD}`}>Mes</TableHead>
-              <TableHead className={`text-right ${HEAD}`}>Facturado</TableHead>
-              <TableHead className={`hidden text-right sm:table-cell ${HEAD}`}>Costo Lumarsoft</TableHead>
-              <TableHead className={`hidden text-right sm:table-cell ${HEAD}`}>Margen de ganancia</TableHead>
-              <TableHead className={`hidden text-right xl:table-cell ${HEAD}`}>Margen Lumarsoft</TableHead>
-              <TableHead className={`hidden text-right xl:table-cell ${HEAD}`}>Margen Nico</TableHead>
-              <TableHead className={`whitespace-normal text-right ${HEAD}`}>Total Lumarsoft</TableHead>
-              <TableHead className={`hidden text-right md:table-cell ${HEAD}`}>Activos</TableHead>
-              <TableHead className={`hidden text-right md:table-cell ${HEAD}`}>Nuevos</TableHead>
-              <TableHead className={`hidden pr-5 text-right md:table-cell ${HEAD}`}>Bajas</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className={HEAD_ROW}>
+              <Table.Th pl="md">Mes</Table.Th>
+              <Table.Th ta="right">Facturado</Table.Th>
+              <Table.Th ta="right" className="hidden sm:table-cell">
+                Costo Lumarsoft
+              </Table.Th>
+              <Table.Th ta="right" className="hidden sm:table-cell">
+                Margen de ganancia
+              </Table.Th>
+              <Table.Th ta="right" className="hidden xl:table-cell">
+                Margen Lumarsoft
+              </Table.Th>
+              <Table.Th ta="right" className="hidden xl:table-cell">
+                Margen Nico
+              </Table.Th>
+              <Table.Th ta="right" className="whitespace-normal">
+                Total Lumarsoft
+              </Table.Th>
+              <Table.Th ta="right" className="hidden md:table-cell">
+                Activos
+              </Table.Th>
+              <Table.Th ta="right" className="hidden md:table-cell">
+                Nuevos
+              </Table.Th>
+              <Table.Th ta="right" pr="md" className="hidden md:table-cell">
+                Bajas
+              </Table.Th>
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
             {isLoading && (
-              <TableRow>
-                <TableCell colSpan={10} className="pl-5">
-                  <Skeleton className="h-4 w-full" />
-                </TableCell>
-              </TableRow>
+              <Table.Tr>
+                <Table.Td colSpan={10} pl="md">
+                  <Skeleton h={16} />
+                </Table.Td>
+              </Table.Tr>
             )}
             {[...months].reverse().map(m => (
-              <TableRow key={m.period}>
-                <TableCell className="whitespace-normal pl-5 text-[13px] text-ink">
+              <Table.Tr key={m.period}>
+                <Table.Td pl="md">
                   {capitalized(monthLabel(m.period))}
-                  <div className="text-[11.5px] text-muted-foreground">
+                  <Text size="xs" c="dimmed">
                     {m.live ? 'en curso' : m.closed ? (m.backfilled ? 'cerrado después' : 'cerrado') : 'sin cerrar'}
-                  </div>
-                </TableCell>
-                <TableCell className="text-right text-[13px] font-semibold text-ink">{usd(m.billedUsd)}</TableCell>
-                <TableCell className="hidden text-right text-[13px] text-ink-3 sm:table-cell">
+                  </Text>
+                </Table.Td>
+                <Table.Td ta="right" fw={600} className={NUM}>
+                  {usd(m.billedUsd)}
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={`hidden sm:table-cell ${NUM}`}>
                   {usd(m.serviceCostUsd)}
-                </TableCell>
-                <TableCell className="hidden text-right text-[13px] text-ink-3 sm:table-cell">
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={`hidden sm:table-cell ${NUM}`}>
                   {money(m.remainderUsd)}
-                </TableCell>
-                <TableCell className="hidden text-right text-[13px] text-ink-3 xl:table-cell">
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={`hidden xl:table-cell ${NUM}`}>
                   {money(m.ownerShareUsd)}
-                </TableCell>
-                <TableCell className="hidden text-right text-[13px] text-ink-3 xl:table-cell">
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={`hidden xl:table-cell ${NUM}`}>
                   {money(m.partnerShareUsd)}
-                </TableCell>
-                <TableCell className="text-right text-[13px] font-semibold text-ink">{usd(m.ownerTotalUsd)}</TableCell>
-                <TableCell className="hidden text-right text-[13px] text-ink-3 md:table-cell">
+                </Table.Td>
+                <Table.Td ta="right" fw={600} className={NUM}>
+                  {usd(m.ownerTotalUsd)}
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={`hidden md:table-cell ${NUM}`}>
                   {int(m.activeNumbers)}
-                </TableCell>
-                <TableCell className="hidden text-right text-[13px] text-ink-3 md:table-cell">
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={`hidden md:table-cell ${NUM}`}>
                   {int(m.newNumbers)}
-                </TableCell>
-                <TableCell className="hidden pr-5 text-right text-[13px] text-ink-3 md:table-cell">
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" pr="md" className={`hidden md:table-cell ${NUM}`}>
                   {int(m.stoppedNumbers)}
-                </TableCell>
-              </TableRow>
+                </Table.Td>
+              </Table.Tr>
             ))}
-          </TableBody>
+          </Table.Tbody>
         </Table>
-      </Card>
+      </Paper>
     </section>
   )
 }

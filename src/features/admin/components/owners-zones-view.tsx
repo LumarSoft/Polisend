@@ -2,20 +2,19 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { FolderPlus, KeyRound, MoreHorizontal, Pencil, ShieldOff, Trash2, UserMinus, UserPlus } from 'lucide-react'
-import { toast } from 'sonner'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+  FolderPlus,
+  KeyRound,
+  MoreHorizontal,
+  Network,
+  Pencil,
+  ShieldOff,
+  Trash2,
+  UserMinus,
+  UserPlus,
+} from 'lucide-react'
+import { toast } from 'sonner'
+import { ActionIcon, Badge, Button, Group, Menu, Paper, Skeleton, Stack, Table, Text } from '@mantine/core'
 import type { CreateZoneRequest, Zone } from '@/types/api/hierarchy'
 import type { PlatformOwner, PlatformZone } from '@/types/api/platform'
 import {
@@ -32,9 +31,9 @@ import { AccountAccessDialog, TwoFactorBadge } from './account-access-dialog'
 import { ConfirmActionDialog } from './confirm-action-dialog'
 import { EditOwnerDialog, NewOwnerDialog } from './owner-form-dialog'
 import { ZoneFormDialog } from './zone-form-dialog'
+import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
-const HEAD = 'text-[11px] uppercase tracking-[0.12em] text-faint'
-const PAGE = 'mx-auto w-full max-w-6xl px-5 py-8 md:px-8 md:py-10'
+const HEAD_ROW = 'text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium'
 
 function ownerName(owner: { name: string | null; email: string }): string {
   return owner.name ?? owner.email
@@ -63,9 +62,9 @@ export function OwnersZonesView() {
 
   if (!roleLoading && !isDeveloper) {
     return (
-      <div className={PAGE}>
-        <p className="text-[14px] text-muted-foreground">Solo Developer (Lumar) gestiona los Owners y las zonas.</p>
-      </div>
+      <PageContainer>
+        <PanelState kind="empty" icon={KeyRound} title="Solo Developer (Lumar) gestiona los Owners y las zonas." />
+      </PageContainer>
     )
   }
 
@@ -115,274 +114,297 @@ export function OwnersZonesView() {
   }
 
   return (
-    <div className={`${PAGE} flex flex-col gap-10`}>
-      <div>
-        <div className="text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">Plataforma · Lumar</div>
-        <h1 className="mt-2 font-display text-[clamp(26px,3.5vw,36px)] tracking-[-0.035em] text-ink">Owners y zonas</h1>
-        <p className="mt-1.5 max-w-2xl text-[14px] text-muted-foreground">
-          Cada Owner maneja una o más zonas y ve sus principales, además del suyo propio. Las zonas agrupan principales;
-          un principal se mueve de zona desde Organizaciones.
-        </p>
-      </div>
+    <PageContainer>
+      <PageHeader
+        title="Owners y zonas"
+        icon={Network}
+        description="Cada Owner maneja una o más zonas y ve sus principales, además del suyo propio. Las zonas agrupan principales; un principal se mueve de zona desde Organizaciones."
+      />
 
-      {/* ── Owners ── */}
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-[20px] tracking-[-0.02em] text-ink">Owners</h2>
-            <p className="text-[13px] text-muted-foreground">
-              Se crean por invitación: la persona elige su contraseña desde el enlace que le llega.
-            </p>
-          </div>
-          <Button className="h-10" onClick={() => setNewOwnerOpen(true)}>
-            <UserPlus className="size-4" /> Nuevo Owner
-          </Button>
-        </div>
+      <Stack gap="xl">
+        {/* ── Owners ── */}
+        <section className="flex flex-col gap-3">
+          <Group justify="space-between" align="flex-end" gap="sm">
+            <div>
+              <Text component="h2" fz={15} fw={600}>
+                Owners
+              </Text>
+              <Text size="sm" c="dimmed">
+                Se crean por invitación: la persona elige su contraseña desde el enlace que le llega.
+              </Text>
+            </div>
+            <Button onClick={() => setNewOwnerOpen(true)} leftSection={<UserPlus className="size-4" />}>
+              Nuevo Owner
+            </Button>
+          </Group>
 
-        <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-          <div className="overflow-x-auto">
-            <Table className="min-w-[640px]">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className={`h-11 pl-5 ${HEAD}`}>Owner</TableHead>
-                  <TableHead className={HEAD}>Principal propio</TableHead>
-                  <TableHead className={HEAD}>Zonas</TableHead>
-                  <TableHead className="w-12 pr-5" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {owners.isLoading && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="pl-5">
-                      <Skeleton className="h-4 w-full" />
-                    </TableCell>
-                  </TableRow>
-                )}
-                {owners.isError && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-[14px] text-destructive">
-                      No se pudieron cargar los Owners.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {owners.data?.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-12 text-center text-[14px] text-muted-foreground">
-                      Todavía no hay Owners.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {owners.data?.map(owner => (
-                  <TableRow key={owner.id}>
-                    <TableCell className="pl-5">
-                      <div className="flex flex-col">
-                        <span className="flex flex-wrap items-center gap-1.5 text-[14px] font-medium text-ink">
-                          {ownerName(owner)}
+          <Paper withBorder radius="md" className="overflow-hidden">
+            <Table.ScrollContainer minWidth={640}>
+              <Table fz={13} verticalSpacing={8} highlightOnHover>
+                <Table.Thead className="bg-secondary/40">
+                  <Table.Tr className={HEAD_ROW}>
+                    <Table.Th pl="md">Owner</Table.Th>
+                    <Table.Th>Principal propio</Table.Th>
+                    <Table.Th>Zonas</Table.Th>
+                    <Table.Th w={48} pr="md" />
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {owners.isLoading && (
+                    <Table.Tr>
+                      <Table.Td colSpan={4} px="md">
+                        <Skeleton h={16} />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  {owners.isError && (
+                    <Table.Tr>
+                      <Table.Td colSpan={4} p={0}>
+                        <PanelState kind="error" title="No se pudieron cargar los Owners." bare />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  {owners.data?.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={4} p={0}>
+                        <PanelState kind="empty" title="Todavía no hay Owners." bare />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  {owners.data?.map(owner => (
+                    <Table.Tr key={owner.id}>
+                      <Table.Td pl="md">
+                        <Group gap={6} wrap="wrap">
+                          <Text size="sm" fw={500}>
+                            {ownerName(owner)}
+                          </Text>
                           <TwoFactorBadge enabled={owner.twoFactorEnabled} />
-                        </span>
-                        {owner.name && <span className="text-[12px] text-muted-foreground">{owner.email}</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-[13px]">
-                      <Link href={`/admin/organizaciones/${owner.home.id}`} className="text-ink-3 hover:underline">
-                        {owner.home.name}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      {owner.zones.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {owner.zones.map(zone => (
-                            <Badge key={zone.id} variant="outline" className="border-line-2 font-normal text-ink-3">
-                              {zone.name}
-                            </Badge>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-[12.5px] text-muted-foreground">Sin zonas: ve solo su principal</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="pr-5 text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger
-                          aria-label={`Opciones de ${ownerName(owner)}`}
-                          className="rounded-full p-1.5 text-muted-foreground outline-none hover:bg-secondary data-[state=open]:bg-secondary"
-                        >
-                          <MoreHorizontal className="size-4" />
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-auto min-w-56">
-                          <DropdownMenuItem onSelect={() => setEditing(owner)}>
-                            <Pencil className="size-4" /> Editar nombre y zonas
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setAccess({ action: 'password-setup', owner })}>
-                            <KeyRound className="size-4" /> Mandar enlace para elegir contraseña
-                          </DropdownMenuItem>
-                          {owner.twoFactorEnabled && (
-                            <DropdownMenuItem onSelect={() => setAccess({ action: 'reset-two-factor', owner })}>
-                              <ShieldOff className="size-4" /> Reiniciar verificación en dos pasos
-                            </DropdownMenuItem>
-                          )}
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onSelect={() => setDemoting(owner)}>
-                            <UserMinus className="size-4" /> Bajar a SuperAdmin
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        </Card>
-      </section>
-
-      {/* ── Zones ── */}
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-[20px] tracking-[-0.02em] text-ink">Zonas</h2>
-            <p className="text-[13px] text-muted-foreground">
-              Una zona creada acá no tiene Owner hasta que se la asignes. Solo se borra una zona vacía.
-            </p>
-          </div>
-          <Button variant="outline" className="h-10" onClick={() => setZoneDialog({ zone: null })}>
-            <FolderPlus className="size-4" /> Nueva zona
-          </Button>
-        </div>
-
-        <Card className="overflow-hidden border-line-2 py-0 shadow-sm">
-          <div className="overflow-x-auto">
-            <Table className="min-w-[640px]">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead className={`h-11 pl-5 ${HEAD}`}>Zona</TableHead>
-                  <TableHead className={HEAD}>Owners</TableHead>
-                  <TableHead className={HEAD}>Principales</TableHead>
-                  <TableHead className="w-24 pr-5" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {zones.isLoading && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="pl-5">
-                      <Skeleton className="h-4 w-full" />
-                    </TableCell>
-                  </TableRow>
-                )}
-                {zones.isError && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-8 text-center text-[14px] text-destructive">
-                      No se pudieron cargar las zonas.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {zones.data?.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="py-12 text-center text-[14px] text-muted-foreground">
-                      Todavía no hay zonas.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {zoneList.map(zone => (
-                  <TableRow key={zone.id}>
-                    <TableCell className="pl-5">
-                      <span className="text-[14px] font-medium text-ink">{zone.name}</span>
-                      {zone.code && (
-                        <span className="ml-2 font-mono text-[11.5px] text-muted-foreground">Triunfo {zone.code}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-normal text-[13px] text-ink-3">
-                      {zone.owners.length > 0 ? (
-                        zone.owners.map(ownerName).join(', ')
-                      ) : (
-                        <span className="text-muted-foreground">Sin Owner</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      {zone.principals.length > 0 ? (
-                        <div className="flex flex-wrap gap-1">
-                          {zone.principals.map(principal => (
-                            <Badge
-                              key={principal.id}
-                              variant="outline"
-                              className={`border-line-2 font-normal ${principal.isActive ? 'text-ink-3' : 'text-muted-foreground line-through'}`}
-                              asChild
+                        </Group>
+                        {owner.name && (
+                          <Text size="xs" c="dimmed">
+                            {owner.email}
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        <Link href={`/admin/organizaciones/${owner.home.id}`} className="hover:underline">
+                          {owner.home.name}
+                        </Link>
+                      </Table.Td>
+                      <Table.Td>
+                        {owner.zones.length > 0 ? (
+                          <Group gap={4}>
+                            {owner.zones.map(zone => (
+                              <Badge key={zone.id} variant="light" color="gray" size="sm" radius="sm" tt="none">
+                                {zone.name}
+                              </Badge>
+                            ))}
+                          </Group>
+                        ) : (
+                          <Text size="xs" c="dimmed">
+                            Sin zonas: ve solo su principal
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td pr="md" ta="right">
+                        <Menu position="bottom-end" withinPortal>
+                          <Menu.Target>
+                            <ActionIcon variant="subtle" color="gray" aria-label={`Opciones de ${ownerName(owner)}`}>
+                              <MoreHorizontal className="size-4" />
+                            </ActionIcon>
+                          </Menu.Target>
+                          <Menu.Dropdown>
+                            <Menu.Item leftSection={<Pencil className="size-4" />} onClick={() => setEditing(owner)}>
+                              Editar nombre y zonas
+                            </Menu.Item>
+                            <Menu.Item
+                              leftSection={<KeyRound className="size-4" />}
+                              onClick={() => setAccess({ action: 'password-setup', owner })}
                             >
-                              <Link href={`/admin/organizaciones/${principal.id}`}>{principal.name}</Link>
-                            </Badge>
-                          ))}
-                        </div>
-                      ) : (
-                        <span className="text-[12.5px] text-muted-foreground">Vacía</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="pr-5">
-                      <div className="flex justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8"
-                          aria-label={`Editar la zona ${zone.name}`}
-                          onClick={() => setZoneDialog({ zone })}
-                        >
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="size-8 text-destructive"
-                          aria-label={`Borrar la zona ${zone.name}`}
-                          disabled={zone.principals.length > 0}
-                          title={
-                            zone.principals.length > 0
-                              ? 'Solo se borra una zona vacía: mové sus principales desde Organizaciones'
-                              : undefined
-                          }
-                          onClick={() => setZoneToDelete(zone)}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {unzoned.length > 0 && (
-                  <TableRow>
-                    <TableCell className="pl-5">
-                      <span className="text-[14px] font-medium text-ink">Sin zona</span>
-                    </TableCell>
-                    <TableCell className="whitespace-normal text-[13px] text-ink-3">
-                      {unzonedOwners.length > 0 ? (
-                        `${unzonedOwners.map(ownerName).join(', ')} (su principal propio)`
-                      ) : (
-                        <span className="text-muted-foreground">Ningún Owner</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-normal">
-                      <div className="flex flex-wrap gap-1">
-                        {unzoned.map(org => (
-                          <Badge
-                            key={org.id}
-                            variant="outline"
-                            className={`border-line-2 font-normal ${org.isActive ? 'text-ink-3' : 'text-muted-foreground line-through'}`}
-                            asChild
+                              Mandar enlace para elegir contraseña
+                            </Menu.Item>
+                            {owner.twoFactorEnabled && (
+                              <Menu.Item
+                                leftSection={<ShieldOff className="size-4" />}
+                                onClick={() => setAccess({ action: 'reset-two-factor', owner })}
+                              >
+                                Reiniciar verificación en dos pasos
+                              </Menu.Item>
+                            )}
+                            <Menu.Divider />
+                            <Menu.Item
+                              color="red"
+                              leftSection={<UserMinus className="size-4" />}
+                              onClick={() => setDemoting(owner)}
+                            >
+                              Bajar a SuperAdmin
+                            </Menu.Item>
+                          </Menu.Dropdown>
+                        </Menu>
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
+        </section>
+
+        {/* ── Zones ── */}
+        <section className="flex flex-col gap-3">
+          <Group justify="space-between" align="flex-end" gap="sm">
+            <div>
+              <Text component="h2" fz={15} fw={600}>
+                Zonas
+              </Text>
+              <Text size="sm" c="dimmed">
+                Una zona creada acá no tiene Owner hasta que se la asignes. Solo se borra una zona vacía.
+              </Text>
+            </div>
+            <Button
+              variant="default"
+              onClick={() => setZoneDialog({ zone: null })}
+              leftSection={<FolderPlus className="size-4" />}
+            >
+              Nueva zona
+            </Button>
+          </Group>
+
+          <Paper withBorder radius="md" className="overflow-hidden">
+            <Table.ScrollContainer minWidth={640}>
+              <Table fz={13} verticalSpacing={8} highlightOnHover>
+                <Table.Thead className="bg-secondary/40">
+                  <Table.Tr className={HEAD_ROW}>
+                    <Table.Th pl="md">Zona</Table.Th>
+                    <Table.Th>Owners</Table.Th>
+                    <Table.Th>Principales</Table.Th>
+                    <Table.Th w={96} pr="md" />
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {zones.isLoading && (
+                    <Table.Tr>
+                      <Table.Td colSpan={4} px="md">
+                        <Skeleton h={16} />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  {zones.isError && (
+                    <Table.Tr>
+                      <Table.Td colSpan={4} p={0}>
+                        <PanelState kind="error" title="No se pudieron cargar las zonas." bare />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  {zones.data?.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={4} p={0}>
+                        <PanelState kind="empty" title="Todavía no hay zonas." bare />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                  {zoneList.map(zone => (
+                    <Table.Tr key={zone.id}>
+                      <Table.Td pl="md">
+                        <Text size="sm" fw={500} component="span">
+                          {zone.name}
+                        </Text>
+                        {zone.code && (
+                          <span className="ml-2 font-mono text-[11.5px] text-muted-foreground tabular-nums">
+                            Triunfo {zone.code}
+                          </span>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        {zone.owners.length > 0 ? (
+                          zone.owners.map(ownerName).join(', ')
+                        ) : (
+                          <Text size="sm" c="dimmed" component="span">
+                            Sin Owner
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        {zone.principals.length > 0 ? (
+                          <Group gap={4}>
+                            {zone.principals.map(principal => (
+                              <PrincipalBadge
+                                key={principal.id}
+                                id={principal.id}
+                                name={principal.name}
+                                isActive={principal.isActive}
+                              />
+                            ))}
+                          </Group>
+                        ) : (
+                          <Text size="xs" c="dimmed">
+                            Vacía
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td pr="md">
+                        <Group gap={4} justify="flex-end" wrap="nowrap">
+                          <ActionIcon
+                            variant="subtle"
+                            color="gray"
+                            aria-label={`Editar la zona ${zone.name}`}
+                            onClick={() => setZoneDialog({ zone })}
                           >
-                            <Link href={`/admin/organizaciones/${org.id}`}>{org.name}</Link>
-                          </Badge>
-                        ))}
-                      </div>
-                    </TableCell>
-                    <TableCell className="pr-5">
-                      {/* Same height as the zone rows' buttons: the group is not edited or deleted here. */}
-                      <div className="h-8" />
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </Card>
-      </section>
+                            <Pencil className="size-3.5" />
+                          </ActionIcon>
+                          <ActionIcon
+                            variant="subtle"
+                            color="red"
+                            aria-label={`Borrar la zona ${zone.name}`}
+                            disabled={zone.principals.length > 0}
+                            title={
+                              zone.principals.length > 0
+                                ? 'Solo se borra una zona vacía: mové sus principales desde Organizaciones'
+                                : undefined
+                            }
+                            onClick={() => setZoneToDelete(zone)}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </ActionIcon>
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                  {unzoned.length > 0 && (
+                    <Table.Tr>
+                      <Table.Td pl="md">
+                        <Text size="sm" fw={500} component="span">
+                          Sin zona
+                        </Text>
+                      </Table.Td>
+                      <Table.Td>
+                        {unzonedOwners.length > 0 ? (
+                          `${unzonedOwners.map(ownerName).join(', ')} (su principal propio)`
+                        ) : (
+                          <Text size="sm" c="dimmed" component="span">
+                            Ningún Owner
+                          </Text>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        <Group gap={4}>
+                          {unzoned.map(org => (
+                            <PrincipalBadge key={org.id} id={org.id} name={org.name} isActive={org.isActive} />
+                          ))}
+                        </Group>
+                      </Table.Td>
+                      <Table.Td pr="md">
+                        {/* Same height as the zone rows' buttons: the group is not edited or deleted here. */}
+                        <div className="h-7" />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
+        </section>
+      </Stack>
 
       <NewOwnerDialog open={newOwnerOpen} onOpenChange={setNewOwnerOpen} zones={zoneList} />
       <EditOwnerDialog owner={editing} onOpenChange={open => !open && setEditing(null)} zones={zoneList} />
@@ -441,6 +463,24 @@ export function OwnersZonesView() {
             : ''}
         </p>
       </ConfirmActionDialog>
-    </div>
+    </PageContainer>
+  )
+}
+
+/** A principal of a zone, as a link to its page; an inactive one is struck through. */
+function PrincipalBadge({ id, name, isActive }: { id: number; name: string; isActive: boolean }) {
+  return (
+    <Badge
+      component={Link}
+      href={`/admin/organizaciones/${id}`}
+      variant="light"
+      color="gray"
+      size="sm"
+      radius="sm"
+      tt="none"
+      className={isActive ? 'cursor-pointer hover:underline' : 'cursor-pointer line-through opacity-70'}
+    >
+      {name}
+    </Badge>
   )
 }

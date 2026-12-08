@@ -1,17 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Loader2 } from 'lucide-react'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { Button, Group, Modal, Text } from '@mantine/core'
 
 interface ConfirmActionDialogProps {
   open: boolean
@@ -38,30 +28,26 @@ export function ConfirmActionDialog({
   onConfirm,
 }: ConfirmActionDialogProps) {
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription asChild>
-            <div className="flex flex-col gap-2 text-[13.5px] text-muted-foreground">{children}</div>
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            variant={destructive ? 'destructive' : 'default'}
-            disabled={pending}
-            onClick={event => {
-              // Stays open until the act answers: the caller closes it on success.
-              event.preventDefault()
-              onConfirm()
-            }}
-          >
-            {pending && <Loader2 className="size-4 animate-spin" />}
-            {confirmLabel}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Modal
+      opened={open}
+      onClose={() => onOpenChange(false)}
+      // Like the alert dialog it replaces: a click outside does not close it, Esc does while nothing is running.
+      closeOnClickOutside={false}
+      closeOnEscape={!pending}
+      withCloseButton={false}
+      centered
+      title={<Text fw={600}>{title}</Text>}
+    >
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground">{children}</div>
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={() => onOpenChange(false)} disabled={pending}>
+          Cancelar
+        </Button>
+        {/* Stays open until the act answers: the caller closes it on success. */}
+        <Button color={destructive ? 'red' : undefined} loading={pending} onClick={onConfirm}>
+          {confirmLabel}
+        </Button>
+      </Group>
+    </Modal>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Group, Modal, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { usePanelTheme } from '../context/panel-theme-context'
 import { PANEL_PALETTES, type PanelMode, type PanelPalette } from '../lib/panel-theme'
@@ -12,16 +12,10 @@ const MODE_OPTIONS: { mode: PanelMode; label: string; icon: LucideIcon }[] = [
   { mode: 'system', label: 'Automático', icon: Monitor },
 ]
 
-const optionClasses = (selected: boolean): string =>
-  cn(
-    'rounded-xl border bg-paper text-left outline-none transition-[border-color,box-shadow] focus-visible:ring-3 focus-visible:ring-ember-ring',
-    selected ? 'border-ember shadow-[0_0_0_3px_var(--color-ember-soft)]' : 'border-line-2 hover:border-line-strong',
-  )
-
 // A tiny panel drawn with the palette's own tokens, in the current mode.
 function PalettePreview({ id }: { id: PanelPalette['id'] }) {
   return (
-    <div data-palette={id} aria-hidden className="flex h-[68px] overflow-hidden rounded-lg bg-sidebar">
+    <div data-palette={id} aria-hidden className="flex h-[68px] overflow-hidden rounded-sm bg-sidebar">
       <div className="flex w-[34%] flex-col gap-1.5 p-2">
         <span className="h-1.5 w-3/4 rounded-full bg-ink-3/25" />
         <span className="flex h-3 items-center rounded-[4px] bg-ember-soft px-1">
@@ -46,72 +40,89 @@ export function AppearanceDialog({ open, onOpenChange }: { open: boolean; onOpen
   const { mode, palette, isDark, setMode, setPalette } = usePanelTheme()
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent data-help="apariencia-opciones" className="gap-5 sm:max-w-[560px]">
-        <DialogHeader>
-          <DialogTitle className="font-display text-[17px] tracking-[-0.01em]">Apariencia</DialogTitle>
-          <DialogDescription>
-            Elegí cómo se ve el panel. Se guarda en este navegador y no cambia nada para los demás.
-          </DialogDescription>
-        </DialogHeader>
+    <Modal.Root opened={open} onClose={() => onOpenChange(false)} centered size={560}>
+      <Modal.Overlay />
+      <Modal.Content data-help="apariencia-opciones">
+        <Modal.Header>
+          <Modal.Title fw={600}>Apariencia</Modal.Title>
+          <Modal.CloseButton />
+        </Modal.Header>
+        <Modal.Body>
+          <Stack gap="lg">
+            <Text size="sm" c="dimmed" mt={-8}>
+              Elegí cómo se ve el panel. Se guarda en este navegador y no cambia nada para los demás.
+            </Text>
 
-        <section className="flex flex-col gap-2.5">
-          <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Modo</h3>
-          <div role="radiogroup" aria-label="Modo" className="grid grid-cols-3 gap-2">
-            {MODE_OPTIONS.map(option => {
-              const selected = option.mode === mode
-              return (
-                <button
-                  key={option.mode}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setMode(option.mode)}
-                  className={cn(optionClasses(selected), 'flex flex-col items-center gap-1.5 px-2 py-3')}
-                >
-                  <option.icon className={cn('size-[18px]', selected ? 'text-ember-2' : 'text-faint')} />
-                  <span className={cn('text-[13px]', selected ? 'font-semibold text-ink' : 'text-ink-3')}>
-                    {option.label}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          {mode === 'system' && (
-            <p className="text-[12px] text-muted-foreground">
-              Sigue el modo de tu computadora (ahora está en {isDark ? 'oscuro' : 'claro'}).
-            </p>
-          )}
-        </section>
+            <Stack component="section" gap={8}>
+              <SectionTitle>Modo</SectionTitle>
+              <SegmentedControl
+                aria-label="Modo"
+                fullWidth
+                value={mode}
+                onChange={next => setMode(next as PanelMode)}
+                data={MODE_OPTIONS.map(option => ({
+                  value: option.mode,
+                  label: (
+                    <Group gap={6} justify="center" wrap="nowrap">
+                      <option.icon className="size-4" />
+                      <span>{option.label}</span>
+                    </Group>
+                  ),
+                }))}
+              />
+              {mode === 'system' && (
+                <Text size="xs" c="dimmed">
+                  Sigue el modo de tu computadora (ahora está en {isDark ? 'oscuro' : 'claro'}).
+                </Text>
+              )}
+            </Stack>
 
-        <section className="flex flex-col gap-2.5">
-          <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">Colores</h3>
-          <div role="radiogroup" aria-label="Colores" className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {PANEL_PALETTES.map(option => {
-              const selected = option.id === palette
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setPalette(option.id)}
-                  className={cn(optionClasses(selected), 'flex flex-col gap-2 p-1.5')}
-                >
-                  <PalettePreview id={option.id} />
-                  <span className="flex items-start justify-between gap-2 px-1 pb-0.5">
-                    <span className="grid leading-tight">
-                      <span className={cn('text-[13px] text-ink', selected && 'font-semibold')}>{option.label}</span>
-                      <span className="text-[11.5px] text-muted-foreground">{option.description}</span>
-                    </span>
-                    {selected && <Check className="mt-0.5 size-4 shrink-0 text-ember-2" />}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </section>
-      </DialogContent>
-    </Dialog>
+            <Stack component="section" gap={8}>
+              <SectionTitle>Colores</SectionTitle>
+              <div role="radiogroup" aria-label="Colores" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {PANEL_PALETTES.map(option => {
+                  const selected = option.id === palette
+                  return (
+                    <UnstyledButton
+                      key={option.id}
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setPalette(option.id)}
+                      className={cn(
+                        'flex flex-col gap-2 rounded-md border bg-card p-1.5 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-2 focus-visible:ring-ember-ring',
+                        selected
+                          ? 'border-ember shadow-[0_0_0_2px_var(--color-ember-soft)]'
+                          : 'border-line-2 hover:border-line-strong',
+                      )}
+                    >
+                      <PalettePreview id={option.id} />
+                      <Group gap="xs" justify="space-between" align="flex-start" wrap="nowrap" px={4} pb={2}>
+                        <div className="grid min-w-0 leading-tight">
+                          <Text size="sm" fw={selected ? 600 : 400} truncate>
+                            {option.label}
+                          </Text>
+                          <Text size="xs" c="dimmed">
+                            {option.description}
+                          </Text>
+                        </div>
+                        {selected && <Check className="mt-0.5 size-4 shrink-0 text-ember-2" />}
+                      </Group>
+                    </UnstyledButton>
+                  )
+                })}
+              </div>
+            </Stack>
+          </Stack>
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
+  )
+}
+
+function SectionTitle({ children }: { children: string }) {
+  return (
+    <Text component="h3" size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em">
+      {children}
+    </Text>
   )
 }

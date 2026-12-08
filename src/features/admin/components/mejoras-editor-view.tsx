@@ -1,19 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Eye, EyeOff, Loader2, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Badge, Button, Group, Modal, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { PlatformImprovement, PlatformImprovementFilter } from '@/types/api/improvements'
 import { guideScreenLabel } from '../lib/improvement-guides'
@@ -22,6 +12,7 @@ import { useListPage } from '../hooks/use-list-page'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementFormDialog } from './improvement-form-dialog'
 import { ListPagination } from './list-pagination'
+import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 10
 
@@ -82,53 +73,39 @@ export function MejorasEditorView() {
 
   return (
     <div ref={topRef} className="scroll-mt-20">
-      <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-xl text-[13px] text-muted-foreground">
+      <Group justify="space-between" align="flex-start" gap="sm" mb="md">
+        <Text size="sm" c="dimmed" maw={576}>
           Lo que publiques acá lo ven los usuarios de la organización en su panel, con un aviso de nuevas.
           {drafts > 0 && ` Tenés ${drafts === 1 ? '1 borrador' : `${drafts} borradores`} sin publicar.`}
-        </p>
-        <Button onClick={() => openForm(null)}>
-          <Plus className="size-4" /> Nueva mejora
+        </Text>
+        <Button size="sm" onClick={() => openForm(null)} leftSection={<Plus className="size-4" />}>
+          Nueva mejora
         </Button>
-      </div>
+      </Group>
 
-      <div className="mb-5 flex flex-wrap gap-2">
+      <Group gap={6} mb="md">
         {FILTERS.map(f => (
-          <button
+          <Button
             key={f.key}
-            type="button"
+            size="compact-sm"
+            variant={filter === f.key ? 'light' : 'default'}
+            aria-pressed={filter === f.key}
             onClick={() => chooseFilter(f.key)}
-            className={cn(
-              'rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors',
-              filter === f.key
-                ? 'border-ember bg-ember-soft text-ember-2'
-                : 'border-line-2 bg-card text-ink-3 hover:border-ember/50',
-            )}
+            fw={500}
+            rightSection={<span className="font-mono tabular-nums opacity-70">{result?.counts[f.key] ?? 0}</span>}
           >
-            {f.label} <span className="tabular-nums text-faint">{result?.counts[f.key] ?? 0}</span>
-          </button>
+            {f.label}
+          </Button>
         ))}
-      </div>
+      </Group>
 
-      {isLoading && (
-        <div className="flex flex-col gap-4">
-          {[0, 1, 2].map(i => (
-            <Skeleton key={i} className="h-44 rounded-2xl" />
-          ))}
-        </div>
-      )}
-      {isError && (
-        <p className="rounded-xl border border-line-2 bg-card p-6 text-center text-[13.5px] text-muted-foreground">
-          No se pudieron cargar las mejoras.
-        </p>
-      )}
+      {isLoading && <PanelState kind="loading" />}
+      {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras." />}
       {!isLoading && !isError && visible.length === 0 && (
-        <p className="rounded-xl border border-line-2 bg-card p-6 text-center text-[13.5px] text-muted-foreground">
-          No hay mejoras en esta lista.
-        </p>
+        <PanelState kind="empty" title="No hay mejoras en esta lista." />
       )}
 
-      <div className={cn('flex flex-col gap-4 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
+      <div className={cn('flex flex-col gap-3 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
         {visible.map(improvement => {
           const published = !!improvement.publishedAt
           const busy = update.isPending && update.variables?.id === improvement.id
@@ -138,52 +115,56 @@ export function MejorasEditorView() {
               improvement={improvement}
               meta={
                 <>
-                  <span
-                    className={cn(
-                      'rounded-full px-2 py-0.5 text-[11px] font-semibold',
-                      published ? 'bg-paper-2 text-ink-3' : 'border border-dashed border-line-strong text-faint',
-                    )}
-                  >
+                  <Badge variant={published ? 'light' : 'outline'} color="gray" size="sm" radius="sm">
                     {published ? 'Publicada' : 'Borrador'}
-                  </span>
-                  <span className="text-faint">· {improvement.producer?.name ?? 'Todas las organizaciones'}</span>
+                  </Badge>
+                  <Text size="xs" c="dimmed">
+                    · {improvement.producer?.name ?? 'Todas las organizaciones'}
+                  </Text>
                   {improvement.screen && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ember-soft px-2 py-0.5 text-[11px] font-semibold text-ember-2">
-                      <Sparkles className="size-3" />
+                    <Badge
+                      variant="light"
+                      color="violet"
+                      size="sm"
+                      radius="sm"
+                      tt="none"
+                      leftSection={<Sparkles className="size-3" />}
+                    >
                       Aviso en {guideScreenLabel(improvement.screen)}
                       {!!improvement.steps?.length &&
                         ` · ${improvement.steps.length === 1 ? '1 paso' : `${improvement.steps.length} pasos`}`}
-                    </span>
+                    </Badge>
                   )}
                 </>
               }
               actions={
                 <>
-                  <Button variant="outline" size="sm" onClick={() => openForm(improvement)}>
-                    <Pencil className="size-3.5" /> Editar
+                  <Button
+                    variant="default"
+                    size="xs"
+                    onClick={() => openForm(improvement)}
+                    leftSection={<Pencil className="size-3.5" />}
+                  >
+                    Editar
                   </Button>
                   <Button
-                    variant={published ? 'outline' : 'default'}
-                    size="sm"
-                    disabled={busy}
+                    variant={published ? 'default' : 'filled'}
+                    size="xs"
+                    loading={busy}
                     onClick={() => setPublished(improvement, !published)}
+                    leftSection={published ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                   >
-                    {busy ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : published ? (
-                      <EyeOff className="size-3.5" />
-                    ) : (
-                      <Eye className="size-3.5" />
-                    )}
                     {published ? 'Pasar a borrador' : 'Publicar'}
                   </Button>
                   <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ml-auto text-destructive"
+                    variant="subtle"
+                    color="red"
+                    size="xs"
+                    ml="auto"
                     onClick={() => setDeleting(improvement)}
+                    leftSection={<Trash2 className="size-3.5" />}
                   >
-                    <Trash2 className="size-3.5" /> Eliminar
+                    Eliminar
                   </Button>
                 </>
               }
@@ -207,28 +188,30 @@ export function MejorasEditorView() {
 
       <ImprovementFormDialog improvement={editing} open={formOpen} onOpenChange={setFormOpen} />
 
-      <AlertDialog
-        open={!!deleting}
-        onOpenChange={open => {
-          if (!open && !remove.isPending) setDeleting(null)
+      <Modal
+        opened={!!deleting}
+        onClose={() => {
+          if (!remove.isPending) setDeleting(null)
         }}
+        closeOnClickOutside={!remove.isPending}
+        closeOnEscape={!remove.isPending}
+        withCloseButton={false}
+        centered
+        title={<Text fw={600}>¿Eliminar esta mejora?</Text>}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Eliminar esta mejora?</AlertDialogTitle>
-            <AlertDialogDescription>
-              «{deleting?.title}» deja de verse en el panel de la organización. Si solo querés ocultarla un tiempo,
-              pasala a borrador.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={remove.isPending}>Cancelar</AlertDialogCancel>
-            <Button variant="destructive" disabled={remove.isPending} onClick={confirmDelete}>
-              {remove.isPending && <Loader2 className="size-4 animate-spin" />} Eliminar
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        <Text size="sm" c="dimmed">
+          «{deleting?.title}» deja de verse en el panel de la organización. Si solo querés ocultarla un tiempo, pasala a
+          borrador.
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" disabled={remove.isPending} onClick={() => setDeleting(null)}>
+            Cancelar
+          </Button>
+          <Button color="red" loading={remove.isPending} onClick={confirmDelete}>
+            Eliminar
+          </Button>
+        </Group>
+      </Modal>
     </div>
   )
 }

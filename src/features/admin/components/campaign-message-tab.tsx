@@ -1,32 +1,29 @@
 import { useState } from 'react'
-import { Loader2, RefreshCw, Save } from 'lucide-react'
+import { RefreshCw, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { Badge, Button, Checkbox, Group, Modal, Paper, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { Campaign, CampaignTemplate } from '@/types/api/campaigns'
 import { pickedOptions, useCampaignEditor } from '../hooks/use-campaign-editor'
-import { REVIEW_CLASSES, REVIEW_LABELS } from '../lib/campaigns-format'
+import { REVIEW_COLORS, REVIEW_LABELS } from '../lib/campaigns-format'
 
 const failed = (error: unknown, fallback: string) =>
   toast.error(error instanceof ApiError && error.status < 500 ? error.message : fallback)
 
+/** The small uppercase title over each block of the right column. */
+function SideTitle({ children }: { children: string }) {
+  return (
+    <Text size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em">
+      {children}
+    </Text>
+  )
+}
+
 /** The message as WhatsApp shows it, on the chat background (the inbox's WhatsApp palette). */
 function MessagePreview({ text }: { text: string }) {
   return (
-    <div className="wa wa-wallpaper rounded-xl p-4">
-      <div className="ml-auto max-w-[92%] whitespace-pre-wrap rounded-lg rounded-tr-none bg-(--wa-bubble-out) px-3 py-2 text-[13.5px] leading-relaxed text-(--wa-text) shadow-sm">
+    <div className="wa wa-wallpaper rounded-md p-4">
+      <div className="ml-auto max-w-[92%] rounded-lg rounded-tr-none bg-(--wa-bubble-out) px-3 py-2 text-[13.5px] leading-relaxed whitespace-pre-wrap text-(--wa-text) shadow-sm">
         {text}
       </div>
     </div>
@@ -37,30 +34,34 @@ function MessagePreview({ text }: { text: string }) {
 function TemplateStatusList({ templates }: { templates: CampaignTemplate[] }) {
   if (!templates.length) {
     return (
-      <p className="text-[12.5px] text-muted-foreground">
+      <Text size="xs" c="dimmed">
         La organización todavía no tiene un número de WhatsApp conectado para mandar el mensaje a Meta.
-      </p>
+      </Text>
     )
   }
   return (
     <ul className="flex flex-col gap-2">
       {templates.map((template, i) => (
-        <li key={`${template.wabaName ?? 'cuenta'}-${i}`} className="rounded-lg border border-line-2 px-3 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <Paper component="li" key={`${template.wabaName ?? 'cuenta'}-${i}`} withBorder radius="md" px="sm" py={10}>
+          <Group justify="space-between" gap="xs">
             <div className="min-w-0">
-              <div className="truncate text-[13px] font-medium text-ink">
+              <Text size="sm" fw={500} truncate>
                 {template.wabaName ?? 'Cuenta de WhatsApp'}
-              </div>
-              <div className="text-[11.5px] text-muted-foreground">{template.numbers.join(', ') || 'Sin números'}</div>
+              </Text>
+              <Text size="xs" c="dimmed" className="font-mono tabular-nums">
+                {template.numbers.join(', ') || 'Sin números'}
+              </Text>
             </div>
-            <span
-              className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${REVIEW_CLASSES[template.status]}`}
-            >
+            <Badge variant="light" color={REVIEW_COLORS[template.status]} size="sm" radius="sm" tt="none">
               {REVIEW_LABELS[template.status]}
-            </span>
-          </div>
-          {template.reason && <p className="mt-1.5 text-[12px] text-destructive">{template.reason}</p>}
-        </li>
+            </Badge>
+          </Group>
+          {template.reason && (
+            <Text size="xs" c="red" mt={6}>
+              {template.reason}
+            </Text>
+          )}
+        </Paper>
       ))}
     </ul>
   )
@@ -108,42 +109,50 @@ export function CampaignMessageTab({ campaign }: { campaign: Campaign }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`campaign-body-${campaign.kind}`}>Mensaje</Label>
-          <textarea
-            id={`campaign-body-${campaign.kind}`}
-            ref={textareaRef}
-            value={body}
-            onChange={e => setBody(e.target.value)}
-            rows={6}
-            className="rounded-md border border-line-2 bg-background px-3 py-2 text-[13.5px] leading-relaxed text-ink"
-          />
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11.5px] text-muted-foreground">Insertar dato:</span>
-            {campaign.placeholders.map(placeholder => (
-              <button
-                key={placeholder.key}
-                type="button"
-                onClick={() => insertPlaceholder(placeholder.key)}
-                title={`Ejemplo: ${placeholder.example}`}
-                className="rounded-full border border-line-2 bg-secondary px-2 py-0.5 text-[11.5px] text-ink-3 hover:border-ember-ring hover:bg-ember-soft hover:text-ember-2"
-              >
-                {placeholder.label}
-              </button>
-            ))}
-          </div>
-          <p className="text-[12px] text-muted-foreground">
-            Cada dato entre llaves se completa con el del cliente. El mensaje no puede empezar ni terminar con un dato.
-            Si cambiás el texto, Meta lo vuelve a revisar; el porcentaje se puede cambiar cuando quieras.
-          </p>
-        </div>
+      <Paper withBorder radius="md" p="md">
+        <Stack gap="lg">
+          <Stack gap={8}>
+            <Textarea
+              id={`campaign-body-${campaign.kind}`}
+              label="Mensaje"
+              ref={textareaRef}
+              value={body}
+              onChange={e => setBody(e.target.value)}
+              rows={6}
+              size="sm"
+              classNames={{ input: 'text-[13.5px] leading-relaxed' }}
+            />
+            <Group gap={6}>
+              <Text size="xs" c="dimmed">
+                Insertar dato:
+              </Text>
+              {campaign.placeholders.map(placeholder => (
+                <Button
+                  key={placeholder.key}
+                  type="button"
+                  size="compact-xs"
+                  variant="default"
+                  radius="xl"
+                  fw={500}
+                  onClick={() => insertPlaceholder(placeholder.key)}
+                  title={`Ejemplo: ${placeholder.example}`}
+                >
+                  {placeholder.label}
+                </Button>
+              ))}
+            </Group>
+            <Text size="xs" c="dimmed">
+              Cada dato entre llaves se completa con el del cliente. El mensaje no puede empezar ni terminar con un
+              dato. Si cambiás el texto, Meta lo vuelve a revisar; el porcentaje se puede cambiar cuando quieras.
+            </Text>
+          </Stack>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`campaign-percent-${campaign.kind}`}>Beneficio (%)</Label>
-            <Input
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextInput
               id={`campaign-percent-${campaign.kind}`}
+              label="Beneficio (%)"
+              description="Va en el lugar de {porcentaje}."
+              inputWrapperOrder={['label', 'input', 'description']}
               type="number"
               inputMode="numeric"
               min={0}
@@ -151,34 +160,35 @@ export function CampaignMessageTab({ campaign }: { campaign: Campaign }) {
               step={1}
               value={percent}
               onChange={e => setPercent(e.target.value)}
-              className="border-line-2"
+              size="sm"
+              classNames={{ input: 'font-mono tabular-nums' }}
             />
-            <p className="text-[12px] text-muted-foreground">Va en el lugar de {'{porcentaje}'}.</p>
-          </div>
-          {campaign.settingFields.map(field =>
-            field.type === 'options' ? (
-              <fieldset key={field.key} className="flex flex-col gap-2 sm:col-span-2">
-                <legend className="mb-2 text-sm font-medium leading-none">{field.label}</legend>
-                <div className="flex flex-wrap gap-x-5 gap-y-2">
-                  {(field.options ?? []).map(option => (
-                    <label key={option.value} className="flex items-center gap-1.5 text-[13px] text-ink-3">
-                      <input
-                        type="checkbox"
+            {campaign.settingFields.map(field =>
+              field.type === 'options' ? (
+                <fieldset key={field.key} className="flex flex-col gap-2 sm:col-span-2">
+                  <legend className="mb-2 text-sm leading-none font-medium">{field.label}</legend>
+                  <Group gap="lg" className="gap-y-2">
+                    {(field.options ?? []).map(option => (
+                      <Checkbox
+                        key={option.value}
+                        size="xs"
+                        label={option.label}
                         checked={pickedOptions(field, settings[field.key] ?? '').includes(option.value)}
                         onChange={() => toggleOption(field, option.value)}
-                        className="size-4 accent-ember"
                       />
-                      {option.label}
-                    </label>
-                  ))}
-                </div>
-                <p className="text-[12px] text-muted-foreground">{field.help}</p>
-              </fieldset>
-            ) : (
-              <div key={field.key} className="flex flex-col gap-2">
-                <Label htmlFor={`campaign-${campaign.kind}-${field.key}`}>{field.label}</Label>
-                <Input
+                    ))}
+                  </Group>
+                  <Text size="xs" c="dimmed">
+                    {field.help}
+                  </Text>
+                </fieldset>
+              ) : (
+                <TextInput
+                  key={field.key}
                   id={`campaign-${campaign.kind}-${field.key}`}
+                  label={field.label}
+                  description={field.help}
+                  inputWrapperOrder={['label', 'input', 'description']}
                   type={field.type === 'number' ? 'number' : 'text'}
                   inputMode={field.type === 'number' ? 'numeric' : undefined}
                   min={field.min}
@@ -186,70 +196,79 @@ export function CampaignMessageTab({ campaign }: { campaign: Campaign }) {
                   value={settings[field.key] ?? ''}
                   onChange={e => setSetting(field.key, e.target.value)}
                   placeholder={field.type === 'codes' ? 'A, B, B1' : field.type === 'days' ? '15, 7' : undefined}
-                  className="border-line-2"
+                  size="sm"
+                  classNames={{ input: 'font-mono tabular-nums' }}
                 />
-                <p className="text-[12px] text-muted-foreground">{field.help}</p>
-              </div>
-            ),
-          )}
-        </div>
+              ),
+            )}
+          </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="button" onClick={requestSave} disabled={!dirty || !!draftError || update.isPending}>
-            {update.isPending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-            Guardar
-          </Button>
-          {draftError && dirty && <span className="text-[12.5px] text-destructive">{draftError}</span>}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <div className="text-[11px] uppercase tracking-[0.12em] text-faint">Así lo ve el cliente</div>
-          <MessagePreview text={preview} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-[11px] uppercase tracking-[0.12em] text-faint">Revisión de Meta</div>
+          <Group gap="sm">
             <Button
               type="button"
               size="sm"
-              variant="outline"
-              onClick={askMeta}
-              disabled={refreshTemplates.isPending || campaign.templates.length === 0}
-              className="h-8 border-line-2 text-[12px]"
+              onClick={requestSave}
+              disabled={!dirty || !!draftError}
+              loading={update.isPending}
+              leftSection={<Save className="size-4" />}
             >
-              {refreshTemplates.isPending ? (
-                <Loader2 className="size-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="size-3.5" />
-              )}
+              Guardar
+            </Button>
+            {draftError && dirty && (
+              <Text size="xs" c="red">
+                {draftError}
+              </Text>
+            )}
+          </Group>
+        </Stack>
+      </Paper>
+
+      <Stack gap="lg">
+        <Stack gap={8}>
+          <SideTitle>Así lo ve el cliente</SideTitle>
+          <MessagePreview text={preview} />
+        </Stack>
+        <Stack gap={8}>
+          <Group justify="space-between" gap="xs">
+            <SideTitle>Revisión de Meta</SideTitle>
+            <Button
+              type="button"
+              size="xs"
+              variant="default"
+              onClick={askMeta}
+              disabled={campaign.templates.length === 0}
+              loading={refreshTemplates.isPending}
+              leftSection={<RefreshCw className="size-3.5" />}
+            >
               Consultar a Meta
             </Button>
-          </div>
+          </Group>
           <TemplateStatusList templates={campaign.templates} />
-          <p className="text-[11.5px] text-muted-foreground">
+          <Text size="xs" c="dimmed">
             Es un solo texto para todos los números de la organización. Un número que se conecta después lo recibe solo
             en menos de una hora, y Meta lo revisa en su cuenta.
-          </p>
-        </div>
-      </div>
+          </Text>
+        </Stack>
+      </Stack>
 
-      <AlertDialog open={confirmBody} onOpenChange={open => !open && setConfirmBody(false)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Mandar el mensaje nuevo a Meta</AlertDialogTitle>
-            <AlertDialogDescription>
-              El mensaje nuevo se manda a revisión de Meta (de minutos a un día). Hasta que lo aprueben no se puede
-              enviar esta campaña.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={save}>Guardar y mandar a Meta</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Modal
+        opened={confirmBody}
+        onClose={() => setConfirmBody(false)}
+        centered
+        withCloseButton={false}
+        title={<Text fw={600}>Mandar el mensaje nuevo a Meta</Text>}
+      >
+        <Text size="sm" c="dimmed">
+          El mensaje nuevo se manda a revisión de Meta (de minutos a un día). Hasta que lo aprueben no se puede enviar
+          esta campaña.
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={() => setConfirmBody(false)}>
+            Cancelar
+          </Button>
+          <Button onClick={save}>Guardar y mandar a Meta</Button>
+        </Group>
+      </Modal>
     </div>
   )
 }

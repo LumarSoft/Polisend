@@ -1,18 +1,15 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { KeyRound, Loader2, Mail } from 'lucide-react'
+import { KeyRound, Mail } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Loader, Paper, PasswordInput, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { UpdateProfileRequest } from '@/types/api/auth'
 import { useProfile } from '../hooks/use-profile'
 import { useRole } from '../hooks/use-role'
 import { useUpdateProfile } from '../hooks/use-update-profile'
+import { PanelState } from './panel-ui'
 import { TwoFactorCard } from './two-factor-card'
 
 function AccountForm({ initialEmail, initialName }: { initialEmail: string; initialName: string }) {
@@ -53,95 +50,79 @@ function AccountForm({ initialEmail, initialName }: { initialEmail: string; init
   }
 
   return (
-    <Card className="max-w-xl border-line-2 shadow-sm">
-      <form onSubmit={handleSubmit} className="contents">
-        <CardHeader>
-          <CardTitle className="font-display text-[18px]">Datos de la cuenta</CardTitle>
-          <CardDescription>Tu nombre, tu correo electrónico y tu contraseña de acceso.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-name">
+    <Paper withBorder radius="md" p="md" maw={576}>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div>
+          <Text component="h2" fz={14} fw={600}>
+            Datos de la cuenta
+          </Text>
+          <Text size="sm" c="dimmed" mt={2}>
+            Tu nombre, tu correo electrónico y tu contraseña de acceso.
+          </Text>
+        </div>
+
+        <TextInput
+          id="settings-name"
+          label={
+            <>
               Nombre{' '}
-              {(isSuperAdmin || isAdmin) && <span className="text-muted-foreground">(así te ven en Tareas)</span>}
-            </Label>
-            <Input
-              id="settings-name"
-              maxLength={80}
-              placeholder="Mili"
-              className="h-10"
-              value={name}
-              onChange={e => setName(e.target.value)}
-            />
-          </div>
+              {(isSuperAdmin || isAdmin) && (
+                <Text span c="dimmed" inherit fw={400}>
+                  (así te ven en Tareas)
+                </Text>
+              )}
+            </>
+          }
+          maxLength={80}
+          placeholder="Mili"
+          value={name}
+          onChange={e => setName(e.target.value)}
+        />
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-email">Correo electrónico</Label>
-            <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="settings-email"
-                type="email"
-                required
-                placeholder="nombre@gmail.com"
-                className="h-10 pl-9"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-              />
-            </div>
-          </div>
+        <TextInput
+          id="settings-email"
+          label="Correo electrónico"
+          type="email"
+          required
+          withAsterisk={false}
+          placeholder="nombre@gmail.com"
+          leftSection={<Mail className="size-4" />}
+          value={email}
+          onChange={e => setEmail(e.target.value)}
+        />
 
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="settings-password">
-              Nueva contraseña <span className="text-muted-foreground">(opcional)</span>
-            </Label>
-            <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="settings-password"
-                type="password"
-                minLength={6}
-                autoComplete="new-password"
-                placeholder="Dejá en blanco para no cambiarla"
-                className="h-10 pl-9"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-              />
-            </div>
-            <p className="text-[12.5px] leading-relaxed text-muted-foreground">
-              Al cambiarla se cierran todas tus sesiones, también esta: después ingresás de nuevo con la contraseña
-              nueva.
-            </p>
-          </div>
-        </CardContent>
-        <CardFooter>
-          <Button type="submit" disabled={!hasChanges || updateProfile.isPending} className="h-10">
-            {updateProfile.isPending ? (
-              <>
-                <Loader2 className="size-4 animate-spin" /> Guardando…
-              </>
-            ) : (
-              'Guardar cambios'
-            )}
+        <PasswordInput
+          id="settings-password"
+          label={
+            <>
+              Nueva contraseña{' '}
+              <Text span c="dimmed" inherit fw={400}>
+                (opcional)
+              </Text>
+            </>
+          }
+          description="Al cambiarla se cierran todas tus sesiones, también esta: después ingresás de nuevo con la contraseña nueva."
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+          minLength={6}
+          autoComplete="new-password"
+          placeholder="Dejá en blanco para no cambiarla"
+          leftSection={<KeyRound className="size-4" />}
+          visibilityToggleButtonProps={{ 'aria-label': 'Mostrar u ocultar la contraseña' }}
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+        />
+
+        <div>
+          <Button
+            type="submit"
+            disabled={!hasChanges || updateProfile.isPending}
+            leftSection={updateProfile.isPending ? <Loader size={14} color="currentColor" /> : undefined}
+          >
+            {updateProfile.isPending ? 'Guardando…' : 'Guardar cambios'}
           </Button>
-        </CardFooter>
+        </div>
       </form>
-    </Card>
-  )
-}
-
-function AccountSkeleton() {
-  return (
-    <Card className="max-w-xl border-line-2">
-      <CardHeader>
-        <Skeleton className="h-5 w-40" />
-        <Skeleton className="h-4 w-64" />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full" />
-      </CardContent>
-    </Card>
+    </Paper>
   )
 }
 
@@ -152,24 +133,24 @@ function AccountSkeleton() {
  */
 export function MyAccountSection() {
   const { data: profile, isLoading, isError } = useProfile()
-  if (isLoading) return <AccountSkeleton />
-  if (isError || !profile) return <p className="text-[14px] text-destructive">No se pudo cargar tu perfil.</p>
+  if (isLoading) return <PanelState kind="loading" className="max-w-xl" />
+  if (isError || !profile) return <PanelState kind="error" title="No se pudo cargar tu perfil." className="max-w-xl" />
   // Giving support: the account is the user's own, and only that person changes it (the API refuses it too).
   if (profile.supportedBy) {
     return (
-      <Card className="border-line-2 shadow-sm">
-        <CardHeader>
-          <CardTitle className="font-display text-[17px]">La cuenta es de {profile.name || profile.email}</CardTitle>
-          <CardDescription>
-            Estás dando soporte: su nombre, su correo, su contraseña y la verificación en dos pasos solo los cambia esa
-            persona. Para un enlace de contraseña o reiniciar sus dos pasos, salí del soporte y usá Usuarios.
-          </CardDescription>
-        </CardHeader>
-      </Card>
+      <Paper withBorder radius="md" p="md">
+        <Text component="h2" fz={14} fw={600}>
+          La cuenta es de {profile.name || profile.email}
+        </Text>
+        <Text size="sm" c="dimmed" mt={4}>
+          Estás dando soporte: su nombre, su correo, su contraseña y la verificación en dos pasos solo los cambia esa
+          persona. Para un enlace de contraseña o reiniciar sus dos pasos, salí del soporte y usá Usuarios.
+        </Text>
+      </Paper>
     )
   }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <AccountForm key={profile.id} initialEmail={profile.email} initialName={profile.name ?? ''} />
       {typeof profile.twoFactorEnabled === 'boolean' && (
         <TwoFactorCard email={profile.email} enabled={profile.twoFactorEnabled} />

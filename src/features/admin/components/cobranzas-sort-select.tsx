@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { Button, Group, Select, Text } from '@mantine/core'
 import type { CobranzaSort } from '@/types/api/cobranzas'
 
 /** What both cobranzas worklists open with: what fell due last on top. */
@@ -17,17 +20,66 @@ export function CobranzasSortSelect({
   onChange: (value: CobranzaSort) => void
 }) {
   return (
-    <select
+    <Select
+      size="sm"
+      w={190}
       value={value}
-      onChange={e => onChange(e.target.value as CobranzaSort)}
-      className="h-9 rounded-md border border-line-2 bg-background px-2.5 text-[12.5px] text-ink-3"
+      data={SORTS}
+      allowDeselect={false}
+      onChange={next => next && onChange(next as CobranzaSort)}
       aria-label="Ordenar"
-    >
-      {SORTS.map(option => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    />
+  )
+}
+
+/** The header row of both worklists' tables: small, uppercase and dimmed. */
+export const COBRANZAS_HEAD_ROW =
+  'text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium'
+
+/** «Mostrando 1–25 de 80» and the previous/next page buttons under a cobranzas worklist. */
+export function CobranzasPager({
+  page,
+  totalPages,
+  onPage,
+  summary,
+}: {
+  page: number
+  totalPages: number
+  onPage: (page: number) => void
+  summary: ReactNode
+}) {
+  return (
+    <Group justify="space-between" gap="sm" mt="sm">
+      <Text size="xs" c="dimmed">
+        {summary}
+      </Text>
+
+      {totalPages > 1 && (
+        <Group gap="xs">
+          <Button
+            size="xs"
+            variant="default"
+            disabled={page <= 1}
+            onClick={() => onPage(Math.max(1, page - 1))}
+            leftSection={<ChevronLeft className="size-4" />}
+          >
+            Anterior
+          </Button>
+          <Text size="xs" c="dimmed">
+            Página <span className="font-mono text-ink-3 tabular-nums">{page}</span> de{' '}
+            <span className="font-mono tabular-nums">{totalPages}</span>
+          </Text>
+          <Button
+            size="xs"
+            variant="default"
+            disabled={page >= totalPages}
+            onClick={() => onPage(Math.min(totalPages, page + 1))}
+            rightSection={<ChevronRight className="size-4" />}
+          >
+            Siguiente
+          </Button>
+        </Group>
+      )}
+    </Group>
   )
 }

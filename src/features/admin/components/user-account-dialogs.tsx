@@ -1,16 +1,7 @@
 'use client'
 
 import { toast } from 'sonner'
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog'
+import { Button, Group, Loader, Modal, Text } from '@mantine/core'
 import type { NetworkUser } from '@/types/api/hierarchy'
 import { useNetworkUserActions } from '../hooks/use-hierarchy'
 import { useRole } from '../hooks/use-role'
@@ -24,7 +15,7 @@ interface TargetDialogProps {
 }
 
 function who(user: NetworkUser | null) {
-  return <span className="font-medium text-ink">{user ? user.name || user.email : ''}</span>
+  return <span className="font-medium text-foreground">{user ? user.name || user.email : ''}</span>
 }
 
 /** "Eliminar": its own dialog (no window.confirm). Whoever deletes may restore it later (the Developer too). */
@@ -41,30 +32,35 @@ export function DeleteUserDialog({ user, onClose }: TargetDialogProps) {
       onError: error => toast.error(apiErrorMessage(error, 'No se pudo eliminar el usuario.')),
     })
   return (
-    <AlertDialog open={!!user} onOpenChange={open => !open && onClose()}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>¿Eliminar usuario?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {who(user)} ({user ? `${roleLabel(shownRole(user))} de ${user.principal.name}` : ''}) deja de entrar al
-            panel en el acto. Si después lo volvés a dar de alta con el mismo correo, te vamos a ofrecer restaurarlo.
-            {isDeveloper && ' Los SuperAdmin y los Owners de su principal reciben un aviso.'}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={deleting}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            disabled={deleting}
-            onClick={e => {
-              e.preventDefault()
-              if (user) deleteUser(user)
-            }}
-            variant="destructive"
-          >
-            {deleting ? 'Eliminando…' : 'Eliminar'}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <Modal
+      opened={!!user}
+      onClose={() => !deleting && onClose()}
+      closeOnClickOutside={!deleting}
+      closeOnEscape={!deleting}
+      withCloseButton={false}
+      centered
+      title={<Text fw={600}>¿Eliminar usuario?</Text>}
+    >
+      <Text size="sm" c="dimmed">
+        {who(user)} ({user ? `${roleLabel(shownRole(user))} de ${user.principal.name}` : ''}) deja de entrar al panel en
+        el acto. Si después lo volvés a dar de alta con el mismo correo, te vamos a ofrecer restaurarlo.
+        {isDeveloper && ' Los SuperAdmin y los Owners de su principal reciben un aviso.'}
+      </Text>
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={onClose} disabled={deleting}>
+          Cancelar
+        </Button>
+        <Button
+          color="red"
+          disabled={deleting}
+          leftSection={deleting ? <Loader size={14} color="currentColor" /> : undefined}
+          onClick={() => {
+            if (user) deleteUser(user)
+          }}
+        >
+          {deleting ? 'Eliminando…' : 'Eliminar'}
+        </Button>
+      </Group>
+    </Modal>
   )
 }

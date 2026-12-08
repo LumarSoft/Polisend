@@ -1,15 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Group, Loader, Select } from '@mantine/core'
 import type { OrganizationZone } from '@/types/api/organizations'
 import type { PlatformZone } from '@/types/api/platform'
 import { useOrganizationMutations } from '../hooks/use-organizations'
 import { apiErrorMessage } from '../lib/api-error-message'
 import { ConfirmActionDialog } from './confirm-action-dialog'
 
-const NONE = ''
+/** «Sin zona» (a Mantine option needs a non-empty value). */
+const NONE = 'none'
 
 function ownersOf(zone: PlatformZone | undefined): string {
   return zone?.owners.map(owner => owner.name ?? owner.email).join(', ') ?? ''
@@ -53,28 +54,30 @@ export function OrganizationZoneSelect({
 
   return (
     <>
-      <span className={`inline-flex items-center gap-1.5 ${className}`}>
-        <select
+      <Group component="span" gap={6} wrap="nowrap" className={`inline-flex ${className}`}>
+        <Select
           aria-label={`Zona de ${organization.name}`}
+          size="xs"
+          w={192}
+          allowDeselect={false}
           value={current === null ? NONE : String(current)}
           disabled={update.isPending}
-          onChange={event => {
-            const next = event.target.value === NONE ? null : Number(event.target.value)
+          data={[
+            { value: NONE, label: 'Sin zona' },
+            // A zone deleted since still shows as the current one until it is moved.
+            ...(organization.zone && !from
+              ? [{ value: String(organization.zone.id), label: organization.zone.name }]
+              : []),
+            ...zones.map(zone => ({ value: String(zone.id), label: zone.name })),
+          ]}
+          onChange={value => {
+            if (value === null) return
+            const next = value === NONE ? null : Number(value)
             if (next !== current) setTarget(next)
           }}
-          className="h-8 max-w-48 rounded-md border border-line-2 bg-paper px-2 text-[13px] text-ink outline-none focus-visible:ring-2 focus-visible:ring-ember-ring"
-        >
-          <option value={NONE}>Sin zona</option>
-          {/* A zone deleted since still shows as the current one until it is moved. */}
-          {organization.zone && !from && <option value={String(organization.zone.id)}>{organization.zone.name}</option>}
-          {zones.map(zone => (
-            <option key={zone.id} value={zone.id}>
-              {zone.name}
-            </option>
-          ))}
-        </select>
-        {update.isPending && <Loader2 className="size-3.5 animate-spin text-muted-foreground" />}
-      </span>
+        />
+        {update.isPending && <Loader size={12} />}
+      </Group>
 
       <ConfirmActionDialog
         open={target !== undefined}

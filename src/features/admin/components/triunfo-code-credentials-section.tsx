@@ -1,14 +1,9 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { CheckCircle2, KeyRound, Loader2, PlugZap } from 'lucide-react'
+import { CheckCircle2, KeyRound, PlugZap } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Group, Modal, Paper, PasswordInput, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { CodeTriunfoCredentialStatus } from '@/types/api/triunfo'
 import {
@@ -18,6 +13,7 @@ import {
 } from '../hooks/use-triunfo-access'
 import { md5Hex } from '../lib/md5'
 import { TriunfoPasswordNote } from './triunfo-credential-form'
+import { PanelState } from './panel-ui'
 
 const errorMessage = (error: Error) =>
   error instanceof ApiError ? error.message : 'No se pudo guardar. Intentá de nuevo.'
@@ -32,63 +28,82 @@ export function TriunfoCodeCredentialsSection({ manager }: { manager: boolean })
   const [editing, setEditing] = useState<CodeTriunfoCredentialStatus | null>(null)
 
   return (
-    <Card className="max-w-3xl border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="font-display text-[18px]">Usuario de TriunfoNet por productor</CardTitle>
-        <CardDescription>
-          {manager
-            ? 'Cada productor puede cargar su propio usuario de TriunfoNet en su código. Con él se cotiza desde los números de los que es responsable y se bajan los documentos de sus pólizas. Un código sin usuario propio usa el acceso del principal.'
-            : 'Cargá tu usuario de TriunfoNet en tu código: con él se cotiza desde tu número y se bajan los documentos de tus pólizas. Sin usuario propio se usa el acceso del principal.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {isLoading && <Skeleton className="h-24" />}
-        {isError && <p className="text-[14px] text-destructive">No se pudieron cargar los códigos.</p>}
+    <Paper withBorder radius="md" p="md" className="max-w-3xl">
+      <Text component="h2" fz={14} fw={600}>
+        Usuario de TriunfoNet por productor
+      </Text>
+      <Text fz={13} c="dimmed" mt={4}>
+        {manager
+          ? 'Cada productor puede cargar su propio usuario de TriunfoNet en su código. Con él se cotiza desde los números de los que es responsable y se bajan los documentos de sus pólizas. Un código sin usuario propio usa el acceso del principal.'
+          : 'Cargá tu usuario de TriunfoNet en tu código: con él se cotiza desde tu número y se bajan los documentos de tus pólizas. Sin usuario propio se usa el acceso del principal.'}
+      </Text>
+      <div className="mt-4">
+        {isLoading && <PanelState kind="loading" bare />}
+        {isError && <PanelState kind="error" title="No se pudieron cargar los códigos." bare />}
         {codes && codes.length === 0 && (
-          <p className="text-[13px] text-muted-foreground">No tenés códigos de productor asignados.</p>
+          <Text fz={13} c="dimmed">
+            No tenés códigos de productor asignados.
+          </Text>
         )}
         {codes && codes.length > 0 && (
-          <ul className="divide-y divide-line-2 rounded-lg border border-line-2">
+          <ul className="divide-y divide-line-2 overflow-hidden rounded-md border border-line-2">
             {codes.map(code => (
-              <li key={code.producerCodeId} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2.5">
+              <li key={code.producerCodeId} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
                 <div className="min-w-[160px] flex-1">
-                  <div className="text-[13.5px] font-medium text-ink">
-                    {code.code}
-                    {!code.isActive && <span className="ml-2 text-[11px] text-muted-foreground">(inactivo)</span>}
-                  </div>
-                  {code.holderName && <div className="text-[12px] text-muted-foreground">{code.holderName}</div>}
+                  <Text size="sm" fw={500}>
+                    <span className="font-mono tabular-nums">{code.code}</span>
+                    {!code.isActive && (
+                      <Text span fz={11} c="dimmed" ml={8} fw={400}>
+                        (inactivo)
+                      </Text>
+                    )}
+                  </Text>
+                  {code.holderName && (
+                    <Text fz={12} c="dimmed">
+                      {code.holderName}
+                    </Text>
+                  )}
                 </div>
                 <CodeStatus code={code} />
-                <Button type="button" variant="outline" size="sm" className="h-8" onClick={() => setEditing(code)}>
-                  <KeyRound className="size-3.5" />
+                <Button
+                  type="button"
+                  variant="default"
+                  size="xs"
+                  onClick={() => setEditing(code)}
+                  leftSection={<KeyRound className="size-3.5" />}
+                >
                   {code.configured ? 'Cambiar' : 'Cargar'}
                 </Button>
               </li>
             ))}
           </ul>
         )}
-      </CardContent>
+      </div>
 
-      <Dialog open={editing !== null} onOpenChange={open => !open && setEditing(null)}>
-        {editing && (
-          <CodeCredentialDialog key={editing.producerCodeId} code={editing} onDone={() => setEditing(null)} />
-        )}
-      </Dialog>
-    </Card>
+      {editing && <CodeCredentialDialog key={editing.producerCodeId} code={editing} onDone={() => setEditing(null)} />}
+    </Paper>
   )
 }
 
 function CodeStatus({ code }: { code: CodeTriunfoCredentialStatus }) {
   if (!code.configured) {
-    return <span className="text-[12.5px] text-muted-foreground">Usa el acceso del principal</span>
+    return (
+      <Text fz={12} c="dimmed">
+        Usa el acceso del principal
+      </Text>
+    )
   }
   const when = code.verifiedAt ? new Date(code.verifiedAt).toLocaleDateString('es-AR') : null
   return (
-    <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
-      <CheckCircle2 className="size-3.5 text-emerald-700 dark:text-emerald-400" />
-      Usuario {code.username}
-      {when ? ` · validado el ${when}` : ''}
-    </span>
+    <Group gap={6} wrap="nowrap">
+      <Text c="green" component="span" className="flex shrink-0">
+        <CheckCircle2 className="size-3.5" />
+      </Text>
+      <Text fz={12} c="dimmed">
+        Usuario {code.username}
+        {when ? ` · validado el ${when}` : ''}
+      </Text>
+    </Group>
   )
 }
 
@@ -124,57 +139,62 @@ function CodeCredentialDialog({ code, onDone }: { code: CodeTriunfoCredentialSta
     })
 
   return (
-    <DialogContent className="sm:max-w-lg">
-      <DialogHeader>
-        <DialogTitle>Usuario de TriunfoNet del productor {code.code}</DialogTitle>
-        <DialogDescription>
-          {code.holderName ? `${code.holderName}. ` : ''}Se valida pidiéndole a Triunfo un permiso con este código.
-        </DialogDescription>
-      </DialogHeader>
+    <Modal
+      opened
+      onClose={onDone}
+      centered
+      size={512}
+      title={
+        <Text fw={600}>
+          Usuario de TriunfoNet del productor <span className="font-mono tabular-nums">{code.code}</span>
+        </Text>
+      }
+    >
+      <Text size="sm" c="dimmed" mb="md">
+        {code.holderName ? `${code.holderName}. ` : ''}Se valida pidiéndole a Triunfo un permiso con este código.
+      </Text>
       <form onSubmit={submit} className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="code-triunfo-usuario" className="text-[11px]">
-            Usuario de TriunfoNet
-          </Label>
-          <Input
-            id="code-triunfo-usuario"
-            required
-            autoComplete="off"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            className="h-9"
-          />
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="code-triunfo-password" className="text-[11px]">
-            Contraseña de TriunfoNet
-          </Label>
-          <Input
-            id="code-triunfo-password"
-            type="password"
-            required
-            autoComplete="new-password"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            className="h-9"
-          />
-        </div>
+        <TextInput
+          id="code-triunfo-usuario"
+          label="Usuario de TriunfoNet"
+          size="sm"
+          required
+          withAsterisk={false}
+          autoComplete="off"
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+        />
+        <PasswordInput
+          id="code-triunfo-password"
+          label="Contraseña de TriunfoNet"
+          size="sm"
+          required
+          withAsterisk={false}
+          autoComplete="new-password"
+          value={password}
+          onChange={e => setPassword(e.target.value)}
+        />
         <TriunfoPasswordNote>
           Son el usuario y la contraseña con los que este productor entra a TriunfoNet: escribila tal cual, sin
           convertirla.
         </TriunfoPasswordNote>
-        <div className="flex flex-wrap justify-end gap-2">
+        <Group justify="flex-end" gap="xs">
           {code.configured && (
-            <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={removeIt}>
+            <Button type="button" variant="subtle" color="gray" size="sm" disabled={busy} onClick={removeIt}>
               Quitar y usar el del principal
             </Button>
           )}
-          <Button type="submit" size="sm" disabled={busy}>
-            {save.isPending ? <Loader2 className="size-4 animate-spin" /> : <PlugZap className="size-4" />}
+          <Button
+            type="submit"
+            size="sm"
+            disabled={busy && !save.isPending}
+            loading={save.isPending}
+            leftSection={<PlugZap className="size-4" />}
+          >
             {code.configured ? 'Reemplazar y validar' : 'Validar y guardar'}
           </Button>
-        </div>
+        </Group>
       </form>
-    </DialogContent>
+    </Modal>
   )
 }

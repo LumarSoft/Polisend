@@ -14,10 +14,8 @@ import {
   Mail,
   RotateCw,
 } from 'lucide-react'
+import { Alert, Anchor, Button, Paper, PasswordInput, Text, TextInput, ThemeIcon, Title } from '@mantine/core'
 import { BrandMark } from '@/components/brand-mark'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { readRememberedLoginEmail } from '../hooks/use-login'
 import { usePasswordReset } from '../hooks/use-password-reset'
 
@@ -27,8 +25,9 @@ const SENT_MESSAGE = 'Si el correo tiene una cuenta, te mandamos un código.'
 
 const subscribeNothing = () => () => {}
 
-const CARD =
-  'flex flex-col gap-5 rounded-3xl border border-line-2 bg-paper p-7 shadow-[0_30px_70px_-30px_rgba(15,13,10,0.25)]'
+/** The eye of the password fields, with the panel's icons. */
+const PasswordEye = ({ reveal }: { reveal: boolean }) =>
+  reveal ? <EyeOff className="size-4" /> : <Eye className="size-4" />
 
 /**
  * /admin/recuperar («¿Olvidaste tu contraseña?»): the e-mail, then the 6-digit code the API mails with the new
@@ -43,21 +42,23 @@ export function PasswordResetView() {
       <div className="w-full max-w-[420px]">
         {step.kind === 'done' ? (
           <div className="text-center">
-            <BrandMark size={48} className="mx-auto mb-5 rounded-2xl shadow-md" />
-            <div className="rounded-3xl border border-line-2 bg-paper p-7 shadow-[0_30px_70px_-30px_rgba(15,13,10,0.25)]">
-              <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
+            <BrandMark size={44} className="mx-auto mb-4 rounded-xl" />
+            <Paper withBorder radius="md" p="lg" shadow="md">
+              <ThemeIcon variant="light" color="green" size={40} radius="xl" mx="auto" mb="sm">
                 <CheckCircle2 className="size-5" />
-              </div>
-              <h1 className="font-display text-[22px] leading-tight text-ink">Listo, ya podés iniciar sesión</h1>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Ingresá con <span className="font-medium text-ink">{step.email}</span> y tu contraseña nueva. Las
+              </ThemeIcon>
+              <Title order={1} fz={18} fw={600} className="leading-tight">
+                Listo, ya podés iniciar sesión
+              </Title>
+              <Text size="sm" c="dimmed" mt="xs" className="leading-relaxed">
+                Ingresá con <span className="font-medium text-foreground">{step.email}</span> y tu contraseña nueva. Las
                 sesiones que tenías abiertas se cerraron. Si tenés la verificación en dos pasos activa, el ingreso te
                 pide el código de tu app como siempre.
-              </p>
-              <Button asChild className="mt-5 h-11 w-full text-[14px]">
-                <Link href="/admin/login">Ir a iniciar sesión</Link>
+              </Text>
+              <Button component={Link} href="/admin/login" fullWidth size="md" mt="md">
+                Ir a iniciar sesión
               </Button>
-            </div>
+            </Paper>
           </div>
         ) : (
           <>
@@ -91,15 +92,12 @@ export function PasswordResetView() {
                 onSubmit={reset.submitCode}
               />
             )}
-            <p className="mt-6 text-center text-[13px]">
-              <Link
-                href="/admin/login"
-                className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-ink"
-              >
+            <Text size="sm" ta="center" mt="lg">
+              <Anchor component={Link} href="/admin/login" c="dimmed" className="inline-flex items-center gap-1.5">
                 <ArrowLeft className="size-3.5" />
                 Volver a iniciar sesión
-              </Link>
-            </p>
+              </Anchor>
+            </Text>
           </>
         )}
       </div>
@@ -109,26 +107,43 @@ export function PasswordResetView() {
 
 function Header({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="mb-7 text-center">
-      <BrandMark size={48} className="mx-auto mb-5 rounded-2xl shadow-md" />
-      <div className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.3em] text-ember-2">
+    <div className="mb-6 text-center">
+      <BrandMark size={44} className="mx-auto mb-4 rounded-xl" />
+      <Text size="xs" c="dimmed" mb={6}>
         Polisend · Panel de administración
-      </div>
-      <h1 className="font-display text-[28px] leading-tight text-ink">{title}</h1>
-      <p className="mt-3 text-sm text-muted-foreground">{subtitle}</p>
+      </Text>
+      <Title order={1} fz={22} fw={600} lts="-0.02em">
+        {title}
+      </Title>
+      <Text size="sm" c="dimmed" mt={6}>
+        {subtitle}
+      </Text>
     </div>
   )
 }
 
 function ErrorLine({ children }: { children: ReactNode }) {
   return (
-    <div
-      role="alert"
-      className="flex items-start gap-2 rounded-xl border border-destructive/30 bg-destructive/8 px-3.5 py-2.5 text-sm text-destructive"
+    <Alert role="alert" variant="light" color="red" radius="md" icon={<AlertCircle className="size-4" />}>
+      {children}
+    </Alert>
+  )
+}
+
+/** The card every step's form sits in. */
+function FormCard({ onSubmit, children }: { onSubmit: (e: FormEvent) => void; children: ReactNode }) {
+  return (
+    <Paper
+      component="form"
+      onSubmit={onSubmit}
+      withBorder
+      radius="md"
+      p="lg"
+      shadow="md"
+      className="flex flex-col gap-4"
     >
-      <AlertCircle className="mt-0.5 size-4 shrink-0" />
-      <span>{children}</span>
-    </div>
+      {children}
+    </Paper>
   )
 }
 
@@ -152,40 +167,36 @@ function EmailStep({ defaultEmail, isSending, error, onChange, onSubmit }: Email
   }
 
   return (
-    <form onSubmit={handleSubmit} className={CARD}>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="reset-email">Correo electrónico</Label>
-        <div className="relative">
-          <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id="reset-email"
-            type="email"
-            autoComplete="username"
-            autoFocus
-            required
-            placeholder="nombre@tuproductora.com"
-            className="h-11 pl-9"
-            value={email}
-            onChange={e => {
-              setEmail(e.target.value)
-              onChange()
-            }}
-          />
-        </div>
-      </div>
+    <FormCard onSubmit={handleSubmit}>
+      <TextInput
+        id="reset-email"
+        type="email"
+        label="Correo electrónico"
+        autoComplete="username"
+        autoFocus
+        required
+        withAsterisk={false}
+        placeholder="nombre@tuproductora.com"
+        leftSection={<Mail className="size-4" />}
+        value={email}
+        onChange={e => {
+          setEmail(e.target.value)
+          onChange()
+        }}
+      />
 
       {error && <ErrorLine>{error}</ErrorLine>}
 
-      <Button type="submit" disabled={isSending || email.trim() === ''} className="h-11 w-full text-[14px]">
-        {isSending ? (
-          <>
-            <Loader2 className="size-4 animate-spin" /> Enviando…
-          </>
-        ) : (
-          'Mandame un código'
-        )}
+      <Button
+        type="submit"
+        disabled={isSending || email.trim() === ''}
+        fullWidth
+        size="md"
+        leftSection={isSending ? <Loader2 className="size-4 animate-spin" /> : undefined}
+      >
+        {isSending ? 'Enviando…' : 'Mandame un código'}
       </Button>
-    </form>
+    </FormCard>
   )
 }
 
@@ -228,131 +239,123 @@ function CodeStep({
   }
 
   return (
-    <form onSubmit={handleSubmit} className={CARD}>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="reset-account">Tu cuenta</Label>
-        <div className="relative">
-          <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          {/* Read-only, for password managers to save the new password under the right account. */}
-          <Input
-            id="reset-account"
-            type="email"
-            autoComplete="username"
-            readOnly
-            className="h-11 bg-muted/40 pl-9 text-muted-foreground"
-            value={email}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={onChangeEmail}
-          className="self-start text-[12.5px] text-muted-foreground underline-offset-2 hover:text-ink hover:underline"
-        >
+    <FormCard onSubmit={handleSubmit}>
+      <div>
+        {/* Read-only, for password managers to save the new password under the right account. */}
+        <TextInput
+          id="reset-account"
+          type="email"
+          label="Tu cuenta"
+          autoComplete="username"
+          readOnly
+          variant="filled"
+          leftSection={<Mail className="size-4" />}
+          classNames={{ input: 'text-muted-foreground' }}
+          value={email}
+        />
+        <Anchor component="button" type="button" onClick={onChangeEmail} size="xs" c="dimmed" mt={6}>
           Usar otro correo
-        </button>
+        </Anchor>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="reset-code">Código del correo</Label>
-        <div className="relative">
-          <KeyRound className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id="reset-code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            autoFocus
-            required
-            maxLength={CODE_LENGTH}
-            placeholder="123456"
-            className="h-11 pl-9 font-mono tracking-[0.3em]"
-            value={code}
-            onChange={e => {
-              setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))
-              onChange()
-            }}
-          />
-        </div>
-        <p className="text-[12.5px] text-muted-foreground">
-          {resent ? 'Te mandamos un código nuevo: vale solo el último. ' : ''}Vence a los 15 minutos. Si no llega,
-          revisá el correo no deseado.
-        </p>
-      </div>
+      <TextInput
+        id="reset-code"
+        label="Código del correo"
+        description={
+          <>
+            {resent ? 'Te mandamos un código nuevo: vale solo el último. ' : ''}Vence a los 15 minutos. Si no llega,
+            revisá el correo no deseado.
+          </>
+        }
+        inputWrapperOrder={['label', 'input', 'description']}
+        classNames={{ input: 'font-mono tracking-[0.3em]', description: 'mt-1.5' }}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        autoFocus
+        required
+        withAsterisk={false}
+        maxLength={CODE_LENGTH}
+        placeholder="123456"
+        leftSection={<KeyRound className="size-4" />}
+        value={code}
+        onChange={e => {
+          setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH))
+          onChange()
+        }}
+      />
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="reset-password">Contraseña nueva</Label>
-        <div className="relative">
-          <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id="reset-password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            minLength={MIN_PASSWORD_LENGTH}
-            className="h-11 pl-9 pr-10"
-            aria-invalid={tooShort || undefined}
-            value={password}
-            onChange={e => {
-              setPassword(e.target.value)
-              onChange()
-            }}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
-            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-          >
-            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
-        </div>
-        <p className={tooShort ? 'text-[12.5px] text-destructive' : 'text-[12.5px] text-muted-foreground'}>
-          Al menos {MIN_PASSWORD_LENGTH} caracteres.
-        </p>
-      </div>
+      <PasswordInput
+        id="reset-password"
+        label="Contraseña nueva"
+        description={`Al menos ${MIN_PASSWORD_LENGTH} caracteres.`}
+        inputWrapperOrder={['label', 'input', 'description']}
+        classNames={{ description: tooShort ? 'mt-1.5 text-destructive' : 'mt-1.5' }}
+        autoComplete="new-password"
+        required
+        withAsterisk={false}
+        minLength={MIN_PASSWORD_LENGTH}
+        leftSection={<Lock className="size-4" />}
+        visible={showPassword}
+        onVisibilityChange={setShowPassword}
+        visibilityToggleIcon={PasswordEye}
+        visibilityToggleFocusable
+        visibilityToggleButtonProps={{ 'aria-label': showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña' }}
+        aria-invalid={tooShort || undefined}
+        value={password}
+        onChange={e => {
+          setPassword(e.target.value)
+          onChange()
+        }}
+      />
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="reset-confirmation">Repetila</Label>
-        <div className="relative">
-          <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id="reset-confirmation"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            required
-            className="h-11 pl-9"
-            aria-invalid={mismatch || undefined}
-            value={confirmation}
-            onChange={e => {
-              setConfirmation(e.target.value)
-              onChange()
-            }}
-          />
-        </div>
-        {mismatch && <p className="text-[12.5px] text-destructive">Las dos contraseñas no coinciden.</p>}
-      </div>
+      <PasswordInput
+        id="reset-confirmation"
+        label="Repetila"
+        autoComplete="new-password"
+        required
+        withAsterisk={false}
+        leftSection={<Lock className="size-4" />}
+        visible={showPassword}
+        onVisibilityChange={setShowPassword}
+        visibilityToggleIcon={PasswordEye}
+        visibilityToggleButtonProps={{ 'aria-label': showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña' }}
+        aria-invalid={mismatch || undefined}
+        error={mismatch ? 'Las dos contraseñas no coinciden.' : undefined}
+        value={confirmation}
+        onChange={e => {
+          setConfirmation(e.target.value)
+          onChange()
+        }}
+      />
 
       {error && <ErrorLine>{error}</ErrorLine>}
 
-      <Button type="submit" disabled={!valid || isConfirming} className="h-11 w-full text-[14px]">
-        {isConfirming ? (
-          <>
-            <Loader2 className="size-4 animate-spin" /> Guardando…
-          </>
-        ) : (
-          'Guardar contraseña'
-        )}
+      <Button
+        type="submit"
+        disabled={!valid || isConfirming}
+        fullWidth
+        size="md"
+        leftSection={isConfirming ? <Loader2 className="size-4 animate-spin" /> : undefined}
+      >
+        {isConfirming ? 'Guardando…' : 'Guardar contraseña'}
       </Button>
 
       <Button
         type="button"
-        variant="outline"
+        variant="default"
         disabled={resendIn > 0 || isSending}
         onClick={onResend}
-        className="h-10 w-full border-line-2 text-[13px]"
+        fullWidth
+        leftSection={isSending ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
       >
-        {isSending ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
-        {resendIn > 0 ? `Reenviar código en ${resendIn} s` : 'Reenviar código'}
+        {resendIn > 0 ? (
+          <>
+            Reenviar código en <span className="font-mono tabular-nums">{resendIn}</span> s
+          </>
+        ) : (
+          'Reenviar código'
+        )}
       </Button>
-    </form>
+    </FormCard>
   )
 }

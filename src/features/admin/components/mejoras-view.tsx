@@ -2,8 +2,7 @@
 
 import { useState } from 'react'
 import { Play } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Group, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import {
   IMPROVEMENT_AREAS,
@@ -19,6 +18,7 @@ import { hasGuide, playGuide } from '../lib/improvement-guides'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementGuidesShelf } from './improvement-guides-shelf'
 import { ListPagination } from './list-pagination'
+import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 10
 
@@ -73,62 +73,50 @@ export function MejorasView() {
 
   return (
     <div ref={topRef} className="scroll-mt-20">
-      <p className="mb-5 text-[13px] text-muted-foreground">
+      <Text size="sm" c="dimmed" mb="md">
         Lo que fuimos cambiando en el bot y en el panel.
         {!isOwner &&
           newCount > 0 &&
           ` ${newCount === 1 ? 'Hay 1 nueva' : `Hay ${newCount} nuevas`} desde tu última visita.`}
-      </p>
+      </Text>
 
       <ImprovementGuidesShelf />
 
       {areas.length > 1 && (
-        <div className="mb-5 flex flex-wrap gap-2">
+        <Group gap={6} mb="md">
           {[
             { key: '' as const, label: 'Todas', count: totalPublished },
             ...areas.map(a => ({ key: a, label: IMPROVEMENT_AREA_LABEL[a], count: areaCounts?.[a] ?? 0 })),
           ].map(chip => (
-            <button
+            <Button
               key={chip.key || 'all'}
-              type="button"
+              size="compact-sm"
+              variant={area === chip.key ? 'light' : 'default'}
+              aria-pressed={area === chip.key}
               onClick={() => chooseArea(chip.key)}
-              className={cn(
-                'rounded-full border px-3 py-1.5 text-[12.5px] font-medium transition-colors',
-                area === chip.key
-                  ? 'border-ember bg-ember-soft text-ember-2'
-                  : 'border-line-2 bg-card text-ink-3 hover:border-ember/50',
-              )}
+              fw={500}
+              rightSection={<span className="font-mono tabular-nums opacity-70">{chip.count}</span>}
             >
-              {chip.label} <span className="tabular-nums text-faint">{chip.count}</span>
-            </button>
+              {chip.label}
+            </Button>
           ))}
-        </div>
+        </Group>
       )}
 
-      {isLoading && (
-        <div className="flex flex-col gap-4">
-          {[0, 1, 2].map(i => (
-            <Skeleton key={i} className="h-44 rounded-2xl" />
-          ))}
-        </div>
-      )}
+      {isLoading && <PanelState kind="loading" />}
 
-      {isError && (
-        <p className="rounded-xl border border-line-2 bg-card p-6 text-center text-[13.5px] text-muted-foreground">
-          No se pudieron cargar las mejoras. Probá de nuevo en un rato.
-        </p>
-      )}
+      {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras. Probá de nuevo en un rato." />}
 
       {!isLoading && !isError && totalPublished === 0 && (
-        <p className="rounded-xl border border-line-2 bg-card p-6 text-center text-[13.5px] text-muted-foreground">
-          Todavía no hay mejoras publicadas. Cuando hagamos cambios los vas a ver acá.
-        </p>
+        <PanelState kind="empty" title="Todavía no hay mejoras publicadas. Cuando hagamos cambios los vas a ver acá." />
       )}
 
-      <div className={cn('flex flex-col gap-8 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
+      <div className={cn('flex flex-col gap-6 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
         {groupByMonth(improvements).map(group => (
-          <section key={group.month} className="flex flex-col gap-4">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-faint">{group.month}</h2>
+          <section key={group.month} className="flex flex-col gap-3">
+            <Text component="h2" fz={11} fw={600} tt="uppercase" lts="0.08em" c="dimmed">
+              {group.month}
+            </Text>
             {group.items.map(improvement => (
               <ImprovementCard
                 key={improvement.id}
@@ -136,8 +124,13 @@ export function MejorasView() {
                 isNew={!isOwner && isNewSince(improvement, previousVisitAt)}
                 actions={
                   hasGuide(improvement) ? (
-                    <Button variant="outline" size="sm" onClick={() => playGuide(improvement)}>
-                      <Play className="size-3.5 fill-current" /> Ver paso a paso
+                    <Button
+                      variant="default"
+                      size="xs"
+                      onClick={() => playGuide(improvement)}
+                      leftSection={<Play className="size-3.5 fill-current" />}
+                    >
+                      Ver paso a paso
                     </Button>
                   ) : undefined
                 }

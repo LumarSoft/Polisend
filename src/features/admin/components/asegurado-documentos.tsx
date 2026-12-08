@@ -2,8 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Building2, CreditCard, Download, FileText, Shield } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
+import { Button, Divider, Group, Paper, SegmentedControl, Stack } from '@mantine/core'
 import type { AdminClientDetail, AdminPolizaDetail } from '@/types/api/clients'
 import { usePanelTheme } from '../context/panel-theme-context'
 import { usePanelBrand } from '../hooks/use-panel-brand'
@@ -12,6 +11,7 @@ import { formatCurrency, formatDate, policyName, polizaStatus, RiskIcon } from '
 import { PolizaStatusBadge } from './poliza-status-badge'
 import { TriunfoDocumentosCard } from './asegurado-triunfo-documentos'
 import { PrintFrame } from './print-frame'
+import { PanelState } from './panel-ui'
 
 type DocFormat = 'triunfo' | 'credencial' | 'certificado'
 
@@ -125,7 +125,7 @@ function CertificadoCard({ poliza, client }: { poliza: AdminPolizaDetail; client
   const status = polizaStatus(poliza)
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-line-2 bg-card shadow-sm">
+    <Paper withBorder radius="md" className="overflow-hidden">
       <div className="flex items-stretch">
         {/* Left accent bar */}
         <div className="w-1.5 shrink-0 bg-gradient-to-b from-ember via-ember/60 to-ember/15" />
@@ -155,7 +155,7 @@ function CertificadoCard({ poliza, client }: { poliza: AdminPolizaDetail; client
             </div>
           </div>
 
-          <Separator className="my-4" />
+          <Divider my="md" />
 
           {/* Content grid */}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -227,7 +227,7 @@ function CertificadoCard({ poliza, client }: { poliza: AdminPolizaDetail; client
               {poliza.premium && (
                 <div className="mt-2 inline-flex items-baseline gap-1">
                   <span className="text-[10.5px] text-muted-foreground">Premio</span>
-                  <span className="font-display text-[16px] font-semibold text-ink">
+                  <span className="font-mono text-[16px] font-semibold text-ink tabular-nums">
                     {formatCurrency(poliza.premium)}
                   </span>
                 </div>
@@ -236,7 +236,7 @@ function CertificadoCard({ poliza, client }: { poliza: AdminPolizaDetail; client
           </div>
         </div>
       </div>
-    </div>
+    </Paper>
   )
 }
 
@@ -271,46 +271,43 @@ export function AseguradoDocumentosTab({ client }: { client: AdminClientDetail }
 
   if (client.policies.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 py-12 text-center">
-        <div className="flex size-12 items-center justify-center rounded-full bg-secondary text-muted-foreground">
-          <FileText className="size-5" />
-        </div>
-        <p className="text-[14px] text-muted-foreground">
-          Este asegurado no tiene pólizas, por lo que no hay documentos para emitir.
-        </p>
-      </div>
+      <PanelState
+        kind="empty"
+        icon={FileText}
+        title="Este asegurado no tiene pólizas, por lo que no hay documentos para emitir."
+        bare
+      />
     )
   }
 
   return (
-    <div className="space-y-4 pb-6">
+    <Stack gap="md" pb="lg">
       {/* Format switch — fixed equal-width segments, no reflow on change */}
-      <div className="grid grid-cols-3 gap-1 rounded-lg border border-line-2 bg-secondary/50 p-1">
-        {FORMAT_OPTIONS.map(option => {
-          const active = format === option.value
+      <SegmentedControl
+        fullWidth
+        size="sm"
+        value={format}
+        onChange={value => setFormat(value as DocFormat)}
+        data={FORMAT_OPTIONS.map(option => {
           const Icon = option.icon
-          return (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setFormat(option.value)}
-              className={`flex h-8 items-center justify-center gap-1.5 rounded-md text-[12.5px] font-medium transition-colors ${
-                active ? 'bg-background text-ink shadow-sm dark:bg-canvas-3' : 'text-muted-foreground hover:text-ink'
-              }`}
-            >
-              <Icon className="size-3.5 shrink-0" />
-              {option.label}
-            </button>
-          )
+          return {
+            value: option.value,
+            label: (
+              <span className="flex items-center justify-center gap-1.5">
+                <Icon className="size-3.5 shrink-0" />
+                {option.label}
+              </span>
+            ),
+          }
         })}
-      </div>
+      />
 
       {format === 'triunfo' ? (
-        <div className="space-y-4">
+        <Stack gap="md">
           {client.policies.map(poliza => (
             <TriunfoDocumentosCard key={poliza.id} client={client} poliza={poliza} />
           ))}
-        </div>
+        </Stack>
       ) : (
         <div className={format === 'credencial' ? 'grid grid-cols-1 gap-5 sm:grid-cols-2' : 'space-y-5'}>
           {client.policies.map(poliza => (
@@ -320,24 +317,23 @@ export function AseguradoDocumentosTab({ client }: { client: AdminClientDetail }
               ) : (
                 <CertificadoCard poliza={poliza} client={client} />
               )}
-              <div className="flex justify-end">
+              <Group justify="flex-end">
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
+                  variant="subtle"
+                  size="compact-sm"
                   onClick={() => setPrintDoc(printableDoc(format, poliza, client))}
-                  className="h-7 gap-1.5 px-2 text-[12px] text-ink-3 hover:bg-ember-soft hover:text-ember-2"
+                  leftSection={<Download className="size-3.5" />}
                 >
-                  <Download className="size-3.5" />
                   Descargar PDF
                 </Button>
-              </div>
+              </Group>
             </div>
           ))}
         </div>
       )}
 
       {printDoc && <PrintFrame onDone={() => setPrintDoc(null)}>{printDoc}</PrintFrame>}
-    </div>
+    </Stack>
   )
 }

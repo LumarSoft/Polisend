@@ -3,7 +3,7 @@
 import type { CSSProperties } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Check, Pointer, Sparkles, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ActionIcon, Button, Group, Paper, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 
 interface GuideCardProps {
@@ -45,17 +45,17 @@ export function GuideCard({
   const isLast = index === total - 1
 
   return (
-    <div
+    <Paper
       role="dialog"
       aria-live="polite"
       aria-label={heading}
       style={style}
-      className={cn(
-        'overflow-hidden rounded-2xl border border-line-2 bg-popover text-popover-foreground shadow-[0_24px_60px_-16px_rgb(0_0_0/0.45)]',
-        className,
-      )}
+      withBorder
+      radius="md"
+      shadow="xl"
+      className={cn('overflow-hidden bg-popover text-popover-foreground', className)}
     >
-      <div className="h-1 bg-paper-2">
+      <div className="h-1 bg-secondary">
         <motion.div
           className="h-full rounded-r-full bg-ember"
           initial={false}
@@ -64,26 +64,28 @@ export function GuideCard({
         />
       </div>
 
-      <div className="p-4">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] text-ember-2 uppercase">
+      <div className="p-3.5">
+        <Group gap={8} wrap="nowrap">
+          <Text component="span" fz={12} fw={600} c="violet" className="inline-flex min-w-0 items-center gap-1.5">
             <Sparkles className="size-3.5 shrink-0" />
             <span className="truncate">{heading}</span>
-          </span>
-          <span className="ml-auto shrink-0 text-[12px] text-faint tabular-nums">
+          </Text>
+          <Text component="span" size="xs" c="dimmed" ml="auto" className="shrink-0 font-mono tabular-nums">
             {index + 1} de {total}
-          </span>
+          </Text>
           {onClose && (
-            <button
-              type="button"
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="sm"
               onClick={onClose}
               aria-label="Cerrar el paso a paso"
-              className="-my-1 -mr-1.5 grid size-7 shrink-0 place-items-center rounded-full text-faint transition-colors hover:bg-secondary hover:text-ink"
+              className="-my-1 -mr-1 shrink-0"
             >
               <X className="size-3.5" />
-            </button>
+            </ActionIcon>
           )}
-        </div>
+        </Group>
 
         <motion.div
           key={index}
@@ -91,13 +93,17 @@ export function GuideCard({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
         >
-          <h3 className="mt-2.5 font-display text-[16.5px] leading-snug font-semibold tracking-tight text-pretty text-ink">
+          <Text component="h3" fz={15} fw={600} mt={10} className="leading-snug text-pretty">
             {title}
-          </h3>
-          {text && <p className="mt-1.5 text-[13.5px] leading-relaxed text-pretty text-ink-3">{text}</p>}
+          </Text>
+          {text && (
+            <Text size="sm" c="dimmed" mt={4} className="leading-relaxed text-pretty">
+              {text}
+            </Text>
+          )}
         </motion.div>
 
-        <div className="mt-4 flex min-h-8 items-center gap-2">
+        <div className="mt-3.5 flex min-h-8 items-center gap-2">
           {total > 1 && (
             <div className="flex items-center gap-1" aria-hidden>
               {Array.from({ length: total }, (_, i) => (
@@ -111,35 +117,38 @@ export function GuideCard({
               ))}
             </div>
           )}
-          <div className="ml-auto flex items-center gap-1.5">
+          <Group gap={6} ml="auto" wrap="nowrap">
             {index > 0 && onBack && (
-              <Button variant="ghost" size="sm" onClick={onBack} className="text-ink-3">
-                <ArrowLeft className="size-3.5" /> Atrás
+              <Button
+                variant="subtle"
+                color="gray"
+                size="xs"
+                onClick={onBack}
+                leftSection={<ArrowLeft className="size-3.5" />}
+              >
+                Atrás
               </Button>
             )}
             {waitsForTap ? (
-              <span className="flex items-center gap-1.5 pl-1 text-[12.5px] font-medium text-ember-2">
+              <Text component="span" size="xs" fw={500} c="violet" pl={4} className="flex items-center gap-1.5">
                 <Pointer className="size-3.5 motion-safe:animate-bounce" />
                 Tocá donde está marcado
-              </span>
+              </Text>
             ) : (
               onNext && (
-                <Button size="sm" onClick={onNext}>
-                  {isLast ? (
-                    <>
-                      <Check className="size-3.5" /> Listo
-                    </>
-                  ) : (
-                    <>
-                      Siguiente <ArrowRight className="size-3.5" />
-                    </>
-                  )}
+                <Button
+                  size="xs"
+                  onClick={onNext}
+                  leftSection={isLast ? <Check className="size-3.5" /> : undefined}
+                  rightSection={isLast ? undefined : <ArrowRight className="size-3.5" />}
+                >
+                  {isLast ? 'Listo' : 'Siguiente'}
                 </Button>
               )
             )}
-          </div>
+          </Group>
         </div>
       </div>
-    </div>
+    </Paper>
   )
 }

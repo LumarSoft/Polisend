@@ -1,16 +1,13 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Building2, Loader2 } from 'lucide-react'
+import { Building2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Group, Paper, Skeleton, Stack, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { BotProfile, UpdateBotProfileRequest } from '@/types/api/config'
 import { useBotProfile, useUpdateBotProfile } from '../hooks/use-bot-profile'
+import { PanelState } from './panel-ui'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
 
 type FieldKey = keyof BotProfile
@@ -155,19 +152,21 @@ function BotProfileForm({ profile, canEdit }: { profile: BotProfile; canEdit: bo
   }
 
   return (
-    <Card className="max-w-xl border-line-2 shadow-sm">
-      <form onSubmit={handleSubmit} className="contents">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 font-display text-[18px]">
-            <Building2 className="size-4 text-ember-2" />
-            Datos de la productora
-          </CardTitle>
-          <CardDescription>
+    <Paper withBorder radius="md" maw={576}>
+      <form onSubmit={handleSubmit}>
+        <div className="border-b border-line-2 px-4 py-3.5">
+          <Group gap={8} wrap="nowrap">
+            <Building2 className="size-4 shrink-0 text-ember-2" />
+            <Text component="h2" fz={15} fw={600}>
+              Datos de la productora
+            </Text>
+          </Group>
+          <Text size="sm" c="dimmed" mt={4}>
             Lo que el asistente le dice a tus clientes y que es propio de tu productora. Los cambios se aplican en el
             próximo mensaje.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-7">
+          </Text>
+        </div>
+        <div className="flex flex-col gap-7 p-4">
           {BOT_PROFILE_GROUPS.map(group => (
             <fieldset
               key={group.title}
@@ -176,44 +175,39 @@ function BotProfileForm({ profile, canEdit }: { profile: BotProfile; canEdit: bo
               disabled={!canEdit}
             >
               <div>
-                <legend className="text-[13.5px] font-semibold text-ink">{group.title}</legend>
-                <p className="mt-0.5 text-[12.5px] text-muted-foreground">{group.description}</p>
+                <legend className="text-[14px] font-semibold text-ink">{group.title}</legend>
+                <Text size="xs" c="dimmed" mt={2}>
+                  {group.description}
+                </Text>
               </div>
               {group.fields.map(field => (
-                <div key={field.key} className="flex flex-col gap-2">
-                  <Label htmlFor={`profile-${field.key}`}>{field.label}</Label>
-                  <Input
-                    id={`profile-${field.key}`}
-                    type={field.type ?? 'text'}
-                    maxLength={field.maxLength}
-                    placeholder={field.placeholder}
-                    className="h-10"
-                    value={draft[field.key]}
-                    onChange={e => setDraft(prev => ({ ...prev, [field.key]: e.target.value }))}
-                  />
-                  {field.hint && <p className="text-[12px] text-muted-foreground">{field.hint}</p>}
-                </div>
+                <TextInput
+                  key={field.key}
+                  id={`profile-${field.key}`}
+                  label={field.label}
+                  type={field.type ?? 'text'}
+                  maxLength={field.maxLength}
+                  placeholder={field.placeholder}
+                  value={draft[field.key]}
+                  onChange={e => setDraft(prev => ({ ...prev, [field.key]: e.target.value }))}
+                  inputWrapperOrder={['label', 'input', 'description', 'error']}
+                  description={field.hint}
+                />
               ))}
             </fieldset>
           ))}
-        </CardContent>
-        <CardFooter>
+        </div>
+        <div className="border-t border-line-2 px-4 py-3">
           {canEdit ? (
-            <Button type="submit" disabled={!hasChanges || update.isPending} className="h-10">
-              {update.isPending ? (
-                <>
-                  <Loader2 className="size-4 animate-spin" /> Guardando…
-                </>
-              ) : (
-                'Guardar cambios'
-              )}
+            <Button type="submit" disabled={!hasChanges} loading={update.isPending}>
+              Guardar cambios
             </Button>
           ) : (
             <SuperAdminOnlyNote />
           )}
-        </CardFooter>
+        </div>
       </form>
-    </Card>
+    </Paper>
   )
 }
 
@@ -221,19 +215,20 @@ function BotProfileForm({ profile, canEdit }: { profile: BotProfile; canEdit: bo
 export function BotProfileSection({ canEdit }: { canEdit: boolean }) {
   const { data: profile, isError } = useBotProfile()
 
-  if (isError) return <p className="text-[14px] text-destructive">No se pudieron cargar los datos de la productora.</p>
+  if (isError)
+    return <PanelState kind="error" title="No se pudieron cargar los datos de la productora." className="max-w-xl" />
   if (!profile)
     return (
-      <Card className="max-w-xl border-line-2">
-        <CardHeader>
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-4 w-72" />
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </CardContent>
-      </Card>
+      <Paper withBorder radius="md" maw={576} p="md">
+        <Stack gap="xs">
+          <Skeleton h={20} w={192} radius="sm" />
+          <Skeleton h={16} w={288} radius="sm" />
+        </Stack>
+        <Stack gap="md" mt="lg">
+          <Skeleton h={36} radius="sm" />
+          <Skeleton h={36} radius="sm" />
+        </Stack>
+      </Paper>
     )
   return <BotProfileForm key={JSON.stringify(profile)} profile={profile} canEdit={canEdit} />
 }

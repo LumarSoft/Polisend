@@ -1,20 +1,9 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Loader2, Phone } from 'lucide-react'
+import { Phone } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { cn } from '@/lib/utils'
+import { Button, Fieldset, Group, Modal, Select, SimpleGrid, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import type { Task, TaskPerson } from '@/types/api/tasks'
 import { useTaskActions } from '../hooks/use-task-actions'
 import { dueDay, personName, today, tomorrow } from '../lib/tasks-format'
@@ -27,9 +16,6 @@ interface Props {
   defaultAssigneeId?: number
   onClose: () => void
 }
-
-const fieldClass =
-  'w-full rounded-md border border-line-2 bg-background px-3 py-2 text-[14px] text-ink outline-none placeholder:text-muted-foreground focus:border-ember focus:ring-[3px] focus:ring-ember/15'
 
 export function TaskFormDialog({ task, people, defaultAssigneeId, onClose }: Props) {
   const { create, update } = useTaskActions()
@@ -81,134 +67,154 @@ export function TaskFormDialog({ task, people, defaultAssigneeId, onClose }: Pro
     { label: 'Sin fecha', value: '' },
   ]
 
+  const peopleOptions = people.map(person => ({
+    value: String(person.id),
+    label: `${personName(person)}${person.name ? ` (${person.email})` : ''}`,
+  }))
+
   return (
-    <Dialog open onOpenChange={open => !open && !saving && onClose()}>
-      <DialogContent data-help="tarea-form" className="sm:max-w-lg">
-        <form onSubmit={handleSubmit} className="contents">
-          <DialogHeader>
-            <DialogTitle>{task ? 'Editar tarea' : 'Nueva tarea'}</DialogTitle>
-            <DialogDescription>
+    <Modal.Root
+      opened
+      onClose={() => !saving && onClose()}
+      closeOnClickOutside={!saving}
+      closeOnEscape={!saving}
+      centered
+      size="lg"
+    >
+      <Modal.Overlay />
+      <Modal.Content data-help="tarea-form">
+        <Modal.Header>
+          <Modal.Title fw={600}>{task ? 'Editar tarea' : 'Nueva tarea'}</Modal.Title>
+          <Modal.CloseButton disabled={saving} />
+        </Modal.Header>
+        <Modal.Body>
+          <form onSubmit={handleSubmit}>
+            <Text size="sm" c="dimmed">
               Un llamado para devolver, algo para enviar o cualquier pendiente que no pasa por el bot.
-            </DialogDescription>
-          </DialogHeader>
+            </Text>
 
-          <div className="flex flex-col gap-4 py-2">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="task-assignee">Para</Label>
-              <select
+            <Stack gap="md" py="md">
+              <Select
                 id="task-assignee"
+                label="Para"
                 required
-                value={assigneeId}
-                onChange={e => setAssigneeId(e.target.value ? Number(e.target.value) : '')}
-                className={cn(fieldClass, 'h-10 py-0')}
-              >
-                <option value="" disabled>
-                  Elegí a quién
-                </option>
-                {people.map(person => (
-                  <option key={person.id} value={person.id}>
-                    {personName(person)}
-                    {person.name ? ` (${person.email})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
+                placeholder="Elegí a quién"
+                data={peopleOptions}
+                allowDeselect={false}
+                value={assigneeId === '' ? null : String(assigneeId)}
+                onChange={value => setAssigneeId(value ? Number(value) : '')}
+              />
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="task-title">Qué hay que hacer</Label>
-              <Input
+              <TextInput
                 id="task-title"
+                label="Qué hay que hacer"
                 required
-                autoFocus
+                data-autofocus
                 maxLength={200}
                 placeholder="Llamar a Pérez por la renovación del Gol"
-                className="h-10"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
               />
-            </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="task-description">
-                Detalle <span className="text-muted-foreground">(opcional)</span>
-              </Label>
-              <textarea
+              <Textarea
                 id="task-description"
+                label={
+                  <>
+                    Detalle{' '}
+                    <Text span inherit c="dimmed" fw={400}>
+                      (opcional)
+                    </Text>
+                  </>
+                }
                 rows={3}
+                resize="vertical"
                 maxLength={5000}
                 placeholder="Llamó a las 10, quiere pasar a todo riesgo."
-                className={cn(fieldClass, 'resize-y')}
                 value={description}
                 onChange={e => setDescription(e.target.value)}
               />
-            </div>
 
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="task-due">Para cuándo</Label>
-              <div className="flex flex-wrap items-center gap-2">
-                {quickDates.map(option => (
-                  <button
-                    key={option.label}
-                    type="button"
-                    onClick={() => setDueDate(option.value)}
-                    className={cn(
-                      'h-8 rounded-full border px-3 text-[13px] transition-colors',
-                      dueDate === option.value
-                        ? 'border-ember bg-ember-soft text-ember-2'
-                        : 'border-line-2 text-muted-foreground hover:border-ember/50',
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-                <input
-                  id="task-due"
-                  type="date"
-                  value={dueDate}
-                  onChange={e => setDueDate(e.target.value)}
-                  className={cn(fieldClass, 'h-8 w-auto py-0 text-[13px]')}
-                />
+              <div>
+                <Text component="label" htmlFor="task-due" size="sm" fw={500} display="block" mb={6}>
+                  Para cuándo
+                </Text>
+                <Group gap="xs">
+                  {quickDates.map(option => (
+                    <Button
+                      key={option.label}
+                      type="button"
+                      size="compact-sm"
+                      variant={dueDate === option.value ? 'light' : 'default'}
+                      aria-pressed={dueDate === option.value}
+                      fw={500}
+                      onClick={() => setDueDate(option.value)}
+                    >
+                      {option.label}
+                    </Button>
+                  ))}
+                  <TextInput
+                    id="task-due"
+                    type="date"
+                    size="xs"
+                    value={dueDate}
+                    onChange={e => setDueDate(e.target.value)}
+                    classNames={{ input: 'font-mono tabular-nums' }}
+                  />
+                </Group>
               </div>
-            </div>
 
-            <fieldset className="flex flex-col gap-2 rounded-lg border border-line-2 p-3">
-              <legend className="flex items-center gap-1.5 px-1 text-[13px] font-medium text-ink">
-                <Phone className="size-3.5" /> Si viene de un llamado{' '}
-                <span className="font-normal text-muted-foreground">(opcional)</span>
-              </legend>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <Input
-                  aria-label="Nombre de quien llamó"
-                  maxLength={120}
-                  placeholder="Quién llamó"
-                  className="h-9"
-                  value={contactName}
-                  onChange={e => setContactName(e.target.value)}
-                />
-                <Input
-                  aria-label="Teléfono para devolver el llamado"
-                  type="tel"
-                  maxLength={40}
-                  placeholder="Teléfono"
-                  className="h-9"
-                  value={contactPhone}
-                  onChange={e => setContactPhone(e.target.value)}
-                />
-              </div>
-            </fieldset>
-          </div>
+              <Fieldset
+                radius="md"
+                p="sm"
+                legend={
+                  <Group gap={6} wrap="nowrap" component="span">
+                    <Phone className="size-3.5" />
+                    <Text span size="sm" fw={500}>
+                      Si viene de un llamado{' '}
+                      <Text span inherit c="dimmed" fw={400}>
+                        (opcional)
+                      </Text>
+                    </Text>
+                  </Group>
+                }
+              >
+                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+                  <TextInput
+                    aria-label="Nombre de quien llamó"
+                    maxLength={120}
+                    placeholder="Quién llamó"
+                    value={contactName}
+                    onChange={e => setContactName(e.target.value)}
+                  />
+                  <TextInput
+                    aria-label="Teléfono para devolver el llamado"
+                    type="tel"
+                    maxLength={40}
+                    placeholder="Teléfono"
+                    value={contactPhone}
+                    onChange={e => setContactPhone(e.target.value)}
+                    classNames={{ input: 'font-mono tabular-nums' }}
+                  />
+                </SimpleGrid>
+              </Fieldset>
+            </Stack>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              Cancelar
-            </Button>
-            <Button data-help="tarea-crear" type="submit" disabled={saving || assigneeId === '' || !title.trim()}>
-              {saving && <Loader2 className="size-4 animate-spin" />}
-              {task ? 'Guardar cambios' : 'Crear tarea'}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            <Group justify="flex-end" gap="xs">
+              <Button type="button" variant="default" onClick={onClose} disabled={saving}>
+                Cancelar
+              </Button>
+              <Button
+                data-help="tarea-crear"
+                type="submit"
+                loading={saving}
+                disabled={assigneeId === '' || !title.trim()}
+              >
+                {task ? 'Guardar cambios' : 'Crear tarea'}
+              </Button>
+            </Group>
+          </form>
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   )
 }

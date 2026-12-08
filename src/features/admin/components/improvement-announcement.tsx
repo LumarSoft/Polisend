@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Dialog as DialogPrimitive } from 'radix-ui'
 import { Play, Sparkles, X } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { ActionIcon, Button, Modal, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { ImprovementGuide } from '@/types/api/improvements'
 import { useAuth } from '../context/auth-context'
@@ -30,77 +29,105 @@ interface AnnouncementCardProps {
   className?: string
 }
 
+/** The ✕ at the corner of the notice. */
+function CornerClose({ onClick, label, title }: { onClick?: () => void; label: string; title: string }) {
+  return (
+    <ActionIcon
+      variant="subtle"
+      color="gray"
+      onClick={onClick}
+      aria-label={label}
+      title={title}
+      className="absolute top-2.5 right-2.5 z-10"
+    >
+      <X className="size-4" />
+    </ActionIcon>
+  )
+}
+
+/** The notice's icon, with its little entrance. */
+function NoticeIcon({ size }: { size: number }) {
+  const reduced = useReducedMotion()
+  return (
+    <motion.div
+      className="mx-auto w-fit"
+      initial={reduced ? false : { scale: 0.6, rotate: -12, opacity: 0 }}
+      animate={reduced ? undefined : { scale: [0.6, 1.08, 1], rotate: [-12, 6, 0], opacity: 1 }}
+      transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <ThemeIcon variant="light" size={size} radius="md">
+        <Sparkles className={size > 44 ? 'size-6' : 'size-5'} />
+      </ThemeIcon>
+    </motion.div>
+  )
+}
+
 /** The notice itself: also the editor's preview. */
 export function AnnouncementCard({ guide, more = 0, onPlay, onDismiss, onLater, className }: AnnouncementCardProps) {
-  const reduced = useReducedMotion()
   const steps = guide.steps.length
 
   return (
-    <div
-      className={cn(
-        'relative overflow-hidden rounded-3xl border border-line-2 bg-popover text-center text-popover-foreground shadow-[0_30px_80px_-20px_rgb(0_0_0/0.5),0_2px_10px_-2px_rgb(0_0_0/0.1)]',
-        className,
-      )}
+    <Paper
+      withBorder
+      radius="lg"
+      shadow="xl"
+      className={cn('relative overflow-hidden bg-popover text-center text-popover-foreground', className)}
     >
-      {/* A soft glow of the panel's colour behind the top. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-28 left-1/2 h-56 w-[130%] -translate-x-1/2 rounded-full bg-ember/20 blur-3xl"
+      <CornerClose
+        onClick={onLater ?? onDismiss}
+        label={onLater ? 'Ver más tarde' : 'Cerrar y no volver a mostrar'}
+        title={onLater ? 'Ver más tarde' : 'No volver a mostrar'}
       />
 
-      <button
-        type="button"
-        onClick={onLater ?? onDismiss}
-        aria-label={onLater ? 'Ver más tarde' : 'Cerrar y no volver a mostrar'}
-        title={onLater ? 'Ver más tarde' : 'No volver a mostrar'}
-        className="absolute top-3 right-3 z-10 grid size-8 place-items-center rounded-full text-faint transition-colors hover:bg-secondary hover:text-ink"
-      >
-        <X className="size-4" />
-      </button>
+      <div className="relative px-6 pt-7 pb-5">
+        <NoticeIcon size={48} />
 
-      <div className="relative px-6 pt-8 pb-6 sm:px-8">
-        <motion.span
-          className="mx-auto grid size-14 place-items-center rounded-2xl bg-ember text-on-ember shadow-[0_14px_34px_-12px_var(--color-ember)]"
-          initial={reduced ? false : { scale: 0.6, rotate: -12, opacity: 0 }}
-          animate={reduced ? undefined : { scale: [0.6, 1.08, 1], rotate: [-12, 6, 0], opacity: 1 }}
-          transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <Sparkles className="size-7" />
-        </motion.span>
-
-        <p className="mt-4 text-[11px] font-semibold tracking-[0.18em] text-ember-2 uppercase">
+        <Text size="xs" c="violet" fw={600} mt="md">
           Novedad en {guideScreenLabel(guide.screen)}
-        </p>
-        <h2 className="mt-2 font-display text-[20px] leading-snug font-semibold tracking-tight text-balance text-ink">
+        </Text>
+        <Text component="h2" fz={18} fw={600} mt={6} className="leading-snug text-balance">
           {guide.title}
-        </h2>
-        <p className="mx-auto mt-2 max-w-[34ch] text-[14px] leading-relaxed text-pretty text-ink-3">{guide.summary}</p>
+        </Text>
+        <Text size="sm" c="dimmed" mx="auto" mt={6} maw="34ch" className="leading-relaxed text-pretty">
+          {guide.summary}
+        </Text>
 
-        <div className="mt-6 flex flex-col gap-2">
+        <Stack gap="xs" mt="lg">
           {steps > 0 && (
-            <Button data-announcement-primary onClick={onPlay} className="group h-11 w-full text-[14px]">
-              <Play className="size-4 fill-current transition-transform group-hover:scale-110" />
+            <Button
+              data-announcement-primary
+              data-autofocus
+              onClick={onPlay}
+              fullWidth
+              size="sm"
+              leftSection={<Play className="size-3.5 fill-current" />}
+            >
               Mostrame cómo
-              <span className="font-normal opacity-80">· {steps === 1 ? '1 paso' : `${steps} pasos`}</span>
+              <span className="ml-1 font-normal opacity-80">
+                · <span className="font-mono tabular-nums">{steps}</span> {steps === 1 ? 'paso' : 'pasos'}
+              </span>
             </Button>
           )}
           <Button
             data-announcement-primary={steps === 0 ? '' : undefined}
-            variant={steps > 0 ? 'ghost' : 'default'}
+            data-autofocus={steps === 0 ? true : undefined}
+            variant={steps > 0 ? 'subtle' : 'filled'}
+            color={steps > 0 ? 'gray' : undefined}
             onClick={onDismiss}
-            className={cn('h-10 w-full', steps > 0 && 'text-ink-3')}
+            fullWidth
+            size="sm"
           >
             Entendido
           </Button>
-        </div>
+        </Stack>
 
         {more > 0 && (
-          <p className="mt-4 text-[12px] text-faint">
+          <Text size="xs" c="dimmed" mt="md">
             {more === 1 ? 'Hay 1 novedad más en esta sección.' : `Hay ${more} novedades más en esta sección.`}
-          </p>
+          </Text>
         )}
       </div>
-    </div>
+    </Paper>
   )
 }
 
@@ -116,46 +143,24 @@ function WhatsNewList({ guides, onPlay, onSeenAll, onLater }: WhatsNewListProps)
   const reduced = useReducedMotion()
 
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line-2 bg-popover text-popover-foreground shadow-[0_30px_80px_-20px_rgb(0_0_0/0.5),0_2px_10px_-2px_rgb(0_0_0/0.1)]">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-28 left-1/2 h-56 w-[130%] -translate-x-1/2 rounded-full bg-ember/20 blur-3xl"
-      />
+    <Paper withBorder radius="lg" shadow="xl" className="relative overflow-hidden bg-popover text-popover-foreground">
+      <CornerClose onClick={onLater} label="Ver más tarde" title="Ver más tarde" />
 
-      <button
-        type="button"
-        onClick={onLater}
-        aria-label="Ver más tarde"
-        title="Ver más tarde"
-        className="absolute top-3 right-3 z-10 grid size-8 place-items-center rounded-full text-faint transition-colors hover:bg-secondary hover:text-ink"
-      >
-        <X className="size-4" />
-      </button>
-
-      <div className="relative px-5 pt-7 pb-5 sm:px-7">
+      <div className="relative px-5 pt-6 pb-5">
         <div className="text-center">
-          <motion.span
-            className="mx-auto grid size-12 place-items-center rounded-2xl bg-ember text-on-ember shadow-[0_14px_34px_-12px_var(--color-ember)]"
-            initial={reduced ? false : { scale: 0.6, rotate: -12, opacity: 0 }}
-            animate={reduced ? undefined : { scale: [0.6, 1.08, 1], rotate: [-12, 6, 0], opacity: 1 }}
-            transition={{
-              duration: 0.7,
-              delay: 0.12,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            <Sparkles className="size-6" />
-          </motion.span>
-          <p className="mt-3 text-[11px] font-semibold tracking-[0.18em] text-ember-2 uppercase">Novedades</p>
-          <h2 className="mt-1.5 font-display text-[20px] leading-snug font-semibold tracking-tight text-ink">
-            Hay {guides.length} novedades en el panel
-          </h2>
-          <p className="mx-auto mt-1 max-w-[36ch] text-[13.5px] leading-relaxed text-pretty text-ink-3">
+          <NoticeIcon size={44} />
+          <Text size="xs" c="violet" fw={600} mt="sm">
+            Novedades
+          </Text>
+          <Text component="h2" fz={18} fw={600} mt={4} className="leading-snug">
+            Hay <span className="font-mono tabular-nums">{guides.length}</span> novedades en el panel
+          </Text>
+          <Text size="sm" c="dimmed" mx="auto" mt={4} maw="36ch" className="leading-relaxed text-pretty">
             Elegí una y te mostramos cómo se usa, paso a paso.
-          </p>
+          </Text>
         </div>
 
-        <ul className="mt-5 flex max-h-[min(46vh,360px)] flex-col gap-2 overflow-y-auto pr-0.5">
+        <ul className="mt-4 flex max-h-[min(46vh,360px)] flex-col gap-2 overflow-y-auto pr-0.5">
           {guides.map((guide, i) => {
             const steps = guide.steps.length
             return (
@@ -168,20 +173,26 @@ function WhatsNewList({ guides, onPlay, onSeenAll, onLater }: WhatsNewListProps)
                   delay: 0.15 + Math.min(i, 6) * 0.05,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="rounded-2xl border border-line-2 bg-card p-3.5 text-left"
+                className="rounded-md border border-line-2 bg-card p-3 text-left"
               >
-                <p className="text-[11.5px] text-faint">
-                  {guideScreenLabel(guide.screen)} · {steps === 1 ? '1 paso' : `${steps} pasos`}
-                </p>
-                <p className="mt-0.5 text-[14px] leading-snug font-medium text-ink">{guide.title}</p>
-                <p className="mt-1 line-clamp-2 text-[12.5px] leading-relaxed text-ink-3">{guide.summary}</p>
+                <Text size="xs" c="dimmed">
+                  {guideScreenLabel(guide.screen)} ·{' '}
+                  <span className="font-mono tabular-nums">{steps === 1 ? '1 paso' : `${steps} pasos`}</span>
+                </Text>
+                <Text size="sm" fw={500} mt={2} className="leading-snug">
+                  {guide.title}
+                </Text>
+                <Text size="xs" c="dimmed" mt={4} lineClamp={2} className="leading-relaxed">
+                  {guide.summary}
+                </Text>
                 <Button
-                  size="sm"
+                  size="xs"
+                  mt="xs"
                   data-announcement-primary={i === 0 ? '' : undefined}
+                  data-autofocus={i === 0 ? true : undefined}
                   onClick={() => onPlay(guide)}
-                  className="group mt-2.5 h-8"
+                  leftSection={<Play className="size-3.5 fill-current" />}
                 >
-                  <Play className="size-3.5 fill-current transition-transform group-hover:scale-110" />
                   Mostrame cómo
                 </Button>
               </motion.li>
@@ -190,15 +201,15 @@ function WhatsNewList({ guides, onPlay, onSeenAll, onLater }: WhatsNewListProps)
         </ul>
 
         <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
-          <Button variant="ghost" onClick={onLater} className="h-10 flex-1 text-ink-3">
+          <Button variant="subtle" color="gray" onClick={onLater} className="flex-1">
             Más tarde
           </Button>
-          <Button variant="outline" onClick={onSeenAll} className="h-10 flex-1">
+          <Button variant="default" onClick={onSeenAll} className="flex-1">
             Ya las vi
           </Button>
         </div>
       </div>
-    </div>
+    </Paper>
   )
 }
 
@@ -276,36 +287,26 @@ export function ImprovementAnnouncement() {
   const single = shown.length === 1 ? shown[0] : null
 
   return (
-    <DialogPrimitive.Root
-      open={visible}
-      onOpenChange={next => {
-        // Escape or a tap outside: later, at the next sign-in.
-        if (!next) hide()
-      }}
+    <Modal.Root
+      opened={visible}
+      // Escape or a tap outside: later, at the next sign-in.
+      onClose={hide}
+      centered
+      size={single ? 420 : 480}
+      transitionProps={{ transition: 'pop', duration: 300 }}
+      classNames={{ content: 'overflow-visible bg-transparent shadow-none' }}
     >
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[49] bg-black/25 backdrop-blur-md duration-300 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 dark:bg-black/45" />
-        <DialogPrimitive.Content
-          onOpenAutoFocus={event => {
-            // The main button, not the ✕ at the top.
-            event.preventDefault()
-            ;(event.currentTarget as HTMLElement | null)
-              ?.querySelector<HTMLElement>('[data-announcement-primary]')
-              ?.focus()
-          }}
-          className={cn(
-            'fixed top-1/2 left-1/2 z-50 -translate-x-1/2 -translate-y-1/2 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-90 data-open:slide-in-from-bottom-4 data-open:duration-500 data-open:ease-[cubic-bezier(0.34,1.4,0.64,1)] data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 data-closed:duration-200',
-            single ? 'w-[min(420px,calc(100vw-32px))]' : 'w-[min(480px,calc(100vw-32px))]',
-          )}
-        >
+      <Modal.Overlay backgroundOpacity={0.35} blur={8} />
+      <Modal.Content radius="lg">
+        <Modal.Body p={0}>
           {shown.length > 0 && (
             <>
-              <DialogPrimitive.Title className="sr-only">
+              <Modal.Title className="sr-only">
                 {single ? `Novedad: ${single.title}` : `Hay ${shown.length} novedades en el panel`}
-              </DialogPrimitive.Title>
-              <DialogPrimitive.Description className="sr-only">
+              </Modal.Title>
+              <p className="sr-only">
                 {single ? single.summary : 'Elegí una y te mostramos cómo se usa, paso a paso.'}
-              </DialogPrimitive.Description>
+              </p>
               {single ? (
                 <AnnouncementCard guide={single} onPlay={() => play(single)} onDismiss={seeAll} onLater={hide} />
               ) : (
@@ -313,8 +314,8 @@ export function ImprovementAnnouncement() {
               )}
             </>
           )}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
+        </Modal.Body>
+      </Modal.Content>
+    </Modal.Root>
   )
 }

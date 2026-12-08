@@ -1,22 +1,17 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Lightbulb, Loader2, Send } from 'lucide-react'
+import { Lightbulb, Send } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Group, Paper, Text, TextInput, Textarea } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { useListPage } from '../hooks/use-list-page'
 import { useCreateProposal, useProposals } from '../hooks/use-proposals'
 import { ListPagination } from './list-pagination'
 import { ProposalCard } from './proposal-card'
+import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 10
-
-const fieldClass =
-  'w-full rounded-xl border border-line-2 bg-paper px-3.5 py-2.5 text-[13.5px] text-ink outline-none transition-[border-color,box-shadow] focus:border-ember focus:shadow-[0_0_0_3px_var(--color-ember-soft)]'
 
 const DESCRIPTION_MAX = 5000
 /** Room left at the end of the detail for the line that names the screen it was sent from. */
@@ -62,45 +57,51 @@ export function ProposalForm({ onCreated, screen, bare = false, toastAction }: P
   }
 
   return (
-    <form
+    <Paper
+      component="form"
       data-help="propuesta-form"
       onSubmit={handleSubmit}
-      className={cn('flex flex-col gap-3', !bare && 'rounded-2xl border border-line-2 bg-card p-5 shadow-sm')}
+      withBorder={!bare}
+      radius="md"
+      p={bare ? 0 : 'md'}
+      className={cn('flex flex-col gap-3', bare && 'bg-transparent')}
     >
       {!bare && (
-        <h2 className="flex items-center gap-2 font-display text-[16px] font-semibold text-ink">
+        <Text component="h2" fz={14} fw={600} className="flex items-center gap-2">
           <Lightbulb className="size-4 text-ember-2" /> Proponer una mejora
-        </h2>
+        </Text>
       )}
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="proposal-title">¿Qué te gustaría que cambie?</Label>
-        <Input
-          id="proposal-title"
-          value={title}
-          maxLength={140}
-          onChange={e => setTitle(e.target.value)}
-          placeholder="Ej.: Que el bot me avise al celular cuando alguien pide un asesor"
-        />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="proposal-description">Contanos el detalle</Label>
-        <textarea
-          id="proposal-description"
-          value={description}
-          maxLength={screen ? DESCRIPTION_MAX - SCREEN_NOTE_ROOM : DESCRIPTION_MAX}
-          rows={4}
-          onChange={e => setDescription(e.target.value)}
-          placeholder="Qué pasa hoy, por qué molesta y, si tenés, un ejemplo de un chat o de un cliente."
-          className={fieldClass}
-        />
-      </div>
-      <div className="flex justify-end">
-        <Button data-help="propuesta-enviar" type="submit" disabled={create.isPending} className="h-10">
-          {create.isPending ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />} Enviar
-          propuesta
+      <TextInput
+        id="proposal-title"
+        label="¿Qué te gustaría que cambie?"
+        size="sm"
+        data-autofocus={bare || undefined}
+        value={title}
+        maxLength={140}
+        onChange={e => setTitle(e.target.value)}
+        placeholder="Ej.: Que el bot me avise al celular cuando alguien pide un asesor"
+      />
+      <Textarea
+        id="proposal-description"
+        label="Contanos el detalle"
+        size="sm"
+        value={description}
+        maxLength={screen ? DESCRIPTION_MAX - SCREEN_NOTE_ROOM : DESCRIPTION_MAX}
+        rows={4}
+        onChange={e => setDescription(e.target.value)}
+        placeholder="Qué pasa hoy, por qué molesta y, si tenés, un ejemplo de un chat o de un cliente."
+      />
+      <Group justify="flex-end">
+        <Button
+          data-help="propuesta-enviar"
+          type="submit"
+          loading={create.isPending}
+          leftSection={<Send className="size-4" />}
+        >
+          Enviar propuesta
         </Button>
-      </div>
-    </form>
+      </Group>
+    </Paper>
   )
 }
 
@@ -111,28 +112,20 @@ export function ProposalsBoard() {
   keepWithin(result?.totalPages)
 
   return (
-    <div className="flex flex-col gap-5">
-      <p className="text-[13px] text-muted-foreground">
+    <div className="flex flex-col gap-4">
+      <Text size="sm" c="dimmed">
         Todo el equipo ve las propuestas, en qué estado están y lo que respondemos. Antes de proponer, fijate si ya
         está.
-      </p>
+      </Text>
       {/* A new proposal goes first, so show the first page where it landed. */}
       <ProposalForm onCreated={reset} />
 
-      {isLoading && <Skeleton className="h-32 rounded-2xl" />}
-      {isError && (
-        <p className="rounded-xl border border-line-2 bg-card p-6 text-center text-[13.5px] text-muted-foreground">
-          No se pudieron cargar las propuestas.
-        </p>
-      )}
-      {result && result.total === 0 && (
-        <p className="rounded-xl border border-line-2 bg-card p-6 text-center text-[13.5px] text-muted-foreground">
-          Todavía no hay propuestas. ¡Sé el primero!
-        </p>
-      )}
+      {isLoading && <PanelState kind="loading" />}
+      {isError && <PanelState kind="error" title="No se pudieron cargar las propuestas." />}
+      {result && result.total === 0 && <PanelState kind="empty" title="Todavía no hay propuestas. ¡Sé el primero!" />}
       <div
         ref={topRef}
-        className={cn('flex scroll-mt-20 flex-col gap-5 transition-opacity', isFetching && !isLoading && 'opacity-60')}
+        className={cn('flex scroll-mt-20 flex-col gap-3 transition-opacity', isFetching && !isLoading && 'opacity-60')}
       >
         {result?.data.map(proposal => (
           <ProposalCard key={proposal.id} proposal={proposal} />

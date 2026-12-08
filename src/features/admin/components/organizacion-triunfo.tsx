@@ -1,9 +1,7 @@
 'use client'
 
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Button, Checkbox, Paper, Skeleton, Stack, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import { useOrganizationTriunfo, useOrganizationTriunfoActions } from '../hooks/use-organization-triunfo'
 import { TriunfoCredentialForm, TriunfoCredentialStatusView } from './triunfo-credential-form'
@@ -17,21 +15,22 @@ export function OrganizacionTriunfo({ orgId }: { orgId: number }) {
   const { data: status, isLoading } = useOrganizationTriunfo(orgId)
   const { save, remove, setQuoteFallback } = useOrganizationTriunfoActions(orgId)
 
-  if (isLoading || !status) return <Skeleton className="h-40" />
+  if (isLoading || !status) return <Skeleton h={160} radius="md" />
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-[15px] font-semibold text-ink">Integración con Triunfo</h2>
-      <Card className="flex flex-col gap-5 p-5">
+      <Text component="h2" fz={14} fw={600}>
+        Integración con Triunfo
+      </Text>
+      <Paper withBorder radius="md" p="md" className="flex flex-col gap-5">
         <TriunfoCredentialStatusView status={status} audience="owner" />
 
         <TriunfoCredentialForm status={status} save={save}>
           {status.configured && (
             <Button
               type="button"
-              variant="outline"
+              variant="default"
               size="sm"
-              className="h-9"
               disabled={remove.isPending}
               onClick={() =>
                 remove.mutate(undefined, {
@@ -46,36 +45,33 @@ export function OrganizacionTriunfo({ orgId }: { orgId: number }) {
         </TriunfoCredentialForm>
 
         {!status.configured && !status.usesDefaultSettings && (
-          <div className="flex flex-col gap-1 border-t border-line-2 pt-4">
-            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink">
-              <input
-                type="checkbox"
-                className="size-4 accent-ember-2"
-                checked={status.quoteFallback ?? false}
-                disabled={setQuoteFallback.isPending}
-                onChange={e =>
-                  setQuoteFallback.mutate(e.target.checked, {
-                    onSuccess: next =>
-                      toast.success(
-                        next.quoteFallback
-                          ? 'Cotiza con la cuenta de Polisend hasta tener la propia'
-                          : 'Ya no cotiza con la cuenta de Polisend',
-                      ),
-                    onError: error =>
-                      toast.error(error instanceof ApiError ? error.message : 'No se pudo guardar. Intentá de nuevo.'),
-                  })
-                }
-              />
-              Cotizar con la cuenta de Polisend mientras llegan sus credenciales
-            </label>
-            <p className="text-[12px] text-muted-foreground">
+          <Stack gap={6} className="border-t border-line-2 pt-4">
+            <Checkbox
+              size="xs"
+              label="Cotizar con la cuenta de Polisend mientras llegan sus credenciales"
+              checked={status.quoteFallback ?? false}
+              disabled={setQuoteFallback.isPending}
+              onChange={e =>
+                setQuoteFallback.mutate(e.currentTarget.checked, {
+                  onSuccess: next =>
+                    toast.success(
+                      next.quoteFallback
+                        ? 'Cotiza con la cuenta de Polisend hasta tener la propia'
+                        : 'Ya no cotiza con la cuenta de Polisend',
+                    ),
+                  onError: error =>
+                    toast.error(error instanceof ApiError ? error.message : 'No se pudo guardar. Intentá de nuevo.'),
+                })
+              }
+            />
+            <Text size="xs" c="dimmed">
               Provisorio. Las cotizaciones de autos y motos de esta organización salen con la cuenta de Triunfo de
               Polisend y quedan registradas en Triunfo a su nombre. La cartera y los documentos siguen esperando las
               credenciales propias. Se desactiva solo al guardarlas.
-            </p>
-          </div>
+            </Text>
+          </Stack>
         )}
-      </Card>
+      </Paper>
     </section>
   )
 }

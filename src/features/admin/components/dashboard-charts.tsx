@@ -1,7 +1,7 @@
 'use client'
 
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Group, Paper, Progress, SimpleGrid, Stack, Text } from '@mantine/core'
 import { formatCurrency } from '@/features/admin/lib/asegurados-ui'
 import type { DashboardData, RenewalPoint } from '@/types/api/dashboard'
 
@@ -87,19 +87,23 @@ function RenovacionesTooltip({
 
 function ChartCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <Card className="border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="text-[15px] text-ink">{title}</CardTitle>
-        {subtitle ? <p className="text-[12.5px] text-muted-foreground">{subtitle}</p> : null}
-      </CardHeader>
-      <CardContent>{children}</CardContent>
-    </Card>
+    <Paper withBorder radius="md" p="md">
+      <Text fz={14} fw={600}>
+        {title}
+      </Text>
+      {subtitle ? (
+        <Text size="xs" c="dimmed" mt={2}>
+          {subtitle}
+        </Text>
+      ) : null}
+      <div className="mt-4">{children}</div>
+    </Paper>
   )
 }
 
 function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="flex h-[220px] items-center justify-center text-center text-[13px] text-muted-foreground">
+    <div className="flex h-[200px] items-center justify-center text-center text-[13px] text-muted-foreground">
       {message}
     </div>
   )
@@ -111,38 +115,42 @@ function Breakdown({ data, unit, empty }: { data: Slice[]; unit: string; empty: 
 
   return (
     <div>
-      <div className="flex items-baseline gap-2">
-        <span className="font-display text-[34px] leading-none text-ink">{total.toLocaleString('es-AR')}</span>
-        <span className="text-[13px] text-muted-foreground">{unit} en total</span>
-      </div>
+      <Group gap={8} align="baseline">
+        <Text ff="monospace" fz={28} fw={600} lh={1} className="tabular-nums">
+          {total.toLocaleString('es-AR')}
+        </Text>
+        <Text size="sm" c="dimmed">
+          {unit} en total
+        </Text>
+      </Group>
 
-      <div className="mt-4 flex h-3.5 w-full overflow-hidden rounded-full bg-secondary">
+      <Progress.Root size={8} radius="xl" mt="md">
         {data.map(slice =>
           slice.value > 0 ? (
-            <span
-              key={slice.name}
-              className="h-full first:rounded-l-full last:rounded-r-full"
-              style={{ width: `${(slice.value / total) * 100}%`, background: slice.color }}
-            />
+            <Progress.Section key={slice.name} value={(slice.value / total) * 100} color={slice.color} />
           ) : null,
         )}
-      </div>
+      </Progress.Root>
 
-      <ul className="mt-5 grid gap-3">
+      <Stack gap={0} mt="md" className="divide-y divide-line-2">
         {data.map(slice => {
           const pct = Math.round((slice.value / total) * 100)
           return (
-            <li key={slice.name} className="flex items-center gap-2.5 text-[13px]">
-              <span className="inline-block size-2.5 rounded-full" style={{ background: slice.color }} />
-              <span className="text-muted-foreground">{slice.name}</span>
-              <span className="ml-auto tabular-nums text-muted-foreground">{pct}%</span>
-              <span className="w-12 text-right font-medium tabular-nums text-ink">
+            <Group key={slice.name} gap={10} py={7} wrap="nowrap" className="text-[13px]">
+              <span className="inline-block size-2 rounded-full" style={{ background: slice.color }} />
+              <Text size="sm" c="dimmed">
+                {slice.name}
+              </Text>
+              <Text size="sm" c="dimmed" ff="monospace" ml="auto" className="tabular-nums">
+                {pct}%
+              </Text>
+              <Text size="sm" fw={500} ff="monospace" w={48} ta="right" className="tabular-nums">
                 {slice.value.toLocaleString('es-AR')}
-              </span>
-            </li>
+              </Text>
+            </Group>
           )
         })}
-      </ul>
+      </Stack>
     </div>
   )
 }
@@ -168,7 +176,7 @@ function Bars({ data, empty }: { data: Slice[]; empty: string }) {
           tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
         />
         <Tooltip cursor={{ fill: 'var(--color-ember-soft)' }} content={<ChartTooltip />} />
-        <Bar dataKey="value" name="Cantidad" radius={[6, 6, 0, 0]} maxBarSize={64}>
+        <Bar dataKey="value" name="Cantidad" radius={[3, 3, 0, 0]} maxBarSize={48}>
           {data.map(slice => (
             <Cell key={slice.name} fill={slice.color} />
           ))}
@@ -205,7 +213,7 @@ export function DashboardCharts({ data, amounts = true }: { data: DashboardData;
   const renovacionesEmpty = timeline.every(p => p.total === 0)
 
   return (
-    <div className="mt-5 grid gap-4">
+    <Stack gap="md" mt="md">
       <ChartCard
         title="Próximas renovaciones"
         subtitle={
@@ -237,7 +245,7 @@ export function DashboardCharts({ data, amounts = true }: { data: DashboardData;
                   cursor={{ fill: 'var(--color-ember-soft)' }}
                   content={<RenovacionesTooltip amounts={amounts} />}
                 />
-                <Bar dataKey="total" name="Pólizas" radius={[6, 6, 0, 0]} maxBarSize={72}>
+                <Bar dataKey="total" name="Pólizas" radius={[3, 3, 0, 0]} maxBarSize={56}>
                   {timeline.map((point, i) => (
                     // The current month is the most urgent renewal window — flag it red.
                     <Cell key={point.month} fill={i === 0 ? COLORS.red : COLORS.ember} />
@@ -259,7 +267,7 @@ export function DashboardCharts({ data, amounts = true }: { data: DashboardData;
         )}
       </ChartCard>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
         <ChartCard title="Cartera de clientes" subtitle="Estado de las pólizas vigentes">
           <Breakdown data={cartera} unit="pólizas" empty="Aún no hay pólizas cargadas." />
         </ChartCard>
@@ -267,12 +275,12 @@ export function DashboardCharts({ data, amounts = true }: { data: DashboardData;
           <Breakdown data={estado} unit="solicitudes" empty="Aún no hay solicitudes." />
         </ChartCard>
         <ChartCard title="Cobranzas" subtitle="Cuotas impagas por estado">
-          <Bars data={cobranzas} empty="No hay cuotas impagas. 🎉" />
+          <Bars data={cobranzas} empty="No hay cuotas impagas." />
         </ChartCard>
         <ChartCard title="Siniestros" subtitle="Distribución por estado">
           <Bars data={siniestros} empty="No hay siniestros registrados." />
         </ChartCard>
-      </div>
-    </div>
+      </SimpleGrid>
+    </Stack>
   )
 }

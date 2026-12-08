@@ -1,8 +1,7 @@
 'use client'
 
 import { CopyCheck, Plus, Trash2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { ActionIcon, Button, Checkbox, Paper, Text, TextInput } from '@mantine/core'
 import { WEEKDAYS, WEEKDAY_LABEL, type WeeklySchedule } from '@/types/api/business-hours'
 import { copyDayToOpenDays, sameShiftsOnOpenDays } from '../lib/weekly-schedule'
 
@@ -20,33 +19,44 @@ export function WeeklyScheduleFields({
   const toggleDay = (day: keyof WeeklySchedule) =>
     setDay(day, value[day].length ? [] : [{ from: '09:00', to: '18:00' }])
 
-  const linkClass =
-    'inline-flex w-fit items-center gap-1 text-[12.5px] font-semibold hover:underline disabled:pointer-events-none disabled:opacity-50'
-
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2">
       {WEEKDAYS.map(day => {
         const ranges = value[day]
         const open = ranges.length > 0
         return (
-          <div key={day} className="flex flex-col gap-2 rounded-xl border border-line-2 p-3 sm:flex-row sm:items-start">
-            <label className="flex w-36 shrink-0 cursor-pointer items-center gap-2 select-none">
-              <input type="checkbox" checked={open} onChange={() => toggleDay(day)} className="size-4 accent-ember" />
-              <span className="text-[14px] font-semibold text-ink">{WEEKDAY_LABEL[day]}</span>
-              <span className={`text-[11.5px] font-semibold ${open ? 'text-ember' : 'text-muted-foreground'}`}>
-                {open ? 'Abierto' : 'Cerrado'}
-              </span>
-            </label>
+          <Paper
+            key={day}
+            withBorder
+            radius="md"
+            px="sm"
+            py={10}
+            className="flex flex-col gap-2 sm:flex-row sm:items-start"
+          >
+            <Checkbox
+              size="sm"
+              checked={open}
+              onChange={() => toggleDay(day)}
+              className="w-36 shrink-0 pt-1.5"
+              label={
+                <span className="inline-flex items-center gap-2 select-none">
+                  <span className="text-[13.5px] font-semibold text-ink">{WEEKDAY_LABEL[day]}</span>
+                  <Text span fz={11.5} fw={600} c={open ? 'violet' : 'dimmed'}>
+                    {open ? 'Abierto' : 'Cerrado'}
+                  </Text>
+                </span>
+              }
+            />
 
             <div className="flex flex-1 flex-col gap-2">
               {!open && (
-                <span className="text-[13px] text-muted-foreground">
+                <Text size="sm" c="dimmed" pt={4}>
                   Cerrado. Tocá <span className="font-semibold text-ink">Agregar turno</span> para abrirlo.
-                </span>
+                </Text>
               )}
               {ranges.map((r, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <Input
+                  <TextInput
                     type="time"
                     value={r.from}
                     onChange={e =>
@@ -55,10 +65,13 @@ export function WeeklyScheduleFields({
                         ranges.map((x, idx) => (idx === i ? { ...x, from: e.target.value } : x)),
                       )
                     }
-                    className="h-9 w-[120px]"
+                    w={120}
+                    classNames={{ input: 'font-mono tabular-nums' }}
                   />
-                  <span className="text-muted-foreground">a</span>
-                  <Input
+                  <Text size="sm" c="dimmed">
+                    a
+                  </Text>
+                  <TextInput
                     type="time"
                     value={r.to}
                     onChange={e =>
@@ -67,13 +80,13 @@ export function WeeklyScheduleFields({
                         ranges.map((x, idx) => (idx === i ? { ...x, to: e.target.value } : x)),
                       )
                     }
-                    className="h-9 w-[120px]"
+                    w={120}
+                    classNames={{ input: 'font-mono tabular-nums' }}
                   />
-                  <Button
+                  <ActionIcon
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="size-9 text-muted-foreground hover:text-destructive"
+                    variant="subtle"
+                    color="gray"
                     onClick={() =>
                       setDay(
                         day,
@@ -81,33 +94,39 @@ export function WeeklyScheduleFields({
                       )
                     }
                     aria-label="Quitar turno"
+                    title="Quitar turno"
                   >
                     <Trash2 className="size-4" />
-                  </Button>
+                  </ActionIcon>
                 </div>
               ))}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <button
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <Button
                   type="button"
+                  variant="subtle"
+                  size="compact-sm"
+                  leftSection={<Plus className="size-3.5" />}
                   onClick={() => setDay(day, [...ranges, { from: '09:00', to: '13:00' }])}
-                  className={`${linkClass} text-ember`}
                 >
-                  <Plus className="size-3.5" /> Agregar turno
-                </button>
+                  Agregar turno
+                </Button>
                 {open && (
-                  <button
+                  <Button
                     type="button"
+                    variant="subtle"
+                    color="gray"
+                    size="compact-sm"
+                    leftSection={<CopyCheck className="size-3.5" />}
                     onClick={() => onChange(copyDayToOpenDays(value, day))}
                     disabled={sameShiftsOnOpenDays(value, day)}
                     title={`Deja los demás días abiertos con el horario del ${WEEKDAY_LABEL[day].toLowerCase()}; los cerrados siguen cerrados`}
-                    className={`${linkClass} text-ink-3 hover:text-ember`}
                   >
-                    <CopyCheck className="size-3.5" /> Copiar a los demás días abiertos
-                  </button>
+                    Copiar a los demás días abiertos
+                  </Button>
                 )}
               </div>
             </div>
-          </div>
+          </Paper>
         )
       })}
     </div>

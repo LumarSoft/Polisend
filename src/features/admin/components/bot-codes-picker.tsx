@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from 'react'
 import { Search } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { Button, Checkbox, Paper, Text, TextInput } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import type { AdminPhoneNumber } from '@/types/api/phone-numbers'
 import type { ProducerCodeOption } from '@/types/api/users'
 
@@ -46,67 +47,57 @@ export function BotCodesPicker({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[12.5px] text-muted-foreground">
+        <Text size="xs" c="dimmed">
           {answered === options.length && options.length > 0
             ? `Todos los códigos (${options.length})`
             : `${answered} de ${options.length} códigos`}
-        </span>
+        </Text>
         <div className="flex gap-1">
-          <button
-            type="button"
-            onClick={() => setShown(true)}
-            className="rounded-md px-2 py-1 text-[12.5px] font-medium text-ember-2 hover:bg-ember-soft"
-          >
+          <Button type="button" variant="subtle" size="compact-xs" onClick={() => setShown(true)}>
             {term ? 'Marcar los que se ven' : 'Marcar todos'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShown(false)}
-            className="rounded-md px-2 py-1 text-[12.5px] font-medium text-ink-3 hover:bg-secondary"
-          >
+          </Button>
+          <Button type="button" variant="subtle" color="gray" size="compact-xs" onClick={() => setShown(false)}>
             {term ? 'Desmarcar los que se ven' : 'Ninguno'}
-          </button>
+          </Button>
         </div>
       </div>
       {options.length >= SEARCH_FROM && (
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Buscar por código o productor"
-            aria-label="Buscar código"
-            className="h-9 pl-8 text-[13px]"
-          />
-        </div>
+        <TextInput
+          size="xs"
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Buscar por código o productor"
+          aria-label="Buscar código"
+          leftSection={<Search className="size-3.5" />}
+        />
       )}
-      <div className="max-h-56 overflow-y-auto rounded-md border border-line-2 p-2">
+      <Paper withBorder radius="md" p={6} className="max-h-56 overflow-y-auto">
         {shown.length === 0 && (
-          <p className="px-1.5 py-1.5 text-[13px] text-muted-foreground">Ningún código coincide.</p>
+          <Text size="sm" c="dimmed" px={6} py={6}>
+            Ningún código coincide.
+          </Text>
         )}
         {shown.map(c => {
           const fixed = c.id === responsibleId
           return (
-            <label
+            <Checkbox
               key={c.id}
-              className={`flex items-center gap-2 rounded px-1.5 py-1.5 ${fixed ? '' : 'cursor-pointer hover:bg-secondary'}`}
-            >
-              <input
-                type="checkbox"
-                className="size-4 accent-ember-2"
-                checked={checked.has(c.id)}
-                disabled={fixed}
-                onChange={() => toggle(c.id)}
-              />
-              <span className="text-[13px] text-ink">
-                <span className="font-medium">{c.code}</span>
-                {c.holderName ? <span className="text-muted-foreground"> · {c.holderName}</span> : null}
-                {fixed && <span className="text-muted-foreground"> · responsable</span>}
-              </span>
-            </label>
+              size="xs"
+              checked={checked.has(c.id)}
+              disabled={fixed}
+              onChange={() => toggle(c.id)}
+              className={cn('rounded-sm px-1.5 py-1.5', !fixed && 'hover:bg-secondary')}
+              label={
+                <span className="text-[13px] text-ink">
+                  <span className="font-mono font-medium tabular-nums">{c.code}</span>
+                  {c.holderName ? <span className="text-muted-foreground"> · {c.holderName}</span> : null}
+                  {fixed && <span className="text-muted-foreground"> · responsable</span>}
+                </span>
+              }
+            />
           )
         })}
-      </div>
+      </Paper>
     </div>
   )
 }

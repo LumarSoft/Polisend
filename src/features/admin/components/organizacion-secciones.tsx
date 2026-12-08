@@ -1,13 +1,11 @@
 'use client'
 
-import { Phone } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card } from '@/components/ui/card'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { MessageSquare, Phone, Receipt, Smartphone } from 'lucide-react'
+import { Badge, Button, Group, Paper, Table, Text } from '@mantine/core'
 import type { OrganizationBilling, OrganizationCode, OrganizationNumber } from '@/types/api/organizations'
 import { numberLabel } from '../lib/number-label'
 import { MetaPortfolioLine } from './meta-portfolio-line'
+import { StatStrip, type Stat } from './panel-ui'
 
 // ── helpers ────────────────────────────────────────────────
 
@@ -19,6 +17,10 @@ function fecha(iso: string | null) {
   return new Date(iso).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 }
 
+/** The header row of the compact tables. */
+const HEAD_ROW = 'text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium'
+const NUM = 'font-mono whitespace-nowrap tabular-nums'
+
 // ── resumen de facturación ─────────────────────────────────
 
 /**
@@ -27,24 +29,32 @@ function fecha(iso: string | null) {
  */
 export function BillingSummary({ billing, numbers }: { billing: OrganizationBilling; numbers: OrganizationNumber[] }) {
   const used = numbers.reduce((sum, n) => sum + n.usage.messages, 0)
-  const cards = [
-    { label: 'Números activos', value: int(billing.activeNumbers) },
-    { label: 'Facturado del mes', value: usd(billing.billedUsd), hint: 'Los planes de tokens de sus números' },
-    { label: 'Tokens usados', value: int(used), hint: '1 por mensaje · 2 por mensaje de campaña' },
+  const stats: Stat[] = [
+    { key: 'numbers', label: 'Números activos', value: int(billing.activeNumbers), icon: Smartphone },
+    {
+      key: 'billed',
+      label: 'Facturado del mes',
+      value: usd(billing.billedUsd),
+      hint: 'Los planes de tokens de sus números',
+      icon: Receipt,
+      color: 'green',
+    },
+    {
+      key: 'tokens',
+      label: 'Tokens usados',
+      value: int(used),
+      hint: '1 por mensaje · 2 por mensaje de campaña',
+      icon: MessageSquare,
+      color: 'blue',
+    },
   ]
 
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-[13px] font-semibold text-ink">Facturación · {billing.period}</h3>
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
-        {cards.map(c => (
-          <Card key={c.label} className="flex flex-col gap-0.5 p-3">
-            <span className="text-[11px] text-muted-foreground">{c.label}</span>
-            <span className="text-[15px] font-semibold text-ink">{c.value}</span>
-            {c.hint && <span className="text-[11px] text-muted-foreground">{c.hint}</span>}
-          </Card>
-        ))}
-      </div>
+      <Text component="h3" fz={14} fw={600}>
+        Facturación · {billing.period}
+      </Text>
+      <StatStrip stats={stats} />
     </section>
   )
 }
@@ -54,68 +64,87 @@ export function BillingSummary({ billing, numbers }: { billing: OrganizationBill
 export function NumbersSection({ numbers }: { numbers: OrganizationNumber[] }) {
   return (
     <section className="flex flex-col gap-2">
-      <h3 className="text-[13px] font-semibold text-ink">Números de WhatsApp ({numbers.length})</h3>
-      <div className="overflow-x-auto rounded-md border border-line-2">
-        <Table className="min-w-[640px]">
-          <TableHeader>
-            <TableRow>
-              <TableHead>Número</TableHead>
-              <TableHead>Código</TableHead>
-              <TableHead className="text-right">Tokens · plan</TableHead>
-              <TableHead className="text-right">Facturado</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {numbers.map(n => (
-              <TableRow key={n.id}>
-                <TableCell>
-                  <div className="flex items-center gap-1.5">
-                    <Phone className="size-3.5 text-muted-foreground" />
-                    <span className="text-[13px] font-medium text-ink">{numberLabel(n)}</span>
-                    {!n.isActive && (
-                      <Badge variant="destructive" className="text-[10px]">
-                        inactivo
-                      </Badge>
-                    )}
-                    {n.budget.exceededAt && (
-                      <Badge variant="destructive" className="text-[10px]">
-                        sin LLM
-                      </Badge>
-                    )}
-                  </div>
-                  <MetaPortfolioLine portfolio={n.portfolio} />
-                  <span className="text-[11px] text-muted-foreground">{n.phoneNumberId}</span>
-                </TableCell>
-                <TableCell className="text-[12px]">
-                  {n.responsibleCode ? (
-                    <>
-                      <span className="text-ink">{n.responsibleCode.code}</span>
-                      {n.servedCodes.length > 1 && (
-                        <span className="text-muted-foreground"> +{n.servedCodes.length - 1}</span>
+      <Text component="h3" fz={14} fw={600}>
+        Números de WhatsApp (<span className="font-mono tabular-nums">{numbers.length}</span>)
+      </Text>
+      <Paper withBorder radius="md" className="overflow-hidden">
+        <Table.ScrollContainer minWidth={640}>
+          <Table fz={13} verticalSpacing={8} highlightOnHover>
+            <Table.Thead className="bg-secondary/40">
+              <Table.Tr className={HEAD_ROW}>
+                <Table.Th pl="md">Número</Table.Th>
+                <Table.Th>Código</Table.Th>
+                <Table.Th ta="right">Tokens · plan</Table.Th>
+                <Table.Th ta="right" pr="md">
+                  Facturado
+                </Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {numbers.map(n => (
+                <Table.Tr key={n.id} className="align-top">
+                  <Table.Td pl="md">
+                    <Group gap={6} wrap="wrap">
+                      <Phone className="size-3.5 text-muted-foreground" />
+                      <Text size="sm" fw={500}>
+                        {numberLabel(n)}
+                      </Text>
+                      {!n.isActive && (
+                        <Badge variant="light" color="red" size="sm" radius="sm">
+                          inactivo
+                        </Badge>
                       )}
-                    </>
-                  ) : (
-                    <span className="text-muted-foreground">sin asignar</span>
-                  )}
-                </TableCell>
-                <TableCell className="text-right text-[12px] text-muted-foreground">
-                  {int(n.usage.messages)} de {int(n.usage.plan.includedMessages)} ·{' '}
-                  <span className="text-ink">{n.usage.plan.name}</span> ({usd(n.usage.plan.priceUsd)})
-                  {n.usage.upgraded && ' · subió'}
-                </TableCell>
-                <TableCell className="text-right text-[13px] font-medium text-ink">{usd(n.usage.billedUsd)}</TableCell>
-              </TableRow>
-            ))}
-            {numbers.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="py-4 text-center text-[13px] text-muted-foreground">
-                  Sin números registrados.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                      {n.budget.exceededAt && (
+                        <Badge variant="light" color="red" size="sm" radius="sm">
+                          sin LLM
+                        </Badge>
+                      )}
+                    </Group>
+                    <MetaPortfolioLine portfolio={n.portfolio} />
+                    <Text size="xs" c="dimmed" className="font-mono tabular-nums">
+                      {n.phoneNumberId}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td>
+                    {n.responsibleCode ? (
+                      <span className="font-mono tabular-nums">
+                        {n.responsibleCode.code}
+                        {n.servedCodes.length > 1 && (
+                          <span className="text-muted-foreground"> +{n.servedCodes.length - 1}</span>
+                        )}
+                      </span>
+                    ) : (
+                      <Text size="xs" c="dimmed" component="span">
+                        sin asignar
+                      </Text>
+                    )}
+                  </Table.Td>
+                  <Table.Td ta="right">
+                    <Text size="xs" c="dimmed">
+                      <span className="font-mono tabular-nums">
+                        {int(n.usage.messages)} de {int(n.usage.plan.includedMessages)}
+                      </span>{' '}
+                      · <span className="text-foreground">{n.usage.plan.name}</span> (
+                      <span className="font-mono tabular-nums">{usd(n.usage.plan.priceUsd)}</span>)
+                      {n.usage.upgraded && ' · subió'}
+                    </Text>
+                  </Table.Td>
+                  <Table.Td ta="right" pr="md" fw={500} className={NUM}>
+                    {usd(n.usage.billedUsd)}
+                  </Table.Td>
+                </Table.Tr>
+              ))}
+              {numbers.length === 0 && (
+                <Table.Tr>
+                  <Table.Td colSpan={4} ta="center" py="lg" c="dimmed">
+                    Sin números registrados.
+                  </Table.Td>
+                </Table.Tr>
+              )}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </Paper>
     </section>
   )
 }
@@ -141,78 +170,104 @@ export function CodesTable({
   )
 
   return (
-    <div className="overflow-x-auto rounded-md border border-line-2">
-      <Table className="min-w-[680px]">
-        <TableHeader>
-          <TableRow>
-            <TableHead>Código</TableHead>
-            <TableHead className="text-right">Clientes</TableHead>
-            <TableHead className="text-right">Pólizas</TableHead>
-            <TableHead className="text-right">Siniestros</TableHead>
-            <TableHead>Última sync</TableHead>
-            <TableHead />
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {codes.map(c => (
-            <TableRow key={c.id}>
-              <TableCell>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[13px] font-medium text-ink">{c.code}</span>
-                  {c.isMaster && (
-                    <Badge variant="secondary" className="text-[10px]">
-                      master
-                    </Badge>
+    <Paper withBorder radius="md" className="overflow-hidden">
+      <Table.ScrollContainer minWidth={680}>
+        <Table fz={13} verticalSpacing={8} highlightOnHover>
+          <Table.Thead className="bg-secondary/40">
+            <Table.Tr className={HEAD_ROW}>
+              <Table.Th pl="md">Código</Table.Th>
+              <Table.Th ta="right">Clientes</Table.Th>
+              <Table.Th ta="right">Pólizas</Table.Th>
+              <Table.Th ta="right">Siniestros</Table.Th>
+              <Table.Th>Última sync</Table.Th>
+              <Table.Th pr="md" />
+            </Table.Tr>
+          </Table.Thead>
+          <Table.Tbody>
+            {codes.map(c => (
+              <Table.Tr key={c.id}>
+                <Table.Td pl="md">
+                  <Group gap={6} wrap="wrap">
+                    <Text size="sm" fw={500} className="font-mono tabular-nums">
+                      {c.code}
+                    </Text>
+                    {c.isMaster && (
+                      <Badge variant="light" color="gray" size="sm" radius="sm">
+                        master
+                      </Badge>
+                    )}
+                    {!c.isActive && (
+                      <Badge variant="light" color="red" size="sm" radius="sm">
+                        inactivo
+                      </Badge>
+                    )}
+                  </Group>
+                  {c.holderName && (
+                    <Text size="xs" c="dimmed">
+                      {c.holderName}
+                    </Text>
                   )}
-                  {!c.isActive && (
-                    <Badge variant="destructive" className="text-[10px]">
-                      inactivo
-                    </Badge>
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={NUM}>
+                  {int(c.clients)}
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={NUM}>
+                  {int(c.policies)}
+                </Table.Td>
+                <Table.Td ta="right" c="dimmed" className={NUM}>
+                  {int(c.claims)}
+                </Table.Td>
+                <Table.Td className={NUM}>
+                  {c.lastCarteraSyncAt ? (
+                    <Text size="xs" c="dimmed" component="span" className={NUM}>
+                      {fecha(c.lastCarteraSyncAt)}
+                    </Text>
+                  ) : (
+                    <Text size="xs" c="yellow" component="span">
+                      nunca
+                    </Text>
                   )}
-                </div>
-                {c.holderName && <span className="text-[11px] text-muted-foreground">{c.holderName}</span>}
-              </TableCell>
-              <TableCell className="text-right text-[12px] text-muted-foreground">{int(c.clients)}</TableCell>
-              <TableCell className="text-right text-[12px] text-muted-foreground">{int(c.policies)}</TableCell>
-              <TableCell className="text-right text-[12px] text-muted-foreground">{int(c.claims)}</TableCell>
-              <TableCell className="text-[12px] text-muted-foreground">
-                {c.lastCarteraSyncAt ? (
-                  fecha(c.lastCarteraSyncAt)
-                ) : (
-                  <span className="text-amber-700 dark:text-amber-400">nunca</span>
-                )}
-              </TableCell>
-              <TableCell className="text-right">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-[12px]"
-                  disabled={toggling}
-                  onClick={() => onToggle(c.id, !c.isActive)}
-                >
-                  {c.isActive ? 'Desactivar' : 'Activar'}
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
-          {codes.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={6} className="py-4 text-center text-[13px] text-muted-foreground">
-                Sin códigos.
-              </TableCell>
-            </TableRow>
-          )}
-          {codes.length > 0 && (
-            <TableRow className="bg-muted/40">
-              <TableCell className="text-[12px] font-medium text-ink">Total</TableCell>
-              <TableCell className="text-right text-[12px] font-medium text-ink">{int(totals.clients)}</TableCell>
-              <TableCell className="text-right text-[12px] font-medium text-ink">{int(totals.policies)}</TableCell>
-              <TableCell className="text-right text-[12px] font-medium text-ink">{int(totals.claims)}</TableCell>
-              <TableCell colSpan={2} />
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
-    </div>
+                </Table.Td>
+                <Table.Td ta="right" pr="md">
+                  <Button
+                    variant="subtle"
+                    color="gray"
+                    size="compact-xs"
+                    disabled={toggling}
+                    onClick={() => onToggle(c.id, !c.isActive)}
+                  >
+                    {c.isActive ? 'Desactivar' : 'Activar'}
+                  </Button>
+                </Table.Td>
+              </Table.Tr>
+            ))}
+            {codes.length === 0 && (
+              <Table.Tr>
+                <Table.Td colSpan={6} ta="center" py="lg" c="dimmed">
+                  Sin códigos.
+                </Table.Td>
+              </Table.Tr>
+            )}
+            {codes.length > 0 && (
+              <Table.Tr className="bg-secondary/40">
+                <Table.Td pl="md" fw={500}>
+                  Total
+                </Table.Td>
+                <Table.Td ta="right" fw={500} className={NUM}>
+                  {int(totals.clients)}
+                </Table.Td>
+                <Table.Td ta="right" fw={500} className={NUM}>
+                  {int(totals.policies)}
+                </Table.Td>
+                <Table.Td ta="right" fw={500} className={NUM}>
+                  {int(totals.claims)}
+                </Table.Td>
+                <Table.Td colSpan={2} />
+              </Table.Tr>
+            )}
+          </Table.Tbody>
+        </Table>
+      </Table.ScrollContainer>
+    </Paper>
   )
 }

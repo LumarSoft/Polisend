@@ -1,10 +1,10 @@
 'use client'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { Paper, Stack, Text } from '@mantine/core'
 import { useSaveTriunfoCredential, useTriunfoCredential } from '../hooks/use-triunfo-credential'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
 import { TriunfoCredentialForm, TriunfoCredentialStatusView } from './triunfo-credential-form'
+import { PanelState } from './panel-ui'
 
 /**
  * The organization's own Triunfo web-service access, loaded by its SuperAdmin:
@@ -15,25 +15,25 @@ export function TriunfoSettingsSection({ canEdit }: { canEdit: boolean }) {
   const save = useSaveTriunfoCredential()
 
   return (
-    <Card className="max-w-3xl border-line-2 shadow-sm">
-      <CardHeader>
-        <CardTitle className="font-display text-[18px]">Acceso a Triunfo</CardTitle>
-        <CardDescription>
-          El usuario con el que se cotiza, se sincroniza la cartera y se bajan los documentos de tu organización.
-          Cargalo vos: nadie más necesita conocer la contraseña. Si la cambiás en TriunfoNet, cargá la nueva acá.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
+    <Paper withBorder radius="md" p="md" className="max-w-3xl">
+      <Text component="h2" fz={14} fw={600}>
+        Acceso a Triunfo
+      </Text>
+      <Text fz={13} c="dimmed" mt={4}>
+        El usuario con el que se cotiza, se sincroniza la cartera y se bajan los documentos de tu organización. Cargalo
+        vos: nadie más necesita conocer la contraseña. Si la cambiás en TriunfoNet, cargá la nueva acá.
+      </Text>
+      <Stack gap="md" mt="md">
         {!canEdit && <SuperAdminOnlyNote />}
-        {canEdit && isLoading && <Skeleton className="h-32" />}
-        {canEdit && isError && <p className="text-[14px] text-destructive">No se pudo cargar el acceso a Triunfo.</p>}
+        {canEdit && isLoading && <PanelState kind="loading" bare />}
+        {canEdit && isError && <PanelState kind="error" title="No se pudo cargar el acceso a Triunfo." bare />}
         {canEdit && status && (
           <>
             <TriunfoCredentialStatusView status={status} audience="office" />
             <TriunfoCredentialForm status={status} save={save} />
           </>
         )}
-      </CardContent>
-    </Card>
+      </Stack>
+    </Paper>
   )
 }
