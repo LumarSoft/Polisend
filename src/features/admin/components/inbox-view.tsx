@@ -144,7 +144,7 @@ export function InboxView() {
 
   if (isOwnerSession && !tenantEnabled) {
     return (
-      <div className="flex h-svh flex-col overflow-hidden bg-background md:h-[calc(100svh-1rem)] md:rounded-xl">
+      <div className="flex h-svh flex-col overflow-hidden bg-background">
         {/* Whatsapp has no top bar of its own: the menu button has to stay reachable. */}
         <div className="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
           <SidebarTrigger className="-ml-1 text-muted-foreground" />
@@ -158,7 +158,7 @@ export function InboxView() {
   }
 
   return (
-    <div className="wa flex h-svh overflow-hidden bg-(--wa-surface) md:h-[calc(100svh-1rem)] md:rounded-xl">
+    <div className="wa flex h-svh overflow-hidden bg-(--wa-surface)">
       {/* Chat list */}
       <aside
         className={cn(

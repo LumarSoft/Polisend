@@ -37,6 +37,10 @@ const TITLES: Record<string, string> = {
   '/admin/novedades': 'Asuntos pendientes',
   '/admin/tareas': 'Tareas',
   '/admin/solicitudes': 'Solicitudes de cotización',
+  '/admin/asegurados': 'Asegurados',
+  '/admin/siniestros': 'Siniestros',
+  '/admin/cobranzas': 'Cobranzas',
+  '/admin/rechazos': 'Rechazos',
   '/admin/inbox': 'Whatsapp',
   '/admin/usuarios': 'Usuarios',
   '/admin/numeros': 'Números',
@@ -119,7 +123,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {fullScreen ? (
               <SupportBanner />
             ) : (
-              <div className="sticky top-0 z-10 shrink-0 overflow-hidden rounded-t-xl">
+              <div className="sticky top-0 z-10 shrink-0 overflow-hidden">
                 <SupportBanner />
                 <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-background/85 px-4 backdrop-blur-md">
                   <SidebarTrigger className="-ml-1 text-muted-foreground" />
