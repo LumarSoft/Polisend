@@ -474,7 +474,7 @@
   --sidebar-border: rgba(9, 9, 11, 0.08);
 }
 
-/* Compacta: Mantine's greys, tighter and in Geist (the default palette). */
+/* Compacta: Mantine's greys with a violet accent (the default palette). */
 [data-palette='compacta'] {
   --color-canvas: #f8f9fa;
   --color-canvas-2: #f1f3f5;
@@ -748,8 +748,9 @@
   --chart-3: #9775fa;
 }
 
-/* Compacta's type and density: Geist everywhere, smaller rem (every spacing and Mantine size follows) and tighter radii. */
-html[data-palette='compacta'] {
+/* The panel's type and density, the same in every palette: Geist everywhere, smaller rem (every spacing and Mantine
+ * size follows) and tighter radii. Born with «Compacta»; the office liked it enough to make it the panel's look. */
+html[data-palette] {
   font-size: 15px;
   --font-manrope: var(--font-geist), system-ui, sans-serif;
   --font-inter: var(--font-geist), system-ui, sans-serif;
@@ -757,7 +758,7 @@ html[data-palette='compacta'] {
 }
 
 @layer components {
-  html[data-palette='compacta'] .font-display {
+  html[data-palette] .font-display {
     font-weight: 600;
     letter-spacing: -0.02em;
     font-feature-settings: normal;
