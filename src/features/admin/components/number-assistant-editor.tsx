@@ -451,6 +451,48 @@ export function NumberAssistantEditor({
               </div>
             </section>
           )}
+
+          {organization.documents && organization.documents.length > 0 && (
+            <section data-help="numero-documentos" className="flex flex-col gap-4">
+              <SectionTitle
+                title="Documentos que manda este número"
+                description="El bot manda por el chat estos PDF de Triunfo. Si uno no lo manda, al cliente que lo pide le ofrece los otros y le dice que escriba «asesor» para que la oficina se lo mande; sin la cuponera, el cupón de pago lo manda siempre la oficina. Lo que dejes «como la organización» sigue sus cambios."
+              />
+              <div className="flex flex-col gap-2">
+                {organization.documents.map(document => (
+                  <Paper
+                    key={document.code}
+                    withBorder
+                    radius="md"
+                    p="sm"
+                    className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <Group gap="xs">
+                      <Text fz={13.5} fw={600}>
+                        {document.name}
+                      </Text>
+                      <Text fz={11.5} c="dimmed" ff="monospace">
+                        {document.code}
+                      </Text>
+                    </Group>
+                    <Select
+                      label="Lo manda el bot"
+                      size="xs"
+                      className="sm:w-64"
+                      allowDeselect={false}
+                      value={toSelect(draft.documents[document.code] ?? '')}
+                      onChange={value => set('documents', { ...draft.documents, [document.code]: fromSelect(value) })}
+                      data={[
+                        { value: INHERIT, label: `Como la organización (${document.isActive ? 'sí' : 'no'})` },
+                        { value: 'yes', label: 'Sí' },
+                        { value: 'no', label: 'No' },
+                      ]}
+                    />
+                  </Paper>
+                ))}
+              </div>
+            </section>
+          )}
         </fieldset>
       </div>
 

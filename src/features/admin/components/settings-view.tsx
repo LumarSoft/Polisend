@@ -18,6 +18,7 @@ import { useActingPrincipal } from '../context/acting-principal-context'
 import { brandOf } from '../lib/org-brand'
 import { LogoUploader } from './logo-uploader'
 import { BotProfileSection } from './bot-profile-section'
+import { DocumentSettingsSection } from './document-settings-section'
 import { PricingPlansSection } from './pricing-plans-section'
 import { BusinessHoursSection } from './business-hours-section'
 import { CoverageSettingsSection } from './coverage-settings-section'
@@ -377,6 +378,7 @@ function PrincipalSettingsView() {
         canEdit={canEditOrg}
       />
       <BotProfileSection canEdit={canEditOrg} />
+      <DocumentSettingsSection canEdit={canEditOrg} />
     </Stack>
   ) : (
     <FormSkeleton />
