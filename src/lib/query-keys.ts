@@ -72,6 +72,7 @@ export const QUERY_KEYS = {
     businessHours: ['admin', 'business-hours'] as const,
     coverageSettings: ['admin', 'coverage-settings'] as const,
     motoCoverages: ['admin', 'moto-coverages'] as const,
+    documentTypes: ['admin', 'document-types'] as const,
     improvements: (params?: ImprovementsQuery) => ['admin', 'improvements', 'list', params ?? {}] as const,
     improvementsUnseen: ['admin', 'improvements', 'unseen'] as const,
     improvementGuides: ['admin', 'improvements', 'guides'] as const,

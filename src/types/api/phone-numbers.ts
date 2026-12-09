@@ -111,6 +111,13 @@ export interface OrganizationMotoCoverage {
   isActive: boolean
 }
 
+/** A policy document the bot can send, as the organization has it (the catalog is fixed). */
+export interface OrganizationDocument {
+  code: string
+  name: string
+  isActive: boolean
+}
+
 export interface BotStatusChangeInfo {
   botEnabled: boolean
   at: string
@@ -149,6 +156,8 @@ export interface NumberAssistant {
     coverageSettings?: CoverageOverrides
     /** Which motorcycle coverages this number offers its own way, by code (absent on older APIs). */
     motoCoverageSettings?: Record<string, boolean>
+    /** Which policy documents this number sends its own way, by code (absent on older APIs). */
+    documentSettings?: Record<string, boolean>
     /** The number's holidays and closures, upcoming or under way (absent on older APIs). */
     closures?: Closure[]
   }
@@ -158,6 +167,8 @@ export interface NumberAssistant {
     coverages?: OrganizationCoverage[]
     /** The motorcycle catalog as the organization offers it (absent on older APIs). */
     motoCoverages?: OrganizationMotoCoverage[]
+    /** The policy documents as the organization sends them (absent on older APIs). */
+    documents?: OrganizationDocument[]
   }
   /** Who last flipped the number's own switch (absent on older APIs). */
   lastBotStatusChange?: BotStatusChangeInfo | null
@@ -175,6 +186,8 @@ export interface UpdateNumberAssistantRequest {
   coverageSettings?: Record<string, Partial<CoverageOverride>> | null
   /** Only the motorcycle coverages the number offers its own way; null = all as the organization's. */
   motoCoverageSettings?: Record<string, boolean> | null
+  /** Only the policy documents the number sends its own way; null = all as the organization's. */
+  documentSettings?: Record<string, boolean> | null
 }
 
 export interface CreatePhoneNumberRequest {

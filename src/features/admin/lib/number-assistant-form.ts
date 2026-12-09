@@ -53,6 +53,8 @@ export interface NumberAssistantDraft {
   coverages: Record<string, CoverageDraft>
   /** Whether the number offers each motorcycle coverage, keyed by code; '' = as the organization. */
   motoCoverages: Record<string, Choice>
+  /** Whether the number sends each policy document, keyed by code; '' = as the organization. */
+  documents: Record<string, Choice>
 }
 
 const choiceOf = (value: boolean | null | undefined): Choice => (value == null ? '' : value ? 'yes' : 'no')
@@ -83,14 +85,27 @@ function motoCoverageDrafts({ own, organization }: NumberAssistant): Record<stri
   )
 }
 
-/** Only the motorcycle coverages the number sets, as the API takes them. */
-export function motoCoverageOffersOf(motoCoverages: Record<string, Choice>): Record<string, boolean> {
-  const offers: Record<string, boolean> = {}
-  for (const [code, choice] of Object.entries(motoCoverages)) {
-    if (choice !== '') offers[code] = choice === 'yes'
-  }
-  return offers
+function documentDrafts({ own, organization }: NumberAssistant): Record<string, Choice> {
+  return Object.fromEntries(
+    (organization.documents ?? []).map(document => [document.code, choiceOf(own.documentSettings?.[document.code])]),
+  )
 }
+
+/** Only the codes the number sets, as the API takes them: yes/no by code, nothing for "as the organization". */
+function setChoicesOf(choices: Record<string, Choice>): Record<string, boolean> {
+  const set: Record<string, boolean> = {}
+  for (const [code, choice] of Object.entries(choices)) {
+    if (choice !== '') set[code] = choice === 'yes'
+  }
+  return set
+}
+
+/** Only the motorcycle coverages the number sets, as the API takes them. */
+export const motoCoverageOffersOf = (motoCoverages: Record<string, Choice>): Record<string, boolean> =>
+  setChoicesOf(motoCoverages)
+
+/** Only the policy documents the number sets, as the API takes them. */
+export const documentOffersOf = (documents: Record<string, Choice>): Record<string, boolean> => setChoicesOf(documents)
 
 /** Only the codes and fields the number sets, as the API takes them. */
 export function coverageOverridesOf(
@@ -125,6 +140,7 @@ export function toNumberAssistantDraft({ own, organization, branchName }: Number
     transfer: transferChoiceOf(own.botProfile),
     coverages: coverageDrafts({ own, organization } as NumberAssistant),
     motoCoverages: motoCoverageDrafts({ own, organization } as NumberAssistant),
+    documents: documentDrafts({ own, organization } as NumberAssistant),
   }
 }
 
@@ -155,6 +171,7 @@ export function emptyNumberAssistantDraft(assistant: NumberAssistant, branchName
     transfer: 'organization',
     coverages: Object.fromEntries(Object.keys(draft.coverages).map(code => [code, EMPTY_COVERAGE_DRAFT])),
     motoCoverages: Object.fromEntries(Object.keys(draft.motoCoverages).map(code => [code, '' as Choice])),
+    documents: Object.fromEntries(Object.keys(draft.documents).map(code => [code, '' as Choice])),
   }
 }
 
@@ -214,6 +231,11 @@ export function numberAssistantChanges(
   const motoOffers = motoCoverageOffersOf(draft.motoCoverages)
   if (JSON.stringify(motoOffers) !== JSON.stringify(motoCoverageOffersOf(initial.motoCoverages))) {
     changes.motoCoverageSettings = Object.keys(motoOffers).length ? motoOffers : null
+  }
+
+  const documentOffers = documentOffersOf(draft.documents)
+  if (JSON.stringify(documentOffers) !== JSON.stringify(documentOffersOf(initial.documents))) {
+    changes.documentSettings = Object.keys(documentOffers).length ? documentOffers : null
   }
   return changes
 }
