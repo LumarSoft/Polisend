@@ -206,7 +206,8 @@ function NumberPlanForm({ principalId, numberId, period }: { principalId: number
   return (
     <div className="flex flex-col gap-2.5">
       <Text size="xs" c="dimmed" lh={1.6}>
-        El plan de este mes. Al llegar a sus tokens, el asistente se pausa y el principal elige si pasa al siguiente.
+        El plan de este mes. Al llegar a sus tokens, el bot y el asistente se pausan y el principal elige si pasa al
+        siguiente.
       </Text>
       <PlanSelect row={row} plans={data.plans} principalId={principalId} showLabel={false} withinPortal={false} />
     </div>

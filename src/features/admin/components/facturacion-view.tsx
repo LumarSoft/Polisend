@@ -133,7 +133,7 @@ function NumberCard({ row, plans, canAssign }: { row: BillingNumber; plans: Plan
               <TrendingUp className="mt-0.5 size-3.5 shrink-0 text-ember-2" />
               {row.nextPlan ? (
                 <span>
-                  Al llegar a los {tokens(row.includedMessages)}, el asistente se pausa y se puede pasar a{' '}
+                  Al llegar a los {tokens(row.includedMessages)}, el bot y el asistente se pausan y se puede pasar a{' '}
                   <Text span inherit fw={500} c="var(--mantine-color-text)">
                     {row.nextPlan.name}
                   </Text>{' '}
@@ -192,8 +192,8 @@ function OfferTab() {
     <>
       <Text size="sm" c="dimmed" maw={576} mb="md">
         Los planes los define Polisend. Elegís el plan de cada número en Consumo o en Por administrador. Cuando un
-        número llega a los tokens de su plan, su asistente se pausa y te avisamos para que elijas si pasa al plan
-        siguiente.
+        número llega a los tokens de su plan, el bot y el asistente se pausan y te avisamos para que elijas si pasa al
+        plan siguiente.
       </Text>
       <TokensHint className="mb-4" />
       <Paper withBorder radius="md" className="overflow-hidden">
@@ -399,10 +399,11 @@ function PlatformPlansTab() {
       <Group justify="space-between" align="center" gap="sm" mb="md">
         <Text size="sm" c="dimmed" maw={576}>
           El catálogo de toda la plataforma: lo usan todas las organizaciones y lo muestra la landing, siempre en tokens
-          (1 mensaje = 1 token, un mensaje de campaña = 2) y sin precio. El SuperAdmin o el Owner eligen el plan de cada
-          número. Al llegar al límite, el asistente del número se pausa hasta que la organización lo pase al plan
-          siguiente o empiece el mes. Pasado el plan más grande, se suman bloques de {int(data?.blockMessages ?? 1000)}{' '}
-          tokens al precio por token de ese plan. Qué funciones incluye cada plan se elige en{' '}
+          (1 mensaje = 1 token, un mensaje de campaña = 2, una respuesta del asistente del panel = 1) y sin precio. El
+          SuperAdmin o el Owner eligen el plan de cada número. Al llegar al límite, el bot del número y el asistente del
+          panel se pausan hasta que la organización lo pase al plan siguiente o empiece el mes. Pasado el plan más
+          grande, se suman bloques de {int(data?.blockMessages ?? 1000)} tokens al precio por token de ese plan. Qué
+          funciones incluye cada plan se elige en{' '}
           <Anchor component={Link} href="/admin/funciones" inherit fw={500}>
             Funciones por plan
           </Anchor>
@@ -840,7 +841,7 @@ function PlatformDashboardTab() {
           {!data
             ? null
             : cost
-              ? `Cada mensaje del bot, de la oficina o de un aviso es 1 token y cuesta ${rate(cost.messageUsd)}; cada mensaje de campaña son 2 tokens y cuesta ${rate(cost.campaignMessageUsd)}. El margen de ganancia es lo facturado por el plan menos ese costo, y se reparte entre Lumarsoft y Nico como en la Liquidación.`
+              ? `Cada mensaje del bot, de la oficina o de un aviso, y cada respuesta del asistente del panel, es 1 token y cuesta ${rate(cost.messageUsd)}; cada mensaje de campaña son 2 tokens y cuesta ${rate(cost.campaignMessageUsd)}. El margen de ganancia es lo facturado por el plan menos ese costo, y se reparte entre Lumarsoft y Nico como en la Liquidación.`
               : 'El costo por token no está configurado en la API (PARTNER_COST_PER_MESSAGE_USD): no se calculan el costo ni los márgenes.'}
         </Text>
       </Group>
@@ -948,7 +949,7 @@ function PrincipalBillingView() {
         description={
           isDeveloper
             ? 'Lo que se factura a cada organización contra el costo Lumarsoft de sus tokens, cómo se reparte el margen con Nico y el catálogo de planes. Los precios solo los ves vos: las organizaciones ven sus planes en tokens.'
-            : 'Cada número tiene un plan de tokens por mes: cada mensaje que envía el asistente, la oficina desde el panel o un aviso cuenta 1 token, y cada mensaje de campaña, 2. Cuando un número llega al límite de su plan, el asistente se pausa y elegís si pasa al siguiente.'
+            : 'Cada número tiene un plan de tokens por mes: cada mensaje que envía el asistente, la oficina desde el panel o un aviso cuenta 1 token, cada mensaje de campaña 2 y cada respuesta del asistente del panel 1. Cuando un número llega al límite de su plan, el bot y el asistente del panel se pausan y elegís si pasa al siguiente.'
         }
       />
 
