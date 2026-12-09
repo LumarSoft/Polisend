@@ -55,6 +55,10 @@ pnpm exec tsc --noEmit
   (`components/assistant-mark.tsx`, con estados `idle`/`thinking`/`writing`/`happy`/`worried`) y el botón para
   preguntarle desde una pantalla (`AskAssistantButton` en `assistant-launcher.tsx`, variantes `chip`, `icon`, `link`).
   Nada del chat usa `ember`.
+- Inicio (`/admin`) es el asistente a pantalla completa (`AssistantHome`, desde el 8/12/2026): la misma conversación
+  que el panel lateral (`AssistantConversation`, variantes `panel` y `page`); mientras está en pantalla, el botón de
+  arriba y ⌘K escriben en su caja. Los números están en Métricas (`/admin/metricas`, `DashboardHome`). Donde no hay
+  asistente (plan o rol sin `ai_assistant`, Developer, Owner sin principal) Inicio sigue mostrando los números.
 - Novedades con aviso y paso a paso (24/11; al ingresar desde el 3/12): una mejora de Mejoras puede tener `screen` (id
   de `SCREENS`) y `steps` (hasta 6). Al ingresar al panel (una vez por inicio de sesión) se abre un modal, sobre un blur,
   con las novedades de los primeros 30 días que este navegador todavía no vio (`ImprovementAnnouncement`; lo visto queda

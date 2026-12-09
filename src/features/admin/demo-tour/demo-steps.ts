@@ -111,9 +111,9 @@ export const DEMO_STEPS: DemoStep[] = [
   {
     id: 'inicio',
     chapter: 'Atención',
-    href: '/admin',
-    title: 'Inicio: la oficina de un vistazo',
-    lead: 'Lo primero que ves al entrar: cómo está la cartera y qué está esperando a alguien.',
+    href: '/admin/metricas',
+    title: 'Métricas: la oficina de un vistazo',
+    lead: 'Cómo está la cartera y qué está esperando a alguien.',
     points: [
       'Asegurados activos, solicitudes nuevas, deuda por cobrar y siniestros abiertos.',
       'Uso del bot: cuántos chats del mes se resolvieron sin pedir una persona.',

@@ -1,9 +1,9 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type { AssistantOpenRecord } from '@/types/api/assistant'
-import { useAssistant } from '../hooks/use-assistant'
+import { useAssistant, type AssistantState } from '../hooks/use-assistant'
 import { usePlanFeature } from '../hooks/use-billing'
 import { AssistantPanel } from '../components/assistant-panel'
 
@@ -20,6 +20,22 @@ interface AssistantPanelContext {
   ask: (question: string) => void
   /** A sheet with a record is open over the screen: the round button goes above it, the record is its subject. */
   overSheet: boolean
+  /** The conversation is on the screen itself (Inicio): the buttons write there instead of opening the side panel. */
+  inline: boolean
+}
+
+/** What a conversation on the screen itself needs: the same conversation the side panel has. */
+interface AssistantChatContext {
+  assistant: AssistantState
+  plan: ReturnType<typeof usePlanFeature>
+  route: string
+  screen: string
+  record?: AssistantOpenRecord
+  /** The question being written: the same in the side panel and on the screen. */
+  draft: string
+  setDraft: (draft: string) => void
+  /** Puts the conversation on the screen (`focus` brings its box into view); the returned function takes it back. */
+  registerInline: (focus: () => void) => () => void
 }
 
 const Context = createContext<AssistantPanelContext>({
@@ -30,7 +46,10 @@ const Context = createContext<AssistantPanelContext>({
   unread: false,
   ask: () => undefined,
   overSheet: false,
+  inline: false,
 })
+
+const ChatContext = createContext<AssistantChatContext | null>(null)
 
 /** A sheet tells the assistant it is open; the returned function takes it back. */
 type OpenRecordRegistry = (record: AssistantOpenRecord, overlay: boolean) => () => void
@@ -70,7 +89,26 @@ interface AssistantProviderProps {
  * open or close it from anywhere.
  */
 export function AssistantProvider({ enabled, route, screen, children }: AssistantProviderProps) {
-  const [open, setOpen] = useState(false)
+  const [panelOpen, setPanelOpen] = useState(false)
+  // The question being written survives closing the panel and moving between it and Inicio.
+  const [draft, setDraft] = useState('')
+  // A conversation on the screen itself (Inicio): opening the assistant means its box, not the side panel.
+  const inlineFocus = useRef<(() => void) | null>(null)
+  const [inline, setInline] = useState(false)
+  const registerInline = useCallback((focus: () => void) => {
+    inlineFocus.current = focus
+    setInline(true)
+    setPanelOpen(false)
+    return () => {
+      if (inlineFocus.current === focus) inlineFocus.current = null
+      setInline(false)
+    }
+  }, [])
+  const open = panelOpen && !inline
+  const setOpen = useCallback((next: boolean) => {
+    if (next && inlineFocus.current) inlineFocus.current()
+    else setPanelOpen(next)
+  }, [])
   const plan = usePlanFeature('ai_assistant', enabled)
   const available = enabled && !plan.nowhere
   // Sheets open one over another: the top one is what the person is looking at.
@@ -90,7 +128,8 @@ export function AssistantProvider({ enabled, route, screen, children }: Assistan
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        setOpen(current => !current)
+        if (inlineFocus.current) inlineFocus.current()
+        else setPanelOpen(current => !current)
       }
     }
     window.addEventListener('keydown', onKeyDown)
@@ -103,12 +142,12 @@ export function AssistantProvider({ enabled, route, screen, children }: Assistan
   const [wasStreaming, setWasStreaming] = useState(assistant.streaming)
   if (wasStreaming !== assistant.streaming) {
     setWasStreaming(assistant.streaming)
-    if (wasStreaming && !open) setUnread(true)
+    if (wasStreaming && !open && !inline) setUnread(true)
   }
-  if (open && unread) setUnread(false)
+  if ((open || inline) && unread) setUnread(false)
   useEffect(() => {
     if (unread) toast('El asistente terminó de responder', { action: { label: 'Ver', onClick: () => setOpen(true) } })
-  }, [unread])
+  }, [unread, setOpen])
 
   const { streaming, send } = assistant
   const ask = useCallback(
@@ -116,17 +155,23 @@ export function AssistantProvider({ enabled, route, screen, children }: Assistan
       setOpen(true)
       if (!streaming) void send(question)
     },
-    [streaming, send],
+    [streaming, send, setOpen],
   )
 
   const value = useMemo(
-    () => ({ open, setOpen, available, busy: streaming, unread, ask, overSheet }),
-    [open, available, streaming, unread, ask, overSheet],
+    () => ({ open, setOpen, available, busy: streaming, unread, ask, overSheet, inline }),
+    [open, setOpen, available, streaming, unread, ask, overSheet, inline],
+  )
+  const chat = useMemo(
+    () => (available ? { assistant, plan, route, screen, record, draft, setDraft, registerInline } : null),
+    [available, assistant, plan, route, screen, record, draft, registerInline],
   )
 
   return (
     <Context.Provider value={value}>
-      <RecordRegistry.Provider value={register}>{children}</RecordRegistry.Provider>
+      <ChatContext.Provider value={chat}>
+        <RecordRegistry.Provider value={register}>{children}</RecordRegistry.Provider>
+      </ChatContext.Provider>
       {available && (
         <AssistantPanel
           open={open}
@@ -136,6 +181,8 @@ export function AssistantProvider({ enabled, route, screen, children }: Assistan
           route={route}
           screen={screen}
           record={record}
+          draft={draft}
+          onDraftChange={setDraft}
         />
       )}
     </Context.Provider>
@@ -144,4 +191,9 @@ export function AssistantProvider({ enabled, route, screen, children }: Assistan
 
 export function useAssistantPanel(): AssistantPanelContext {
   return useContext(Context)
+}
+
+/** The conversation itself, for a screen that shows it (Inicio); null where there is no assistant. */
+export function useAssistantChat(): AssistantChatContext | null {
+  return useContext(ChatContext)
 }

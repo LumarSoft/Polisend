@@ -1,5 +1,5 @@
-import { DashboardHome } from '@/features/admin/components/dashboard-home'
+import { AssistantHome } from '@/features/admin/components/assistant-home'
 
 export default function AdminHomePage() {
-  return <DashboardHome />
+  return <AssistantHome />
 }

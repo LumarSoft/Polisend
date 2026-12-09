@@ -33,6 +33,7 @@ import { useDemoTour } from '../demo-tour/demo-tour-store'
 
 const TITLES: Record<string, string> = {
   '/admin': 'Inicio',
+  '/admin/metricas': 'Métricas',
   '/admin/balance': 'Balance mensual',
   '/admin/novedades': 'Asuntos pendientes',
   '/admin/tareas': 'Tareas',
@@ -139,7 +140,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             )}
             {/* The Developer sees each organization's outage in Organizaciones instead. */}
             <TriunfoStatusBanner enabled={tenant} />
-            <div className="flex flex-1 flex-col">
+            {/* Inicio's conversation (data-home-chat) scrolls inside itself, with its box fixed at the bottom. */}
+            <div className="flex flex-1 flex-col has-data-home-chat:min-h-0">
               {guardPrincipal ? <RequirePrincipal>{children}</RequirePrincipal> : children}
             </div>
           </SidebarInset>
