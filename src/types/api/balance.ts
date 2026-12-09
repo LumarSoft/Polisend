@@ -1,4 +1,4 @@
-/** Metrics the API stores for each month (definitions in api_john src/balance/balance-metrics.ts). */
+/** Metrics the API stores for each month (definitions in polisend-api src/balance/balance-metrics.ts). */
 export type BalanceStoredMetric =
   | 'policiesInForce'
   | 'policiesNew'

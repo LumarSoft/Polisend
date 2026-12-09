@@ -3,7 +3,7 @@ name: anunciar-novedad
 description: >-
   Anuncia una función nueva del panel de Polisend con el aviso que se abre una vez en su pantalla y su paso a paso
   (una mejora de «Mejoras» con pantalla y pasos). Usala SIEMPRE antes de commitear, abrir el PR o subir una función
-  nueva o un cambio que la oficina ve o usa en el panel, sea en polisend, api_john o BOT_JPMG: primero se le
+  nueva o un cambio que la oficina ve o usa en el panel, sea en polisend, polisend-api o polisend-bot: primero se le
   pregunta a la persona si la sube con aviso. También cuando pida «anunciar», «avisarle a los usuarios», «novedad»,
   «paso a paso» o «tutorial» de algo que se hizo.
 ---
@@ -21,7 +21,7 @@ queda en Mejoras → «Paso a paso» para volver a verlo. Código: `src/features
 ## 1. Preguntar, antes de subir
 
 Cuándo: antes de commitear, abrir el PR o subir una función nueva, o un cambio visible, que usa la oficina
-(SuperAdmin, Admin u Owner) en el panel. Vale aunque el cambio esté en api_john o en BOT_JPMG, si se ve o se usa
+(SuperAdmin, Admin u Owner) en el panel. Vale aunque el cambio esté en polisend-api o en polisend-bot, si se ve o se usa
 desde una pantalla del panel (algo nuevo del bot que se configura en Números, una acción nueva en Whatsapp).
 
 No preguntes por arreglos que la oficina no nota, refactors, tests, documentación, pantallas que solo usa el
@@ -39,9 +39,9 @@ Preguntá una sola vez por función, con AskUserQuestion:
 - Cada elemento que el paso a paso va a marcar lleva `data-help="‹id›"` (minúsculas con guiones: `chat-nuevo`,
   `tarea-crear`). Antes, buscá si ya existe uno (`grep -rn 'data-help=' src`) y reusalo.
 - Si la función está en una pantalla nueva, sumala a `SCREENS` (`lib/panel-screens.ts`, y a `PANEL_SCREENS` de
-  api_john `src/assistant/panel-guide.ts`, como dice su comentario) y a `GUIDE_SCREENS`
+  polisend-api `src/assistant/panel-guide.ts`, como dice su comentario) y a `GUIDE_SCREENS`
   (`lib/improvement-guides.ts`).
-- Si la función vive solo en api_john o BOT_JPMG, los `data-help` van en un PR de polisend; si el elemento no
+- Si la función vive solo en polisend-api o polisend-bot, los `data-help` van en un PR de polisend; si el elemento no
   existe en el panel, el paso va sin elemento.
 
 ## 3. Redactar la mejora y que la persona la apruebe
@@ -71,7 +71,7 @@ Mostrá el borrador entero y esperá el OK o los cambios. No publiques sin eso.
 ## 4. Publicarla, recién con la función en producción
 
 El aviso sale apenas se publica: si la función todavía no está en producción, los pasos marcan cosas que no
-existen. Primero se mergea y se espera el deploy (api_john antes que polisend cuando cambia la API; polisend lo
+existen. Primero se mergea y se espera el deploy (polisend-api antes que polisend cuando cambia la API; polisend lo
 publica Vercel). Después:
 
 1. Abrí https://polisend.com.ar/admin/mejoras con una cuenta **Developer**, en el navegador de la persona donde ya

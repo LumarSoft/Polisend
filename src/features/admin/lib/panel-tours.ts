@@ -17,7 +17,7 @@
  * Inside a dialog or a side sheet every step but the last needs `waitFor`:
  * tapping "Siguiente" in the bubble counts as a click outside and closes it.
  *
- * The ids are the API's (api_john src/assistant/panel-guide.ts, PANEL_TOURS):
+ * The ids are the API's (polisend-api src/assistant/panel-guide.ts, PANEL_TOURS):
  * the assistant only links the ones listed there. A tour added here is
  * offered once it is added there too.
  */

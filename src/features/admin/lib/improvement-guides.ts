@@ -6,7 +6,7 @@ import { SCREENS, screenHref } from './panel-screens'
 import { tourStore, type ActiveTour } from './tour-store'
 
 /**
- * An improvement's announcement and step-by-step guide (api_john `Improvement.screen` / `steps`).
+ * An improvement's announcement and step-by-step guide (polisend-api `Improvement.screen` / `steps`).
  *
  * Lumar writes them in Mejoras next to the improvement: the screen where it is announced (an id of
  * `SCREENS`, the same ones the assistant links to) and up to six steps. Each step rings the real element

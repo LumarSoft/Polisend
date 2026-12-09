@@ -6,7 +6,7 @@
   SplitText) y Lenis.
 - **Panel** en `/admin`, el que usan todas las organizaciones (Owner = Lumarsoft, SuperAdmin = una organización,
   Admin = un productor o sucursal): TanStack Query, shadcn/ui y Tailwind CSS 4. Habla con la API multi-tenant
-  (`api_john`). Llegó el 2026-10-30 desde el repo `polisend-panel`, que a su vez salió del panel de `front_John`
+  (`polisend-api`). Llegó el 2026-10-30 desde el repo `polisend-panel`, que a su vez salió del panel de `front_John`
   (la historia anterior queda en esos repos).
 
 Cada parte tiene su propio layout raíz (`src/app/(site)/layout.tsx` y `src/app/admin/layout.tsx`), con sus fuentes y
