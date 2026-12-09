@@ -1,7 +1,7 @@
 // Appearance of the admin panel: light/dark mode plus a colour palette. The choice
 // lives in this browser (localStorage) and applies under /admin, where the whole
 // panel lives. The palettes themselves are CSS at the end of app/admin/panel.css.
-// «Compacta» (the default) also tightens the type and spacing and uses Geist.
+// Every palette shares the same compact type and spacing (Geist, 15px rem); they only change colours.
 
 export type PanelMode = 'light' | 'dark' | 'system'
 
@@ -19,7 +19,7 @@ export interface PanelThemePreference {
 }
 
 export const PANEL_PALETTES: PanelPalette[] = [
-  { id: 'compacta', label: 'Compacta', description: 'Densa, con violeta y letra Geist' },
+  { id: 'compacta', label: 'Compacta', description: 'Grises de Mantine con violeta' },
   { id: 'azul', label: 'Azul', description: 'La de Polisend' },
   { id: 'dorado', label: 'Dorado', description: 'Cálida' },
   { id: 'turquesa', label: 'Turquesa', description: 'Fresca y tranquila' },

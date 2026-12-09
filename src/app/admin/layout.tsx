@@ -21,7 +21,7 @@ const inter = localFont({
   display: 'swap',
 })
 
-// The «Compacta» palette's type (panel.css points the panel's fonts at these).
+// The panel's type in every palette (panel.css points the panel's fonts at these).
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' })
 
