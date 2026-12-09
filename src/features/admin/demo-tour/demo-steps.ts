@@ -343,7 +343,7 @@ export const DEMO_STEPS: DemoStep[] = [
     title: 'Facturación clara',
     lead: 'Cada número tiene su plan y el consumo del mes está siempre a la vista.',
     points: [
-      'Se cuenta en tokens: un mensaje es 1 y uno de campaña, 2.',
+      'Se cuenta en tokens: un mensaje es 1, uno de campaña 2 y cada respuesta del asistente 1.',
       'El uso del mes también aparece abajo, en el menú.',
     ],
   },

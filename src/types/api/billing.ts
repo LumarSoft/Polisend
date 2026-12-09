@@ -110,6 +110,8 @@ export interface BillingNumber {
   /** When it moved up on its own this month (ISO), or null. */
   movedUpAt: string | null
   messagesUsed: number
+  /** Of messagesUsed, the answers of the panel assistant (the rest are WhatsApp messages); absent on older APIs. */
+  assistantMessagesUsed?: number
   includedMessages: number
   remainingMessages: number
   percentUsed: number

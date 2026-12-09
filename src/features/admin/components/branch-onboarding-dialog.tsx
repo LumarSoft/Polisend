@@ -318,8 +318,9 @@ function PlanStep({ numberId, onDone }: { numberId: number; onDone: (planName: s
   return (
     <div className="flex flex-col gap-4">
       <Text size="sm" c="dimmed">
-        Cuántos tokens por mes incluye el número: cada mensaje que envía cuenta 1 token, y cada mensaje de campaña, 2.
-        Al llegar a ese límite, el asistente se pausa y te avisamos para que elijas si pasa al plan siguiente.
+        Cuántos tokens por mes incluye el número: cada mensaje que envía cuenta 1 token, cada mensaje de campaña 2 y
+        cada respuesta del asistente del panel 1. Al llegar a ese límite, el bot y el asistente se pausan y te avisamos
+        para que elijas si pasa al plan siguiente.
         {hasTrial &&
           ' Una cuenta nueva arranca con el plan de prueba su primer mes; si elegís un plan ahora, cuenta desde ya.'}
       </Text>

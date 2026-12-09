@@ -34,8 +34,8 @@ export function SidebarUsage({ enabled }: { enabled: boolean }) {
     </ul>
   ) : (
     <span>
-      1 mensaje = 1 token y un mensaje de campaña = 2. Al llegar al límite del plan, el asistente se pausa hasta que
-      elijas. Detalle en Facturación.
+      1 mensaje = 1 token, un mensaje de campaña = 2 y una respuesta del asistente = 1. Al llegar al límite del plan, el
+      bot y el asistente se pausan hasta que elijas. Detalle en Facturación.
     </span>
   )
 

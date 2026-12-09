@@ -21,6 +21,12 @@ export function ConsumptionBar({ row }: { row: BillingNumber }) {
             {int(row.messagesUsed)}
           </Text>{' '}
           de <span className="font-mono tabular-nums">{tokens(row.includedMessages)}</span>
+          {row.assistantMessagesUsed ? (
+            <span data-help="consumo-asistente">
+              {' '}
+              · <span className="font-mono tabular-nums">{int(row.assistantMessagesUsed)}</span> del asistente
+            </span>
+          ) : null}
         </Text>
         <Text span size="xs" c="dimmed">
           quedan <span className="font-mono tabular-nums">{int(row.remainingMessages)}</span>
