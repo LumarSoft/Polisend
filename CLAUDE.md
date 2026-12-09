@@ -3,8 +3,8 @@
 # Polisend — landing y panel
 
 Este repo tiene la landing pública de Polisend (`/`, `/privacidad`, `/terminos`) y el panel que usan todas las
-organizaciones (`/admin`). Habla con la API multi-tenant `api_john` (NestJS + Prisma + MySQL); el bot de WhatsApp es
-`BOT_JPMG`; la web pública y el portal de asegurados de JPMG siguen en `front_John` (su `/admin` ya no se mantiene). El plan y su estado están en
+organizaciones (`/admin`). Habla con la API multi-tenant `polisend-api` (NestJS + Prisma + MySQL); el bot de WhatsApp es
+`polisend-bot`; la web pública y el portal de asegurados de JPMG siguen en `front_John` (su `/admin` ya no se mantiene). El plan y su estado están en
 `docs/PLAN-SAAS.md`, en la carpeta `john/` de arriba. Estructura y variables: `README.md`.
 
 Ningún nombre de cliente en el código: un pedido termina en una función para todos, una configuración por organización o

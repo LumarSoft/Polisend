@@ -1,4 +1,4 @@
-/** The panel functions a plan can include or leave out (api_john `src/plan-features/plan-features.ts`). */
+/** The panel functions a plan can include or leave out (polisend-api `src/plan-features/plan-features.ts`). */
 export type PlanFeatureKey =
   | 'rejection_notices'
   | 'expiry_notices'

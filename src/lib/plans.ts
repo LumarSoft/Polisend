@@ -2,7 +2,7 @@ import { cacheLife } from "next/cache";
 import type { Plan, PlanCatalog } from "./plan-format";
 
 /**
- * The catalog the platform starts with (api_john, migration
+ * The catalog the platform starts with (polisend-api, migration
  * 20261030120000_global_message_plans), in tokens and without prices. Shown
  * while NEXT_PUBLIC_API_URL is not set or the API does not answer.
  */

@@ -21,7 +21,7 @@ const number = (seccion?: string): Screen => ({
 /**
  * Where the AI assistant can send the person with `[Ir a …](pantalla:ID)` or
  * `(pantalla:ID/NUM)`: the screen, its tab and the exact section. The ids are
- * the API's (api_john src/assistant/panel-guide.ts, PANEL_SCREENS): add a
+ * the API's (polisend-api src/assistant/panel-guide.ts, PANEL_SCREENS): add a
  * screen here first, then there.
  */
 export const SCREENS = {
