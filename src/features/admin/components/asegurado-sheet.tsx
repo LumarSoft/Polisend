@@ -24,8 +24,8 @@ import {
   Avatar,
   Badge,
   Button,
-  Drawer,
   Group,
+  Modal,
   Paper,
   SimpleGrid,
   Skeleton,
@@ -610,27 +610,27 @@ export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: As
   const producers = client ? clientProducers(client) : []
 
   return (
-    <Drawer.Root
+    <Modal.Root
       opened={clientId !== null}
       onClose={() => {
         setTab(defaultTab)
         onClose()
       }}
-      position="right"
-      size="xl"
+      // A centered dialog, as the record always was (not a side sheet).
+      centered
+      size={768}
       // Same layer as the panel's dialogs, so the assistant's button and panel can sit above it.
       zIndex={50}
-      // Closes at once: the record is gone as soon as clientId is null, so a slide-out would show an empty sheet.
+      // Closes at once: the record is gone as soon as clientId is null, so a fade-out would show an empty dialog.
       transitionProps={{ exitDuration: 0 }}
     >
-      <Drawer.Overlay />
-      <Drawer.Content>
-        {/* The layout goes in a div of its own: Mantine also puts Content's className on the drawer's outer box,
-            where flex-col would make the sheet as wide as the screen. */}
-        <div className="flex h-full flex-col overflow-hidden">
+      <Modal.Overlay />
+      <Modal.Content>
+        {/* The layout goes in a div of its own: Mantine also puts Content's className on the modal's outer box. */}
+        <div className="flex max-h-[88vh] flex-col overflow-hidden">
           {isLoading ? (
             <Stack gap="lg" p="lg">
-              <Drawer.Title className="sr-only">Cargando asegurado</Drawer.Title>
+              <Modal.Title className="sr-only">Cargando asegurado</Modal.Title>
               <Group gap="md">
                 <Skeleton circle height={56} />
                 <Stack gap={8}>
@@ -653,9 +653,9 @@ export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: As
                       <span className="text-[20px] font-semibold">{initials(client.firstName, client.lastName)}</span>
                     </Avatar>
                     <div className="min-w-0">
-                      <Drawer.Title fz={20} fw={600} lh={1.2} lts="-0.02em">
+                      <Modal.Title fz={20} fw={600} lh={1.2} lts="-0.02em">
                         {client.firstName} {client.lastName}
-                      </Drawer.Title>
+                      </Modal.Title>
                       <Group gap={8} mt={6}>
                         <Text size="sm" c="dimmed">
                           DNI <span className="font-mono tabular-nums">{client.dni}</span>
@@ -723,7 +723,7 @@ export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: As
                         <Mail className="size-4" />
                       </ContactButton>
                     )}
-                    <Drawer.CloseButton ml={4} />
+                    <Modal.CloseButton ml={4} />
                   </Group>
                 </Group>
 
@@ -799,11 +799,11 @@ export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: As
             </>
           ) : (
             <div className="flex h-40 items-center justify-center">
-              <Drawer.Title className="sr-only">Detalle de asegurado</Drawer.Title>
+              <Modal.Title className="sr-only">Detalle de asegurado</Modal.Title>
             </div>
           )}
         </div>
-      </Drawer.Content>
-    </Drawer.Root>
+      </Modal.Content>
+    </Modal.Root>
   )
 }
