@@ -161,7 +161,7 @@ function Bars({ data, empty }: { data: Slice[]; empty: string }) {
 
   return (
     <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <XAxis
           dataKey="name"
           tickLine={false}
@@ -172,7 +172,8 @@ function Bars({ data, empty }: { data: Slice[]; empty: string }) {
           allowDecimals={false}
           tickLine={false}
           axisLine={false}
-          width={36}
+          // As wide as its numbers: a fixed width cut three-digit counts («150» read «50»).
+          width="auto"
           tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
         />
         <Tooltip cursor={{ fill: 'var(--color-ember-soft)' }} content={<ChartTooltip />} />
@@ -227,7 +228,7 @@ export function DashboardCharts({ data, amounts = true }: { data: DashboardData;
         ) : (
           <>
             <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={timeline} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+              <BarChart data={timeline} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
                 <XAxis
                   dataKey="label"
                   tickLine={false}
@@ -238,7 +239,7 @@ export function DashboardCharts({ data, amounts = true }: { data: DashboardData;
                   allowDecimals={false}
                   tickLine={false}
                   axisLine={false}
-                  width={36}
+                  width="auto"
                   tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
                 />
                 <Tooltip
