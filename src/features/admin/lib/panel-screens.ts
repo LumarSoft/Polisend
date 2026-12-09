@@ -26,6 +26,7 @@ const number = (seccion?: string): Screen => ({
  */
 export const SCREENS = {
   inicio: { path: '/admin' },
+  metricas: { path: '/admin/metricas' },
   asuntos: { path: '/admin/novedades' },
   whatsapp: { path: '/admin/inbox' },
   tareas: { path: '/admin/tareas', query: { vista: 'mine' } },

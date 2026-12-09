@@ -40,6 +40,8 @@ export function usePlanFeature(key: PlanFeatureKey, enabled = true) {
   const { data } = usePlanFeatures(enabled)
   return {
     included: data?.features[key] ?? true,
+    /** The functions are known (until then `included` is a guess). */
+    known: data !== undefined,
     availableIn: data?.availableIn[key] ?? null,
     /** The plans include it but the user's role has it off: the panel says so instead of naming a plan. */
     byRole: data?.blockedByRole?.includes(key) ?? false,

@@ -47,6 +47,7 @@ import {
   UserMinusIcon,
   UsersIcon,
   WalletIcon,
+  ChartPieIcon,
 } from '@heroicons/react/20/solid'
 import { Avatar, Menu, Tooltip, UnstyledButton } from '@mantine/core'
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, useSidebar } from '@/components/ui/sidebar'
@@ -86,6 +87,8 @@ interface NavItem {
   manageOnly?: boolean
   /** With a `?tab=` href: the item is also active when the screen opens without a tab. */
   defaultTab?: boolean
+  /** Its `data-help` anchor, for a step-by-step guide to point at it. */
+  help?: string
 }
 
 /** A block of the menu that opens and closes; closed, it still shows its pending count. */
@@ -119,7 +122,9 @@ const CAMPAIGN_ICONS: Record<string, NavIcon> = {
 
 /** The office's menu: SuperAdmin, Admin, and an Owner inside its acting principal. What it uses every day goes first. */
 const PRINCIPAL_NAV: NavEntry[] = [
+  // Inicio is the assistant; the numbers it had live in Métricas (8/12/2026).
   { label: 'Inicio', href: '/admin', icon: HomeIcon },
+  { label: 'Métricas', href: '/admin/metricas', icon: ChartPieIcon, help: 'menu-metricas' },
   { label: 'Asuntos pendientes', href: '/admin/novedades', icon: BellIcon },
   { label: 'Whatsapp', href: '/admin/inbox', icon: ChatBubbleLeftRightIcon },
   { label: 'Tareas', href: '/admin/tareas', icon: CheckCircleIcon },
@@ -344,6 +349,7 @@ function NavRow({
     <Tooltip label={item.label} position="right" offset={10} disabled={!iconsOnly} openDelay={150}>
       <Link
         href={item.href}
+        data-help={item.help}
         data-active={active}
         aria-current={active ? 'page' : undefined}
         aria-label={iconsOnly ? item.label : undefined}

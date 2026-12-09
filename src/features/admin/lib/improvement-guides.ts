@@ -18,6 +18,7 @@ import { tourStore, type ActiveTour } from './tour-store'
 /** Screens an improvement can be announced on, with the menu's names. */
 export const GUIDE_SCREENS: { id: string; label: string }[] = [
   { id: 'inicio', label: 'Inicio' },
+  { id: 'metricas', label: 'Métricas' },
   { id: 'asuntos', label: 'Asuntos pendientes' },
   { id: 'whatsapp', label: 'Whatsapp' },
   { id: 'tareas', label: 'Tareas' },

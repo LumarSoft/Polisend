@@ -24,10 +24,11 @@ function useMac() {
  * (`compact`) where a section has its own header, like Whatsapp.
  */
 export function AssistantLauncher({ compact = false, className }: { compact?: boolean; className?: string }) {
-  const { available, setOpen, busy, unread } = useAssistantPanel()
+  const { available, setOpen, busy, unread, inline } = useAssistantPanel()
   const mood = useLauncherMood()
   const mac = useMac()
-  if (!available) return null
+  // On Inicio the conversation is the screen itself: the pill would only point at it.
+  if (!available || (inline && !compact)) return null
 
   if (compact) {
     return (
@@ -110,13 +111,14 @@ function markHintSeen() {
  * (ASSISTANT_LAUNCHER_ATTRIBUTE).
  */
 export function AssistantFab({ hidden = false }: { hidden?: boolean }) {
-  const { available, open, setOpen, unread, overSheet } = useAssistantPanel()
+  const { available, open, setOpen, unread, overSheet, inline } = useAssistantPanel()
   const mood = useLauncherMood()
   const reduced = useReducedMotion()
   const seenBefore = useSyncExternalStore(subscribeHint, hintSeen, () => true)
   const hint = !seenBefore
   const seen = markHintSeen
-  if (!available || (hidden && !overSheet) || open) return null
+  // Inicio is the conversation itself: no round button over it.
+  if (!available || (hidden && !overSheet) || open || inline) return null
 
   return (
     <div

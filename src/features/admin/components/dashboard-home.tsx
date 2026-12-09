@@ -175,7 +175,11 @@ function DashboardSkeleton() {
   )
 }
 
-export function DashboardHome() {
+/**
+ * The office's numbers. Its own screen, Métricas (`metrics`), since Inicio became the assistant (8/12/2026); still
+ * Inicio where there is no assistant.
+ */
+export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
   const { isOwner } = useRole()
@@ -189,7 +193,7 @@ export function DashboardHome() {
   return (
     <PageContainer>
       <PageHeader
-        title="Hola de nuevo"
+        title={metrics ? 'Métricas' : 'Hola de nuevo'}
         description={
           isOwner
             ? `Cuánto se usa el panel en ${zoneId !== null ? 'toda la zona' : 'este principal'}: asegurados, solicitudes, el bot y siniestros. Solo cantidades.`

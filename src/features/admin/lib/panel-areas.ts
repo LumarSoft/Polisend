@@ -52,6 +52,7 @@ export const OWNER_HIDDEN_PATHS = [
 export const SCREENS_WITH_NETWORK_FILTER: readonly string[] = [
   '/admin/asegurados',
   // Inicio ('/admin') is not listed: matchesPath would take every path below it. The shell's guard covers it.
+  '/admin/metricas',
   '/admin/cobranzas',
   '/admin/balance',
   '/admin/inbox',
