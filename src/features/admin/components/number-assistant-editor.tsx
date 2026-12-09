@@ -453,7 +453,7 @@ export function NumberAssistantEditor({
           )}
 
           {organization.documents && organization.documents.length > 0 && (
-            <section className="flex flex-col gap-4">
+            <section data-help="numero-documentos" className="flex flex-col gap-4">
               <SectionTitle
                 title="Documentos que manda este número"
                 description="El bot manda por el chat estos PDF de Triunfo. Si uno no lo manda, al cliente que lo pide le ofrece los otros y le dice que escriba «asesor» para que la oficina se lo mande; sin la cuponera, el cupón de pago lo manda siempre la oficina. Lo que dejes «como la organización» sigue sus cambios."

@@ -30,7 +30,7 @@ export function DocumentSettingsSection({ canEdit }: { canEdit: boolean }) {
   }
 
   return (
-    <Paper withBorder radius="md" p="md">
+    <Paper data-help="config-documentos" withBorder radius="md" p="md">
       <Text component="h2" fz={14} fw={600}>
         Documentos que manda el bot
       </Text>
