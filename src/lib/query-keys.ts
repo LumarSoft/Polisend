@@ -96,6 +96,7 @@ export const QUERY_KEYS = {
     triunfoCredential: ['admin', 'triunfo', 'credential'] as const,
     triunfoCodes: ['admin', 'triunfo', 'codes'] as const,
     status: ['admin', 'status'] as const,
+    assistantGreeting: ['admin', 'assistant', 'greeting'] as const,
     assistantConversations: ['admin', 'assistant', 'conversations'] as const,
     assistantConversation: (id: number) => ['admin', 'assistant', 'conversations', id] as const,
   },
