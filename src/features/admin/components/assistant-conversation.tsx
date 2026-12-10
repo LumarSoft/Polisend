@@ -29,8 +29,7 @@ import {
 import { SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import type { AssistantMessage, AssistantOpenRecord, AssistantStep } from '@/types/api/assistant'
-import type { AssistantState } from '../hooks/use-assistant'
-import { useProfile } from '../hooks/use-profile'
+import { useAssistantGreetingName, type AssistantState } from '../hooks/use-assistant'
 import { MAX_QUESTION } from '../lib/assistant-format'
 import { RECORD_LABELS, suggestionsFor, type AssistantSuggestion } from '../lib/assistant-suggestions'
 import { AssistantHistory } from './assistant-history'
@@ -94,7 +93,7 @@ export function AssistantConversation({
   onToggleExpanded,
 }: AssistantConversationProps) {
   const page = variant === 'page'
-  const { data: profile } = useProfile()
+  const firstName = useAssistantGreetingName()
   const reduced = useReducedMotion()
   const [view, setView] = useState<'chat' | 'history'>('chat')
   const expanded = page || expandedPanel
@@ -227,7 +226,6 @@ export function AssistantConversation({
     setDraft('')
   }
 
-  const firstName = profile?.name?.trim().split(/\s+/)[0]
   const lastAnswerId = [...messages].reverse().find(m => m.role === 'assistant')?.id
   const turnProps = {
     busyActions: assistant.busyActions,
@@ -716,7 +714,8 @@ function PageGreeting({
   composer,
   footer,
 }: {
-  firstName?: string
+  /** undefined while the API is asked: the title waits for it instead of growing a name. */
+  firstName?: string | null
   typing: boolean
   suggestions: AssistantSuggestion[]
   onSuggest: (suggestion: AssistantSuggestion) => void
@@ -736,7 +735,12 @@ function PageGreeting({
           >
             <AssistantMark size={60} halo gaze={typing ? 'down' : null} />
           </motion.div>
-          <h1 className="mt-5 font-display text-[28px] leading-tight tracking-[-0.025em] text-ink sm:text-[32px]">
+          <h1
+            className={cn(
+              'mt-5 font-display text-[28px] leading-tight tracking-[-0.025em] text-ink sm:text-[32px]',
+              firstName === undefined && 'invisible',
+            )}
+          >
             {firstName ? `${greeting}, ${firstName}` : greeting}
           </h1>
           <p className="mt-2 max-w-[460px] text-[14px] leading-relaxed text-muted-foreground">
@@ -779,7 +783,8 @@ function EmptyState({
   onSuggest,
   wide,
 }: {
-  firstName?: string
+  /** undefined while the API is asked: the title waits for it instead of growing a name. */
+  firstName?: string | null
   route?: string
   record?: AssistantOpenRecord
   seeing?: string
@@ -801,7 +806,12 @@ function EmptyState({
         >
           <AssistantMark size={64} halo gaze={typing ? 'down' : null} />
         </motion.div>
-        <h3 className="mt-5 font-display text-[21px] tracking-[-0.02em] text-ink">
+        <h3
+          className={cn(
+            'mt-5 font-display text-[21px] tracking-[-0.02em] text-ink',
+            firstName === undefined && 'invisible',
+          )}
+        >
           {firstName ? `Hola, ${firstName}` : 'Hola'}
         </h3>
         <p className="mt-1.5 max-w-[330px] text-[13px] leading-relaxed text-muted-foreground">

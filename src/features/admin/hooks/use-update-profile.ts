@@ -17,7 +17,11 @@ export function useUpdateProfile() {
   return useMutation({
     mutationFn: (data: UpdateProfileRequest) => adminAuthService.updateProfile(token as string, data),
     onSuccess: (profile, data) => {
-      if (!data.password) return queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.profile })
+      if (!data.password) {
+        // A new name changes what the assistant's greeting calls the person.
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.assistantGreeting })
+        return queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.profile })
+      }
       rememberLoginEmail(profile.email)
       toast.success('Cambiaste tu contraseña', {
         id: SESSION_ENDED_TOAST_ID,

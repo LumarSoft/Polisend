@@ -385,3 +385,20 @@ export function useAssistantHistory(enabled: boolean) {
     staleTime: 30_000,
   })
 }
+
+/**
+ * The name the greeting calls the person by, as the API decides it (undefined while it is asked, null for an account
+ * that is not a person's): the first word of the account's name greeted Pueblo Esther «Buen día, Pueblo».
+ */
+export function useAssistantGreetingName(): string | null | undefined {
+  const { token } = useAuth()
+  const { data, isPending } = useQuery({
+    queryKey: QUERY_KEYS.admin.assistantGreeting,
+    queryFn: () => assistantService.greeting(token as string),
+    enabled: !!token,
+    staleTime: 5 * 60_000,
+    // Without it the greeting goes without a name: not worth seconds of retries.
+    retry: false,
+  })
+  return isPending ? undefined : (data?.firstName ?? null)
+}

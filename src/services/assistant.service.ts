@@ -16,6 +16,14 @@ export const assistantService = {
     return apiRequest<AssistantConversationSummary[]>('/admin/assistant/conversations', { token })
   },
 
+  /**
+   * What the greeting calls the person: the name the assistant calls them by, null when the account is named
+   * after a branch, a town, an area or the organization («Buen día, Pueblo» for Pueblo Esther).
+   */
+  greeting(token: string): Promise<{ firstName: string | null }> {
+    return apiRequest<{ firstName: string | null }>('/admin/assistant/greeting', { token })
+  },
+
   conversation(token: string, id: number): Promise<AssistantConversation> {
     return apiRequest<AssistantConversation>(`/admin/assistant/conversations/${id}`, { token })
   },
