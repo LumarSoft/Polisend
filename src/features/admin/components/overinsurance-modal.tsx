@@ -70,8 +70,9 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
     <Modal
       opened={opened}
       onClose={onClose}
-      // Wide enough for every column without a horizontal scroll (Mantine caps it at the viewport).
-      size={zone ? 1240 : 1020}
+      // Wide enough for every column without a horizontal scroll (Mantine caps it at the viewport). The panel's
+      // root font is 15px, so a size in px renders 1/16 narrower: these leave room for the longest names.
+      size={showPrincipal ? 1440 : zone ? 1280 : 1160}
       centered
       title={<Text fw={600}>{zone ? `Sobreseguros de la zona ${zone.name}` : 'Sobreseguros'}</Text>}
     >
