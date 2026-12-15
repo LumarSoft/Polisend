@@ -1,8 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { ChevronRight, Phone, Search, Users } from 'lucide-react'
-import { Avatar, Badge, Group, Paper, Skeleton, Table, Text, TextInput, ThemeIcon } from '@mantine/core'
+import { ChevronRight, Phone, Search, ShieldAlert, Users } from 'lucide-react'
+import { Avatar, Badge, Button, Group, Paper, Skeleton, Table, Text, TextInput, ThemeIcon } from '@mantine/core'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { AdminClientSummary, ClientEstadoFilter, ClientSort, RiskType } from '@/types/api/clients'
 import { useAdminClients } from '../hooks/use-admin-clients'
@@ -12,6 +12,9 @@ import { SectionScopeFilter } from './section-scope-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useLinkedClient } from '../hooks/use-linked-client'
+import { useRole } from '../hooks/use-role'
+import { usePlanFeature } from '../hooks/use-billing'
+import { OverinsuranceModal } from './overinsurance-modal'
 import {
   clientStatus,
   cuotaPaymentStatus,
@@ -169,6 +172,13 @@ export function AseguradosView() {
   const [page, setPage] = useState(1)
   // The open file; `?cliente=ID` (a link of the assistant) opens it too.
   const { selectedId, open: setSelectedId, close: closeClient } = useLinkedClient()
+  // «Sobreseguros»: whoever manages the organization, when its plan includes the report (known, never guessed).
+  const [overinsuranceOpen, setOverinsuranceOpen] = useState(false)
+  const { canManageOrg } = useRole()
+  // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
+  const tenantEnabled = useTenantQueriesEnabled()
+  const overinsurance = usePlanFeature('overinsurance_report', tenantEnabled && canManageOrg)
+  const showOverinsurance = canManageOrg && overinsurance.known && overinsurance.included
 
   const handleScope = (value: ScopeFilterValue) => {
     setScope(value)
@@ -193,8 +203,6 @@ export function AseguradosView() {
     setPage(1)
   }
 
-  // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
-  const tenantEnabled = useTenantQueriesEnabled()
   const { data, isLoading, isError, isFetching } = useAdminClients(
     { search, riskType, status: estado, sort, ...scope, page, pageSize: PAGE_SIZE },
     tenantEnabled,
@@ -213,6 +221,18 @@ export function AseguradosView() {
         actions={
           <>
             <SectionScopeFilter value={scope} onChange={handleScope} className="shrink-0" />
+            {showOverinsurance && (
+              <Button
+                data-help="asegurados-sobreseguros"
+                size="sm"
+                variant="default"
+                leftSection={<ShieldAlert className="size-4" />}
+                onClick={() => setOverinsuranceOpen(true)}
+                className="shrink-0"
+              >
+                Sobreseguros
+              </Button>
+            )}
             <div data-help="asegurados-buscar" className="w-full min-w-48 sm:w-72">
               <TextInput
                 size="sm"
@@ -329,6 +349,13 @@ export function AseguradosView() {
         )}
 
         <AseguradoSheet clientId={selectedId} onClose={closeClient} />
+        {showOverinsurance && (
+          <OverinsuranceModal
+            opened={overinsuranceOpen}
+            onClose={() => setOverinsuranceOpen(false)}
+            onOpenClient={setSelectedId}
+          />
+        )}
       </RequirePrincipal>
     </PageContainer>
   )

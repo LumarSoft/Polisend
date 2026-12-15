@@ -1,8 +1,9 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { useState } from 'react'
 import { Bot, FileText, ShieldAlert, Users, Wallet, type LucideIcon } from 'lucide-react'
-import { SimpleGrid, Skeleton, Stack, Text } from '@mantine/core'
+import { Button, Group, SimpleGrid, Skeleton, Stack, Text } from '@mantine/core'
 import { formatCurrency } from '@/features/admin/lib/asegurados-ui'
 import { useDashboard, useZoneDashboard } from '../hooks/use-dashboard'
 import { useActingPrincipal } from '../context/acting-principal-context'
@@ -14,6 +15,7 @@ import type { DashboardData } from '@/types/api/dashboard'
 import { PlanLimitAlerts } from './plan-limit-alerts'
 import { useRole } from '../hooks/use-role'
 import { AskAssistantButton } from './assistant-launcher'
+import { OverinsuranceModal } from './overinsurance-modal'
 import { PageContainer, PageHeader, PanelState, StatStrip, type PanelColor, type Stat } from './panel-ui'
 
 // Recharts is heavy and never needed on first paint — load it lazily.
@@ -211,7 +213,7 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
       </PageHeader>
 
       {zoneId !== null ? (
-        <ZoneTotal zoneName={acting.zone?.name ?? ''} query={zoneQuery} />
+        <ZoneTotal zoneId={zoneId} zoneName={acting.zone?.name ?? ''} query={zoneQuery} />
       ) : (
         <RequirePrincipal showFilter={false}>
           <PlanLimitAlerts />
@@ -241,17 +243,43 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
 }
 
 /** The Owner's Inicio for a whole zone: the counts of every principal of it added up, no amount. */
-function ZoneTotal({ zoneName, query }: { zoneName: string; query: ReturnType<typeof useZoneDashboard> }) {
+function ZoneTotal({
+  zoneId,
+  zoneName,
+  query,
+}: {
+  zoneId: number
+  zoneName: string
+  query: ReturnType<typeof useZoneDashboard>
+}) {
   const { data, isLoading, isError, refetch } = query
+  const [overinsuranceOpen, setOverinsuranceOpen] = useState(false)
   if (isLoading) return <DashboardSkeleton />
   if (isError || !data) {
     return <PanelState kind="error" title="No pudimos sumar la zona" onRetry={() => refetch()} className="mt-6" />
   }
   return (
     <>
-      <Text size="sm" c="dimmed" mt="lg">
-        Toda la zona {zoneName} sumada: sus principales y sus productores independientes. Solo cantidades.
-      </Text>
+      <Group justify="space-between" align="center" gap="sm" mt="lg">
+        <Text size="sm" c="dimmed">
+          Toda la zona {zoneName} sumada: sus principales y sus productores independientes. Solo cantidades.
+        </Text>
+        <Button
+          data-help="zona-sobreseguros"
+          size="xs"
+          variant="default"
+          leftSection={<ShieldAlert className="size-3.5" />}
+          onClick={() => setOverinsuranceOpen(true)}
+        >
+          Sobreseguros de la zona
+        </Button>
+      </Group>
+      <OverinsuranceModal
+        opened={overinsuranceOpen}
+        onClose={() => setOverinsuranceOpen(false)}
+        zoneId={zoneId}
+        zoneName={zoneName}
+      />
       <KpiRow data={data} owner />
       <DashboardCharts data={data} amounts={false} />
     </>

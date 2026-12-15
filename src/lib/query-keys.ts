@@ -99,6 +99,7 @@ export const QUERY_KEYS = {
     assistantGreeting: ['admin', 'assistant', 'greeting'] as const,
     assistantConversations: ['admin', 'assistant', 'conversations'] as const,
     assistantConversation: (id: number) => ['admin', 'assistant', 'conversations', id] as const,
+    overinsurance: ['admin', 'overinsurance'] as const,
   },
   platform: {
     organizations: ['platform', 'organizations'] as const,
@@ -133,6 +134,7 @@ export const QUERY_KEYS = {
     triunfoWs: ['hierarchy', 'triunfo-ws'] as const,
     usersAll: ['hierarchy', 'users'] as const,
     users: (query?: NetworkUsersQuery) => ['hierarchy', 'users', 'list', query ?? {}] as const,
+    zoneOverinsurance: (zoneId: number) => ['hierarchy', 'overinsurance', zoneId] as const,
   },
   auth: {
     /** The public /admin/activar page (the token itself never goes in a key). */

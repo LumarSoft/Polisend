@@ -8,6 +8,7 @@ export type PlanFeatureKey =
   | 'campaign_winback'
   | 'campaign_cross_sell'
   | 'ai_assistant'
+  | 'overinsurance_report'
 
 /** Whether a plan (or the organization's plans) includes each function. */
 export type PlanFeatures = Record<PlanFeatureKey, boolean>
