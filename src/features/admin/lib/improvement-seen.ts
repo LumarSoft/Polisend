@@ -67,9 +67,11 @@ export function markImprovementSeen(id: number): void {
 }
 
 /**
- * The login whose entry already showed the "what's new" dialog, as a hash of its session token: the dialog
- * opens once each time someone signs in, not on every reload or new tab of the same session. A hash, so no
- * part of the token is copied anywhere else.
+ * The novedades the "what's new" dialog already showed to this login, as a hash of its session token and
+ * their ids. The dialog opens when the panel is opened and there is a novedad this login was not shown yet:
+ * the first time after signing in, and again when a new one is published (a session lasts days, and a novedad
+ * should not wait for the next sign-in). A reload or a new tab with nothing new does not reopen it. A hash,
+ * so no part of the token is copied anywhere else.
  */
 const ENTRY_KEY = 'panel-whats-new-entry'
 
@@ -79,19 +81,29 @@ function entryId(token: string): string {
   return (hash >>> 0).toString(36)
 }
 
-/** Whether this login already got the dialog. Without storage: yes, so it never opens on every visit. */
-export function entryAlreadyShown(token: string): boolean {
+/**
+ * Whether any of `ids` was not shown to this login yet. Without storage: no, so it never opens on every
+ * visit. A value from before the ids were kept (the hash alone) counts as nothing shown.
+ */
+export function entryHasUnshown(token: string, ids: number[]): boolean {
   try {
-    return localStorage.getItem(ENTRY_KEY) === entryId(token)
+    const [entry, shown = ''] = (localStorage.getItem(ENTRY_KEY) ?? '').split(':')
+    if (entry !== entryId(token)) return ids.length > 0
+    const seen = new Set(shown.split(',').filter(Boolean).map(Number))
+    return ids.some(id => !seen.has(id))
   } catch {
-    return true
+    return false
   }
 }
 
-export function markEntryShown(token: string): void {
+/** The dialog showed `ids` to this login (added to what it had already shown). */
+export function markEntryShown(token: string, ids: number[]): void {
   try {
-    localStorage.setItem(ENTRY_KEY, entryId(token))
+    const [entry, shown = ''] = (localStorage.getItem(ENTRY_KEY) ?? '').split(':')
+    const before = entry === entryId(token) ? shown.split(',').filter(Boolean).map(Number) : []
+    const all = [...new Set([...before, ...ids])].slice(-MAX_IDS)
+    localStorage.setItem(ENTRY_KEY, `${entryId(token)}:${all.join(',')}`)
   } catch {
-    // Nothing to keep; entryAlreadyShown() already says yes.
+    // Nothing to keep; entryHasUnshown() already says no.
   }
 }

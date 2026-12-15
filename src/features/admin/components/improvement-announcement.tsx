@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Play, Sparkles, X } from 'lucide-react'
@@ -11,7 +11,7 @@ import { useAuth } from '../context/auth-context'
 import { useImprovementGuides } from '../hooks/use-improvements'
 import { useTour } from '../hooks/use-tour'
 import { guideScreenLabel, guideScreenPath, playGuide } from '../lib/improvement-guides'
-import { entryAlreadyShown, markEntryShown, markImprovementSeen, useImprovementSeen } from '../lib/improvement-seen'
+import { entryHasUnshown, markEntryShown, markImprovementSeen, useImprovementSeen } from '../lib/improvement-seen'
 
 /** Lets the first screen settle (data, its own animations) before the dialog opens. */
 const SHOW_AFTER_MS = 1100
@@ -214,13 +214,15 @@ function WhatsNewList({ guides, onPlay, onSeenAll, onLater }: WhatsNewListProps)
 }
 
 /**
- * What's new, on signing in: the novedades this browser hasn't seen (improvements with a screen and a guide,
- * in their first 30 days) open together in the middle of whatever screen the panel lands on, over a blur.
+ * What's new, on opening the panel: the novedades this browser hasn't seen (improvements with a screen and a
+ * guide, in their first 30 days) open together in the middle of whatever screen the panel lands on, over a blur.
  *
- * - Once per sign-in (a reload or another tab of the same session doesn't reopen it).
+ * - When the panel is opened (signing in, a reload, a new tab) and there is a novedad this sign-in was not
+ *   shown yet: so once per sign-in, and again as soon as a new one is published. Never in the middle of work:
+ *   one that arrives while the panel is open waits for the next time it is opened.
  * - Seen per browser, not per account: several people share one account and each should see a novedad on
  *   their own computer. "Mostrame cómo" or "Ya las vi" mark it seen; "Más tarde", ✕, Escape or a tap outside
- *   leave it for the next sign-in.
+ *   leave it for the next sign-in, or for the next novedad, which brings them along.
  * - "Mostrame cómo" takes the person to the novedad's screen and runs its guide; when it ends, the others
  *   still waiting can be reopened from the toast.
  * The guides stay in Mejoras → «Paso a paso» to replay.
@@ -237,20 +239,32 @@ export function ImprovementAnnouncement() {
       )
     : []
   const hasWaiting = waiting.length > 0
+  const waitingIds = waiting.map(guide => guide.id).join(',')
+  const loaded = guides !== undefined && isSeen !== null
 
   const [open, setOpen] = useState(false)
   // What the dialog shows while it closes, once its marks have already taken them off the list.
   const [closing, setClosing] = useState<ImprovementGuide[]>([])
 
-  // Opened once per sign-in, a moment after landing (the screen's data and animations settle first).
+  // The sign-in this page load already decided for: a novedad that arrives later waits for the next opening.
+  const decidedFor = useRef<string | null>(null)
+
+  // Opened when the panel is opened with a novedad this sign-in was not shown yet, a moment after landing
+  // (the screen's data and animations settle first).
   useEffect(() => {
-    if (!token || !hasWaiting || tour || entryAlreadyShown(token)) return
+    if (!token || !loaded || tour || decidedFor.current === token) return
+    const ids = waitingIds ? waitingIds.split(',').map(Number) : []
+    if (!entryHasUnshown(token, ids)) {
+      decidedFor.current = token
+      return
+    }
     const timer = window.setTimeout(() => {
-      markEntryShown(token)
+      decidedFor.current = token
+      markEntryShown(token, ids)
       setOpen(true)
     }, SHOW_AFTER_MS)
     return () => window.clearTimeout(timer)
-  }, [token, hasWaiting, tour])
+  }, [token, loaded, waitingIds, tour])
 
   // Nothing left (seen in another tab): it closes on its own.
   const visible = open && hasWaiting && !tour
