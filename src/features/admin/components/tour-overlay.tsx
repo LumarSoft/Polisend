@@ -27,6 +27,11 @@ const EDGE = 12
 /** The bubble's width and the room it needs above or below the element (it is never taller). */
 const ASSISTANT_BUBBLE = { width: 340, room: 150 }
 const IMPROVEMENT_BUBBLE = { width: 370, room: 230 }
+/**
+ * Above the panel's dialogs (Mantine modals and drawers sit at 200), so a step that points inside one
+ * shows its ring and bubble over it; below Mantine's menus and dropdowns (300), which a step may need open.
+ */
+const OVERLAY_CLASS = 'pointer-events-none fixed inset-0 z-[250]'
 
 /**
  * Whether the person can actually see the element: inside the window and not covered or clipped
@@ -256,7 +261,7 @@ export function TourOverlay() {
 
   if (isImprovement) {
     return createPortal(
-      <div className="pointer-events-none fixed inset-0 z-[100]" data-tour-overlay>
+      <div className={OVERLAY_CLASS} data-tour-overlay>
         {centered ? (
           <div
             key={`dim-${run}`}
@@ -313,7 +318,7 @@ export function TourOverlay() {
   }
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-0 z-[100]" data-tour-overlay>
+    <div className={OVERLAY_CLASS} data-tour-overlay>
       {rect && (
         <div
           aria-hidden
