@@ -60,7 +60,8 @@ pnpm exec tsc --noEmit
   arriba y ⌘K escriben en su caja. Los números están en Métricas (`/admin/metricas`, `DashboardHome`). Donde no hay
   asistente (plan o rol sin `ai_assistant`, Developer, Owner sin principal) Inicio sigue mostrando los números.
 - Novedades con aviso y paso a paso (24/11; al ingresar desde el 3/12): una mejora de Mejoras puede tener `screen` (id
-  de `SCREENS`) y `steps` (hasta 6). Al ingresar al panel (una vez por inicio de sesión) se abre un modal, sobre un blur,
+  de `SCREENS`) y `steps` (hasta 6). Al abrir el panel (una vez por inicio de sesión, y de nuevo cuando se publica
+  una novedad) se abre un modal, sobre un blur,
   con las novedades de los primeros 30 días que este navegador todavía no vio (`ImprovementAnnouncement`; lo visto queda
   en el localStorage, `lib/improvement-seen.ts`, porque varias personas comparten cuenta). «Mostrame cómo» lleva a su
   pantalla y corre el paso a paso; «Ya las vi» las marca vistas; «Más tarde» las deja para el próximo ingreso. El paso a

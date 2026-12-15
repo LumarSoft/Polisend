@@ -11,7 +11,8 @@ description: >-
 # Anunciar una novedad con aviso y paso a paso
 
 **Cómo funciona.** Una mejora de Mejoras con pantalla (`screen`) y pasos (`steps`) aparece en el modal de
-novedades que se abre **al ingresar al panel** (una vez por inicio de sesión), sobre un blur, mientras ese navegador no
+novedades que se abre **al abrir el panel** (una vez por inicio de sesión, y de nuevo cuando se publica una
+novedad), sobre un blur, mientras ese navegador no
 la haya visto (lo visto queda en el localStorage, porque varias personas comparten una cuenta), durante los 30 días
 siguientes a publicarla. «Mostrame cómo» lleva a su pantalla y corre el paso a paso sobre la pantalla real, marcando
 cada elemento por su `data-help`; «Ya las vi» la marca vista y «Más tarde» la deja para el próximo ingreso. Después
