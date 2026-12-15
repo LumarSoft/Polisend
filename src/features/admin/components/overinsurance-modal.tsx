@@ -70,7 +70,8 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
     <Modal
       opened={opened}
       onClose={onClose}
-      size="xl"
+      // Wide enough for every column without a horizontal scroll (Mantine caps it at the viewport).
+      size={zone ? 1240 : 1020}
       centered
       title={<Text fw={600}>{zone ? `Sobreseguros de la zona ${zone.name}` : 'Sobreseguros'}</Text>}
     >
@@ -149,14 +150,14 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
                         )}
                         {zone && (
                           <Table.Td pl={showPrincipal ? undefined : 'md'}>
-                            <Text size="sm" truncate maw={200}>
+                            <Text size="sm" truncate maw={170}>
                               {producerLabel(row)}
                             </Text>
                           </Table.Td>
                         )}
                         <Table.Td pl={zone ? undefined : 'md'}>
                           {zone ? (
-                            <Text size="sm" truncate maw={220}>
+                            <Text size="sm" truncate maw={180}>
                               {row.clientName}
                             </Text>
                           ) : (
@@ -173,7 +174,7 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
                           </Text>
                         </Table.Td>
                         <Table.Td>
-                          <Text size="sm" truncate maw={260}>
+                          <Text size="sm" truncate maw={zone ? 200 : 260}>
                             {row.vehicle || '—'}
                           </Text>
                           <Text size="xs" c="dimmed">
