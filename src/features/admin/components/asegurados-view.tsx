@@ -12,7 +12,6 @@ import { SectionScopeFilter } from './section-scope-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useLinkedClient } from '../hooks/use-linked-client'
-import { useRole } from '../hooks/use-role'
 import { usePlanFeature } from '../hooks/use-billing'
 import { OverinsuranceModal } from './overinsurance-modal'
 import {
@@ -172,13 +171,13 @@ export function AseguradosView() {
   const [page, setPage] = useState(1)
   // The open file; `?cliente=ID` (a link of the assistant) opens it too.
   const { selectedId, open: setSelectedId, close: closeClient } = useLinkedClient()
-  // «Sobreseguros»: whoever manages the organization, when its plan includes the report (known, never guessed).
+  // «Sobreseguros»: every role of the organization, when its plan includes the report (known, never guessed). The API
+  // gives an administrator only the policies of their own codes.
   const [overinsuranceOpen, setOverinsuranceOpen] = useState(false)
-  const { canManageOrg } = useRole()
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const tenantEnabled = useTenantQueriesEnabled()
-  const overinsurance = usePlanFeature('overinsurance_report', tenantEnabled && canManageOrg)
-  const showOverinsurance = canManageOrg && overinsurance.known && overinsurance.included
+  const overinsurance = usePlanFeature('overinsurance_report', tenantEnabled)
+  const showOverinsurance = overinsurance.known && overinsurance.included
 
   const handleScope = (value: ScopeFilterValue) => {
     setScope(value)
