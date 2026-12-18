@@ -40,9 +40,9 @@ import { useAssistantRecord } from '../context/assistant-context'
 
 type InboxFilter = 'all' | 'unread' | 'pending' | 'taken'
 
-const FILTERS: { key: InboxFilter; label: string }[] = [
+const FILTERS: { key: InboxFilter; label: string; help?: string }[] = [
   { key: 'all', label: 'Todos' },
-  { key: 'unread', label: 'No leídos' },
+  { key: 'unread', label: 'No leídos', help: 'chat-no-leidos' },
   { key: 'pending', label: 'Pendientes' },
   { key: 'taken', label: 'Tomados' },
 ]
@@ -232,6 +232,7 @@ export function InboxView() {
               <button
                 key={f.key}
                 type="button"
+                data-help={f.help}
                 onClick={() => setFilter(f.key)}
                 className={cn(
                   'flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13.5px] transition-colors',
