@@ -29,7 +29,6 @@ import { usePhoneNumbers, usePhoneNumberMutations } from '../hooks/use-phone-num
 import { useNumberAssistant } from '../hooks/use-number-assistant'
 import { numberLabel } from '../lib/number-label'
 import { NumberAssistantSheet } from './number-assistant-sheet'
-import { MetaPortfolioLine } from './meta-portfolio-line'
 import { numberSetupFrom } from './number-setup-fields'
 import { useLinkedId } from '../hooks/use-panel-link'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
@@ -87,14 +86,13 @@ function DisconnectedNotice({ numbers }: { numbers: AdminPhoneNumber[] }) {
   )
 }
 
-/** Days ahead of the lapse from which the panel offers to renew the connection. */
-const RENEW_WINDOW_DAYS = 14
-
-/** A connected number whose permission lapses within the window (and has not lapsed yet). */
+/**
+ * A connected number still on a permission that lapses (and has not lapsed yet). Since 19/12/2026 Meta issues
+ * permissions that never expire (`connectionExpiresAt` null), so one Reconectar takes a number off this list for good.
+ */
 function expiresSoon(n: AdminPhoneNumber, now: number): boolean {
   if (n.disconnectedAt || !n.isActive || !n.connectionExpiresAt) return false
-  const left = Date.parse(n.connectionExpiresAt) - now
-  return left > 0 && left <= RENEW_WINDOW_DAYS * 24 * 60 * 60 * 1000
+  return Date.parse(n.connectionExpiresAt) > now
 }
 
 /** When each number stops working for the platform, and how to renew it before. */
@@ -108,32 +106,32 @@ function ExpiringNotice({ numbers }: { numbers: AdminPhoneNumber[] }) {
       icon={<AlertTriangle className="size-4" />}
       title={
         <Text component="h2" fz={14} fw={600}>
-          La conexión con WhatsApp vence pronto
+          Renová la conexión con WhatsApp
         </Text>
       }
     >
       <ul className="flex flex-col gap-1 text-[13px] text-ink-3">
         {numbers.map(n => (
           <li key={n.id}>
-            <span className="font-medium text-ink">{numberLabel(n)}</span> deja de funcionar en el panel el{' '}
-            <span className="font-mono tabular-nums">{formatMoment(n.connectionExpiresAt as string)}</span>.
+            <span className="font-medium text-ink">{numberLabel(n)}</span> vence el{' '}
+            <span className="font-mono tabular-nums">{formatMoment(n.connectionExpiresAt as string)}</span>
           </li>
         ))}
       </ul>
       <Text size="sm" c="dimmed" mt="xs">
-        Meta da el permiso para usar el número desde la plataforma por 60 días. Cuando vence, el bot no recibe ni
-        responde mensajes hasta que se reconecte, aunque en WhatsApp el número siga bien. Para renovarlo antes, tocá{' '}
-        <span className="font-medium text-ink">Reconectar número</span> y aceptá en la ventana de Meta: normalmente no
-        pide escanear el código QR y no se pierden chats, consumo ni configuración.
+        Estos números tienen el permiso de Meta de 60 días: cuando vence, el bot no recibe ni responde mensajes hasta
+        que se reconecte, aunque en WhatsApp el número siga bien. Reconectá cada uno una vez con{' '}
+        <span className="font-medium text-ink">Reconectar número</span> y aceptá en la ventana de Meta: la conexión
+        nueva ya no vence. Normalmente no pide escanear el código QR y no se pierden chats, consumo ni configuración.
       </Text>
     </Alert>
   )
 }
 
 /**
- * Meta's signup with the branch and the assistant asked first. Reconnecting the
- * only number Meta dropped (or whose connection is about to lapse), the form comes filled with what that number answers
- * with today, so the office does not retype it and nothing it had is lost.
+ * Meta's signup with the branch and the assistant asked first. Reconnecting a number Meta dropped (or whose
+ * connection lapses), the form comes filled with what that number answers with today, so the office does not retype
+ * it and nothing it had is lost. With several to reconnect, the office picks which one first.
  */
 function ConnectNumber({
   dropped,
@@ -142,18 +140,35 @@ function ConnectNumber({
   dropped: AdminPhoneNumber[]
   responsibleProducerCodeId?: number
 }) {
-  const only = dropped.length === 1 ? dropped[0] : null
+  const [pickedId, setPickedId] = useState<number | null>(null)
+  const only = dropped.length === 1 ? dropped[0] : (dropped.find(n => n.id === pickedId) ?? dropped[0] ?? null)
   const { data } = useNumberAssistant(only?.id ?? null)
   const initial =
     only && data?.id === only.id ? { branchName: data.branchName ?? '', setup: numberSetupFrom(data) } : undefined
   return (
-    <ConectarWhatsapp
-      // Remounted once the number's data arrives, so the form starts filled.
-      key={initial ? `reconnect-${only?.id}` : 'connect'}
-      initial={initial}
-      responsibleProducerCodeId={responsibleProducerCodeId}
-      label={dropped.length > 0 ? 'Reconectar número' : undefined}
-    />
+    <div className="flex flex-col gap-3">
+      {dropped.length > 1 && (
+        <Select
+          id="reconnect-number"
+          data-help="reconnect-number"
+          label="Número a reconectar"
+          description="Elegí el mismo número en la ventana de Meta. Después seguí con el próximo."
+          w="fit-content"
+          miw={260}
+          allowDeselect={false}
+          value={only ? String(only.id) : null}
+          onChange={value => value && setPickedId(Number(value))}
+          data={dropped.map(n => ({ value: String(n.id), label: numberLabel(n) }))}
+        />
+      )}
+      <ConectarWhatsapp
+        // Remounted once the number's data arrives, so the form starts filled.
+        key={initial ? `reconnect-${only?.id}` : 'connect'}
+        initial={initial}
+        responsibleProducerCodeId={responsibleProducerCodeId}
+        label={dropped.length > 0 ? 'Reconectar número' : undefined}
+      />
+    </div>
   )
 }
 
@@ -363,7 +378,13 @@ export function NumerosView() {
   const totalMessages = (numbers ?? []).reduce((sum, n) => sum + n.usage.messages, 0)
   const disconnected = (numbers ?? []).filter(n => n.disconnectedAt)
   // Renewing ahead is the same Reconectar, offered while nothing is down.
-  const expiring = disconnected.length > 0 ? [] : (numbers ?? []).filter(n => expiresSoon(n, now))
+  // Soonest first: the reconnect picker starts on the one that lapses next.
+  const expiring =
+    disconnected.length > 0
+      ? []
+      : (numbers ?? [])
+          .filter(n => expiresSoon(n, now))
+          .sort((a, b) => Date.parse(a.connectionExpiresAt as string) - Date.parse(b.connectionExpiresAt as string))
   const toReconnect = disconnected.length > 0 ? disconnected : expiring
   const columns = canManageOrg ? 5 : 4
 
@@ -524,7 +545,6 @@ export function NumerosView() {
                         <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
                           {n.phoneNumberId}
                         </span>
-                        <MetaPortfolioLine portfolio={n.portfolio} />
                         <div className="mt-1.5 flex flex-wrap gap-1">
                           {n.disconnectedAt && (
                             <Badge
