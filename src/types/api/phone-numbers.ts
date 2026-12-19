@@ -69,6 +69,11 @@ export interface AdminPhoneNumber {
   disconnectReason: string | null
   /** The reason in plain words, for the office. */
   disconnectReasonLabel: string | null
+  /**
+   * When Meta's permission to use the number lapses (60 days after it was last connected; null = never).
+   * Once it lapses the number goes mute until it is reconnected.
+   */
+  connectionExpiresAt?: string | null
   /** Null until Meta was read (it is read at onboarding and once a day). */
   portfolio?: MetaPortfolio | null
   responsibleCode: PhoneNumberCodeRef | null
