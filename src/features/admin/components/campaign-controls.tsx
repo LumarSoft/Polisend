@@ -1,6 +1,6 @@
 import { Lightbulb, Lock, Users } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Group, Paper, Switch, Text } from '@mantine/core'
+import { Badge, Group, Paper, Skeleton, Switch, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { Campaign } from '@/types/api/campaigns'
 import { useCampaignSettingsActions } from '../hooks/use-campaigns'
@@ -67,7 +67,9 @@ export function CampaignSwitch({ campaign }: { campaign: Campaign }) {
 }
 
 /** Where the campaign stands: its plan, how many clients it finds, its benefit and Meta's review. */
-export function CampaignChips({ campaign }: { campaign: Campaign }) {
+export function CampaignChips({ campaign, found }: { campaign: Campaign; found?: number | null }) {
+  // How many it finds comes with the campaign's list; an older API still sends it with the campaign.
+  const clients = found ?? campaign.candidates
   if (!campaign.plan.included) {
     return (
       <Group gap={6}>
@@ -84,12 +86,14 @@ export function CampaignChips({ campaign }: { campaign: Campaign }) {
   const review = campaignReview(campaign.templates)
   return (
     <Group gap={6}>
-      <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" leftSection={<Users className="size-3" />}>
-        <span className="font-mono tabular-nums">
-          {campaign.candidates === 1 ? '1' : campaign.candidates.toLocaleString('es-AR')}
-        </span>{' '}
-        {campaign.candidates === 1 ? 'cliente' : 'clientes'}
-      </Badge>
+      {clients == null ? (
+        <Skeleton h={20} w={92} radius="sm" aria-label="Contando clientes…" />
+      ) : (
+        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" leftSection={<Users className="size-3" />}>
+          <span className="font-mono tabular-nums">{clients.toLocaleString('es-AR')}</span>{' '}
+          {clients === 1 ? 'cliente' : 'clientes'}
+        </Badge>
+      )}
       <Badge variant="light" color="violet" size="sm" radius="sm" tt="none">
         <span className="font-mono tabular-nums">{campaign.discountPercent}%</span> de beneficio
       </Badge>

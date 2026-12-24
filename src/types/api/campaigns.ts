@@ -91,8 +91,8 @@ export interface Campaign {
   ready: boolean
   /** byRole: the plans include it but the user's role has it off (missing from an older API). */
   plan: { included: boolean; availableIn: string | null; byRole?: boolean }
-  /** Clients the campaign finds now, in the user's scope. */
-  candidates: number
+  /** Clients the campaign finds now, in the user's scope; null when the list was asked without counting. */
+  candidates: number | null
   /** The message rendered with the example values. */
   preview: string
   updatedAt: string | null
@@ -224,7 +224,10 @@ export interface CampaignFilterOption<T extends string = string> {
 
 export interface CampaignCandidatesResponse {
   data: CampaignCandidate[]
+  /** The rows after the search and the filters. */
   total: number
+  /** Everyone the campaign finds in this scope, whatever the search and the filters leave out. Missing from an older API. */
+  found?: number
   page: number
   pageSize: number
   totalPages: number
