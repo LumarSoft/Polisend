@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useInboxConversations } from '../hooks/use-inbox-conversations'
 import { InboxList } from './inbox-list'
+import { InboxLoadError } from './inbox-load-error'
 import { InboxThread } from './inbox-thread'
 import { ChatStartDialog } from './chat-start-dialog'
 import { AseguradoSheet } from './asegurado-sheet'
@@ -109,7 +110,14 @@ export function InboxView() {
   // while a zone change left it without a principal.
   const { isOwnerSession } = useActingPrincipal()
   const tenantEnabled = useTenantQueriesEnabled()
-  const { data: conversations = [], isLoading } = useInboxConversations(undefined, search, scope, tenantEnabled)
+  const {
+    data: loaded,
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useInboxConversations(undefined, search, scope, tenantEnabled)
+  const conversations = loaded ?? []
   // Emptying the whole inbox is the SuperAdmin's (or the Owner's acting in the organization): the API refuses anyone else.
   const { canManageOrg } = useRole()
 
@@ -254,9 +262,17 @@ export function InboxView() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto">
+          {isError && (
+            <InboxLoadError
+              subject="los chats"
+              stale={loaded !== undefined}
+              retrying={isFetching}
+              onRetry={() => void refetch()}
+            />
+          )}
           {isLoading ? (
             <InboxListSkeleton />
-          ) : (
+          ) : isError && loaded === undefined ? null : (
             <InboxList
               conversations={filtered}
               selectedId={selectedId}
