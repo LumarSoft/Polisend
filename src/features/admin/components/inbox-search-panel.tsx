@@ -71,7 +71,7 @@ export function InboxSearchPanel({ messages, query, onQueryChange, onSelect, onC
                     className="flex w-full flex-col gap-0.5 border-b border-(--wa-line) px-5 py-3 text-left hover:bg-(--wa-hover)"
                   >
                     <span className="text-[12.5px] text-(--wa-text-2)">
-                      {listTime(message.createdAt)} · {senderLabel(message.role)}
+                      {listTime(message.createdAt)} · {senderLabel(message)}
                     </span>
                     <span className="line-clamp-2 text-[14px] leading-5 text-(--wa-text)">
                       {splitByQuery(snippet, query).map((part, i) =>

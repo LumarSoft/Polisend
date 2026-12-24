@@ -33,6 +33,8 @@ export interface InboxConversation {
 
 export interface InboxLastMessage {
   role: InboxMessage['role']
+  /** See InboxMessage.source (absent on older APIs). */
+  source?: InboxMessage['source']
   /** One line, cut at 120 characters. */
   content: string
   mediaType: 'image' | 'audio' | 'file' | null
@@ -48,6 +50,12 @@ export interface UpdateInboxContactRequest {
 export interface InboxMessage {
   id: number
   role: 'user' | 'assistant' | 'agent'
+  /**
+   * Where an "assistant" message came from: the bot ("live"), an employee
+   * writing in the number's own WhatsApp app ("app_echo"), or the history
+   * imported when the number joined ("history").
+   */
+  source?: 'live' | 'app_echo' | 'history' | null
   content: string
   createdAt: string
   // Outgoing messages: what Meta reported after taking them (null until it does,

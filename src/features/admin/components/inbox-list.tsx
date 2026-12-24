@@ -36,7 +36,7 @@ function Preview({ message }: { message: InboxLastMessage }) {
 
   return (
     <>
-      {message.role !== 'user' && <span className="shrink-0">{senderLabel(message.role)}:</span>}
+      {message.role !== 'user' && <span className="shrink-0">{senderLabel(message, true)}:</span>}
       {Icon && <Icon className="size-4 shrink-0" />}
       <span className="truncate">{caption || media?.label || message.content}</span>
     </>
