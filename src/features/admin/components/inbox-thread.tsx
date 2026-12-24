@@ -29,7 +29,13 @@ import { useInboxActions } from '../hooks/use-inbox-actions'
 import { useChatScroll } from '../hooks/use-chat-scroll'
 import type { InboxConversation, UpdateInboxContactRequest } from '@/types/api/inbox'
 import { consultedClientLabel, contactDisplayName, formatPhone, hasContactName } from '../lib/inbox-contact'
-import { firstUnreadId, OUTGOING_FILE_ACCEPT, outgoingFileProblem, isSameDay } from '../lib/inbox-format'
+import {
+  firstUnreadId,
+  isSameDay,
+  messageSender,
+  OUTGOING_FILE_ACCEPT,
+  outgoingFileProblem,
+} from '../lib/inbox-format'
 import { ApiError } from '@/lib/api-client'
 import { InboxAttachmentPreview } from './inbox-attachment-preview'
 import { InboxAvatar } from './inbox-avatar'
@@ -412,7 +418,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                 const prev = messages[i - 1]
                 const newDay = !prev || !isSameDay(prev.createdAt, msg.createdAt)
                 const unreadStart = msg.id === unreadFromId
-                const first = newDay || unreadStart || prev.role !== msg.role
+                const first = newDay || unreadStart || messageSender(prev) !== messageSender(msg)
                 return (
                   <Fragment key={msg.id}>
                     {newDay && <DayDivider iso={msg.createdAt} />}

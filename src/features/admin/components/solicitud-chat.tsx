@@ -8,7 +8,7 @@ import { WhatsAppIcon } from '@/components/ui/brand-icons'
 import type { InboxMessage } from '@/types/api/inbox'
 import type { SolicitudConversation, SolicitudDetail, SolicitudKind } from '@/types/api/solicitudes'
 import { useSolicitudMessages } from '../hooks/use-solicitudes'
-import { isSameDay, messageTime } from '../lib/inbox-format'
+import { isSameDay, messageSender, messageTime } from '../lib/inbox-format'
 import { inboxConversationHref } from './inbox-view'
 import { DayDivider, InboxMessageBubble, InboxNotice } from './inbox-message-bubble'
 import { PanelState } from './panel-ui'
@@ -163,7 +163,7 @@ function ChatThread({
           {messages.map((msg, i) => {
             const prev = messages[i - 1]
             const newDay = !prev || !isSameDay(prev.createdAt, msg.createdAt)
-            const first = newDay || i === markerAt || prev.role !== msg.role
+            const first = newDay || i === markerAt || messageSender(prev) !== messageSender(msg)
             return (
               <Fragment key={msg.id}>
                 {i === markerAt && <CreatedMarker ref={markerRef} iso={createdAt} />}

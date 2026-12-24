@@ -49,10 +49,30 @@ export function isMediaPlaceholder(content: string): boolean {
   return /^\[[^\]]*\]$/.test(content.trim())
 }
 
-export function senderLabel(role: InboxMessage['role']): string {
-  if (role === 'agent') return 'Asesor'
-  if (role === 'assistant') return 'Bot'
-  return 'Cliente'
+export type MessageSender = 'customer' | 'bot' | 'panel' | 'app'
+
+/**
+ * Who wrote a message. The bot and the office's own WhatsApp app both store
+ * the role "assistant": only `source` tells them apart, and reading the role
+ * alone showed an employee's reply from her phone as written by the bot.
+ */
+export function messageSender(message: Pick<InboxMessage, 'role' | 'source'>): MessageSender {
+  if (message.role === 'user') return 'customer'
+  if (message.role === 'agent') return 'panel'
+  return message.source === 'app_echo' ? 'app' : 'bot'
+}
+
+const SENDER_LABEL: Record<MessageSender, string> = {
+  customer: 'Cliente',
+  bot: 'Bot',
+  panel: 'Asesor',
+  app: 'Asesor · app de WhatsApp',
+}
+
+/** `short` is for the chat list, where the preview has one narrow line. */
+export function senderLabel(message: Pick<InboxMessage, 'role' | 'source'>, short = false): string {
+  const sender = messageSender(message)
+  return short && sender === 'app' ? SENDER_LABEL.panel : SENDER_LABEL[sender]
 }
 
 const REPLY_BUTTONS_LINE = /^(\[[^\]\n]+\]\s*)+$/

@@ -8,8 +8,10 @@ import {
   dayLabel,
   fileSize,
   isMediaPlaceholder,
+  messageSender,
   messageTime,
   senderLabel,
+  type MessageSender,
   splitReplyButtons,
 } from '../lib/inbox-format'
 import { InboxAudio } from './inbox-audio'
@@ -25,10 +27,11 @@ function fileExtension(name: string): string {
 }
 
 // Sender name colours on outgoing bubbles, like participant names in a WhatsApp group.
-const SENDER_COLOR: Record<InboxMessage['role'], string> = {
-  user: 'text-(--wa-green-dark)',
-  assistant: 'text-(--wa-author-assistant)',
-  agent: 'text-(--wa-author-agent)',
+const SENDER_COLOR: Record<MessageSender, string> = {
+  customer: 'text-(--wa-green-dark)',
+  bot: 'text-(--wa-author-assistant)',
+  panel: 'text-(--wa-author-agent)',
+  app: 'text-(--wa-author-agent)',
 }
 
 /**
@@ -123,7 +126,8 @@ export function InboxMessageBubble({
   const isImage = message.media?.mimeType.startsWith('image/') ?? false
   const isAudio = message.media?.mimeType.startsWith('audio/') ?? false
   const caption = isMediaPlaceholder(message.content) ? '' : message.content
-  const { body, buttons } = message.role === 'assistant' ? splitReplyButtons(caption) : { body: caption, buttons: [] }
+  const sender = messageSender(message)
+  const { body, buttons } = sender === 'bot' ? splitReplyButtons(caption) : { body: caption, buttons: [] }
   const time = messageTime(message.createdAt)
 
   return (
@@ -151,11 +155,11 @@ export function InboxMessageBubble({
             <p
               className={cn(
                 'text-[12.8px] font-medium leading-[22px]',
-                SENDER_COLOR[message.role],
+                SENDER_COLOR[sender],
                 isImage && 'px-1.5',
               )}
             >
-              {senderLabel(message.role)}
+              {senderLabel(message)}
             </p>
           )}
 
