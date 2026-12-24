@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import {
   AlertCircle,
@@ -655,7 +655,14 @@ function OutcomeDialog({
 }
 
 /** "Clientes": who the campaign finds, so the office ticks whom to write to and follows each one. */
-export function CampaignClientsTab({ campaign }: { campaign: Campaign }) {
+export function CampaignClientsTab({
+  campaign,
+  onFound,
+}: {
+  campaign: Campaign
+  /** Told how many clients the campaign finds in all, each time the list answers. */
+  onFound?: (count: number) => void
+}) {
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput, 350)
   const [scope, setScope] = useScopeFilterState()
@@ -705,6 +712,10 @@ export function CampaignClientsTab({ campaign }: { campaign: Campaign }) {
     campaign.plan.included,
   )
   const { send, mark, optOut, optIn, createTasks, assign, updateOpportunity } = useCampaignActions(campaign.kind)
+  const foundNow = data?.found
+  useEffect(() => {
+    if (foundNow !== undefined) onFound?.(foundNow)
+  }, [foundNow, onFound])
   const { data: people = [] } = useTaskPeople()
   const blocked = sendBlockedReason(campaign)
 

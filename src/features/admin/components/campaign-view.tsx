@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { Info } from 'lucide-react'
 import { Alert, Group, Paper, Skeleton, Tabs, Text } from '@mantine/core'
@@ -75,6 +76,10 @@ export function CampaignView({ kind }: { kind: CampaignKind }) {
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const { data, isLoading, isError } = useCampaigns(useTenantQueriesEnabled())
   const [tab, setTab] = useUrlTab<DetailTab>(['clientes', 'mensaje', 'resultados'], 'clientes')
+  // How many clients the campaign finds, as its list last said. Kept with the campaign it belongs to: the same
+  // component serves every campaign's page.
+  const [found, setFound] = useState<{ kind: CampaignKind; count: number } | null>(null)
+  const reportFound = useCallback((count: number) => setFound({ kind, count }), [kind])
 
   const campaign = data?.campaigns.find(c => c.kind === kind) ?? null
   const blocked = campaign ? sendBlockedReason(campaign) : null
@@ -112,7 +117,7 @@ export function CampaignView({ kind }: { kind: CampaignKind }) {
         {campaign && (
           <>
             <div className="mt-3">
-              <CampaignChips campaign={campaign} />
+              <CampaignChips campaign={campaign} found={found?.kind === kind ? found.count : null} />
             </div>
             <AskAssistantButton
               className="mt-3"
@@ -143,7 +148,7 @@ export function CampaignView({ kind }: { kind: CampaignKind }) {
                 <Tabs.Tab value="resultados">Resultados</Tabs.Tab>
               </Tabs.List>
               <Tabs.Panel value="clientes" pt="md">
-                <CampaignClientsTab campaign={campaign} />
+                <CampaignClientsTab campaign={campaign} onFound={reportFound} />
               </Tabs.Panel>
               <Tabs.Panel value="mensaje" pt="md">
                 <CampaignMessageTab key={campaign.updatedAt ?? ''} campaign={campaign} />

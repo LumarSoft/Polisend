@@ -53,8 +53,12 @@ function buildResultsQuery(params: CampaignResultsQuery): string {
 }
 
 export const campaignsService = {
+  /**
+   * The campaigns' set-up, without counting whom each one finds: that count reads the whole portfolio once per
+   * campaign, and a campaign's page gets its own from its list (`found` of `candidates`).
+   */
   list(token: string): Promise<CampaignsResponse> {
-    return apiRequest<CampaignsResponse>('/admin/campaigns', { token })
+    return apiRequest<CampaignsResponse>('/admin/campaigns?counts=false', { token })
   },
 
   /** A new body goes to Meta for review; the percentage and the settings do not. */
