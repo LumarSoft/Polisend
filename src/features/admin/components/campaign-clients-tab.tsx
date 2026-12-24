@@ -152,11 +152,12 @@ function AutoPlanNote({ candidate }: { candidate: CampaignCandidate }) {
       </Text>
     )
   }
+  const at = new Date(auto.sendAt)
   const when = auto.due
     ? 'en minutos'
-    : `el ${new Date(auto.sendAt).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+    : `el ${at.toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })} a las ${at.toLocaleTimeString('es-AR', { hour: 'numeric', minute: '2-digit', hour12: false })}`
   return (
-    <Text size="xs" c="violet" mt={4} className="inline-flex items-center gap-1">
+    <Text size="xs" c="violet" mt={4} className="flex items-center gap-1">
       <Clock className="size-3" />
       {auto.step === 2 ? 'Segundo mensaje' : 'Sale solo'} {when}
     </Text>
