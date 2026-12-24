@@ -75,6 +75,33 @@ export function senderLabel(message: Pick<InboxMessage, 'role' | 'source'>, shor
   return short && sender === 'app' ? SENDER_LABEL.panel : SENDER_LABEL[sender]
 }
 
+/** How long after a reply from the number's own WhatsApp app the thread warns that someone else is on the chat. */
+export const APP_REPLY_NOTICE_MS = 10 * 60_000
+
+/**
+ * When someone is answering this chat from the number's own WhatsApp app: the time of their last
+ * message if the office's latest word came from there, less than ten minutes ago. Null once the
+ * panel answers after it (whoever writes here has already seen it) or the bot is back on the chat.
+ */
+export function recentAppReplyAt(
+  messages: Pick<InboxMessage, 'role' | 'source' | 'createdAt'>[],
+  now: number,
+): string | null {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const sender = messageSender(messages[i])
+    if (sender === 'customer') continue
+    if (sender !== 'app') return null
+    return now - new Date(messages[i].createdAt).getTime() <= APP_REPLY_NOTICE_MS ? messages[i].createdAt : null
+  }
+  return null
+}
+
+/** "hace menos de un minuto" / "hace 4 min", for something that happened minutes ago. */
+export function minutesAgo(iso: string, now: number): string {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000)
+  return minutes < 1 ? 'hace menos de un minuto' : `hace ${minutes} min`
+}
+
 const REPLY_BUTTONS_LINE = /^(\[[^\]\n]+\]\s*)+$/
 
 /**

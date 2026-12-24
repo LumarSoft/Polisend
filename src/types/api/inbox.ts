@@ -12,6 +12,11 @@ export interface InboxConversation {
   handedOverAt: string | null
   lastMessageAt: string | null
   lastInboundMessageAt?: string | null
+  /**
+   * Latest message an employee sent from the number's own WhatsApp app after the chat was taken in
+   * the panel (absent on older APIs, null when there is none or nobody took it).
+   */
+  lastAppReplyAt?: string | null
   unreadCount: number
   lastReadAt: string | null
   customerMessageCount: number
