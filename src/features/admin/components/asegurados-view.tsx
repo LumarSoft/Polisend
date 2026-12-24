@@ -17,7 +17,7 @@ import { OverinsuranceModal } from './overinsurance-modal'
 import {
   clientStatus,
   cuotaPaymentStatus,
-  formatDate,
+  formatCalendarDay,
   initials,
   nearestExpiry,
   ramoSummary,
@@ -87,7 +87,7 @@ function NextExpiryCell({ polizas }: { polizas: AdminClientSummary['policies'] }
         <div
           className={`font-mono whitespace-nowrap tabular-nums ${soon ? 'font-medium text-amber-700 dark:text-amber' : 'text-ink-3'}`}
         >
-          {formatDate(expiry.date.toISOString())}
+          {formatCalendarDay(expiry.date.toISOString())}
         </div>
         <Text size="xs" c="dimmed">
           {relativeDays(expiry.daysLeft)}

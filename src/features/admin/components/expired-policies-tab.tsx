@@ -29,7 +29,7 @@ import type {
 import { usePlanFeature } from '../hooks/use-billing'
 import { useExpiredPolicies, useExpiredPolicyActions } from '../hooks/use-expired-policies'
 import { useProfile } from '../hooks/use-profile'
-import { formatDate, initials, policyName, RISK_LABELS, RiskIcon } from '../lib/asegurados-ui'
+import { formatCalendarDay, formatDate, initials, policyName, RISK_LABELS, RiskIcon } from '../lib/asegurados-ui'
 import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
 import { InboxMessageText } from './inbox-message-text'
 import { PanelState } from './panel-ui'
@@ -65,7 +65,7 @@ function noticeText(policy: ExpiredPolicy, orgName: string): string {
   const name = policy.client.firstName.split(/\s+/)[0] || policy.client.firstName
   return (
     `Hola ${name}, te escribimos de ${orgName}, tu productor de seguros. ` +
-    `Tu póliza ${policy.certificateNumber} (${itemOf(policy)}) venció el ${formatDate(policy.validTo)}. ` +
+    `Tu póliza ${policy.certificateNumber} (${itemOf(policy)}) venció el ${formatCalendarDay(policy.validTo)}. ` +
     `Si querés renovarla o cotizar otra opción, respondé este mensaje y te ayudamos.`
   )
 }
@@ -258,7 +258,7 @@ function ExpiredPolicyRow({
           {expiredLabel(policy.daysExpired)}
         </Text>
         <Text size="xs" c="dimmed" className="font-mono tabular-nums">
-          {formatDate(policy.validTo)}
+          {formatCalendarDay(policy.validTo)}
         </Text>
       </Table.Td>
 

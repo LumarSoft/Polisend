@@ -28,7 +28,7 @@ import { cn } from '@/lib/utils'
 import { useInboxMessages } from '../hooks/use-inbox-messages'
 import { useInboxActions } from '../hooks/use-inbox-actions'
 import { useChatScroll } from '../hooks/use-chat-scroll'
-import type { InboxConversation, UpdateInboxContactRequest } from '@/types/api/inbox'
+import type { InboxConversation, InboxMessage, UpdateInboxContactRequest } from '@/types/api/inbox'
 import { consultedClientLabel, contactDisplayName, formatPhone, hasContactName } from '../lib/inbox-contact'
 import {
   firstUnreadId,
@@ -45,6 +45,7 @@ import { InboxAvatar } from './inbox-avatar'
 import { BlockedClaimBadge } from './blocked-claim-badge'
 import { InboxContactDialog } from './inbox-contact-dialog'
 import { DayDivider, InboxMessageBubble, InboxNotice } from './inbox-message-bubble'
+import { InboxLoadError } from './inbox-load-error'
 import { InboxSearchPanel } from './inbox-search-panel'
 import { ChatStartDialog } from './chat-start-dialog'
 import { CHAT_START_NEEDS_POLICY, useStartChat } from '../hooks/use-chat-start'
@@ -98,6 +99,9 @@ const EMOJIS = [
   '📌',
 ]
 
+/** One empty list for every render while the messages are not there yet. */
+const EMPTY_MESSAGES: InboxMessage[] = []
+
 interface Props {
   conversation: InboxConversation
   onOpenClient: (clientId: number) => void
@@ -105,7 +109,8 @@ interface Props {
 }
 
 export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
-  const { data: messages = [], isLoading } = useInboxMessages(conversation.id)
+  const { data: loadedMessages, isLoading, isError, isFetching, refetch } = useInboxMessages(conversation.id)
+  const messages = loadedMessages ?? EMPTY_MESSAGES
   const { takeover, release, sendMessage, sendMedia, updateContact } = useInboxActions(conversation.id)
   const { containerProps, contentRef, anchorRef, atBottom, unseen, scrollToBottom, scrollToMessage } = useChatScroll(
     messages.length,
@@ -410,6 +415,15 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
           </div>
         )}
 
+        {isError && (
+          <InboxLoadError
+            subject="los mensajes"
+            stale={loadedMessages !== undefined}
+            retrying={isFetching}
+            onRetry={() => void refetch()}
+          />
+        )}
+
         {/* Messages */}
         <div className="wa-wallpaper relative min-h-0 flex-1">
           <div {...containerProps} className="h-full overflow-y-auto">
@@ -419,7 +433,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                   <Loader2 className="size-5 animate-spin text-(--wa-icon)" />
                 </div>
               )}
-              {!isLoading && messages.length === 0 && (
+              {!isLoading && !isError && messages.length === 0 && (
                 <InboxNotice>Todavía no hay mensajes en esta conversación.</InboxNotice>
               )}
               {messages.map((msg, i) => {
