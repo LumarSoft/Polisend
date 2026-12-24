@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { RefreshCw, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Button, Checkbox, Group, Modal, Paper, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Badge, Button, Checkbox, Group, Modal, Paper, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { Campaign, CampaignTemplate } from '@/types/api/campaigns'
 import { pickedOptions, useCampaignEditor } from '../hooks/use-campaign-editor'
@@ -164,7 +164,18 @@ export function CampaignMessageTab({ campaign }: { campaign: Campaign }) {
               classNames={{ input: 'font-mono tabular-nums' }}
             />
             {campaign.settingFields.map(field =>
-              field.type === 'options' ? (
+              field.type === 'boolean' ? (
+                <Switch
+                  key={field.key}
+                  data-help={`campana-${field.key}`}
+                  className="sm:col-span-2"
+                  size="sm"
+                  label={field.label}
+                  description={field.help}
+                  checked={settings[field.key] === 'true'}
+                  onChange={e => setSetting(field.key, String(e.currentTarget.checked))}
+                />
+              ) : field.type === 'options' ? (
                 <fieldset key={field.key} className="flex flex-col gap-2 sm:col-span-2">
                   <legend className="mb-2 text-sm leading-none font-medium">{field.label}</legend>
                   <Group gap="lg" className="gap-y-2">

@@ -1,16 +1,11 @@
 import { useRef, useState } from 'react'
-import type {
-  Campaign,
-  CampaignSettingField,
-  CampaignSettingValue,
-  UpdateCampaignRequest,
-} from '@/types/api/campaigns'
+import type { Campaign, CampaignSettingField, CampaignSettingValue, UpdateCampaignRequest } from '@/types/api/campaigns'
 import { useCampaignSettingsActions } from './use-campaigns'
 import { exampleValues, parseCodes, parseDays, renderMessage } from '../lib/campaigns-format'
 
 type SettingValue = CampaignSettingValue
 
-/** A setting as the input holds it: numbers as typed, lists (codes, days, options) as comma-separated text. */
+/** A setting as the input holds it: numbers as typed, lists (codes, days, options) as comma-separated text, a switch as 'true' or 'false'. */
 function settingText(value: SettingValue | undefined): string {
   if (Array.isArray(value)) return value.join(', ')
   return value == null ? '' : String(value)
@@ -29,6 +24,7 @@ const parseList = (text: string) =>
     .filter(Boolean)
 
 function settingValue(field: CampaignSettingField, text: string): SettingValue {
+  if (field.type === 'boolean') return text === 'true'
   if (field.type === 'codes') return parseCodes(text)
   if (field.type === 'days') return parseDays(text)
   if (field.type === 'options') return pickedOptions(field, text)
@@ -42,6 +38,7 @@ function sameSetting(a: SettingValue | undefined, b: SettingValue): boolean {
 
 /** Why a setting cannot be saved as typed, or null. */
 function settingError(field: CampaignSettingField, text: string): string | null {
+  if (field.type === 'boolean') return null
   if (field.type === 'codes') return parseCodes(text).length ? null : `${field.label}: poné al menos un código.`
   if (field.type === 'options') {
     return pickedOptions(field, text).length ? null : `${field.label}: elegí al menos una opción.`
