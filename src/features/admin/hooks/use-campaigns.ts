@@ -15,7 +15,7 @@ import { useAuth } from '../context/auth-context'
 /** While a campaign message waits for Meta, the list asks again every minute. */
 const PENDING_REFRESH_MS = 60_000
 
-/** The organization's five campaigns, with their message, review status and how many clients each finds. */
+/** The organization's five campaigns, with their message and review status (how many clients each finds comes with its list). */
 export function useCampaigns(enabled = true) {
   const { token } = useAuth()
 
