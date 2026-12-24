@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import {
+  AlertTriangle,
   ArrowLeft,
   ChevronDown,
   IdCard,
@@ -33,8 +34,10 @@ import {
   firstUnreadId,
   isSameDay,
   messageSender,
+  minutesAgo,
   OUTGOING_FILE_ACCEPT,
   outgoingFileProblem,
+  recentAppReplyAt,
 } from '../lib/inbox-format'
 import { ApiError } from '@/lib/api-client'
 import { InboxAttachmentPreview } from './inbox-attachment-preview'
@@ -119,6 +122,9 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
   // The office wrote last, less than a day ago, and the client has not answered
   // since: another message to retake the chat would only repeat it.
   const [awaitingReply, setAwaitingReply] = useState(false)
+  // Someone else is answering this chat from the number's own WhatsApp app ("hace 2 min"): on
+  // 23/12/2026 two employees answered the same customer, one here and one from her phone.
+  const [appReplyAgo, setAppReplyAgo] = useState<string | null>(null)
   const [resuming, setResuming] = useState(false)
   const resume = useStartChat()
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -142,6 +148,8 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
           (lastUserMsg === undefined || now - new Date(lastUserMsg.createdAt).getTime() > TWENTY_FOUR_HOURS_MS),
       )
       setAwaitingReply(last?.role === 'agent' && now - new Date(last.createdAt).getTime() <= TWENTY_FOUR_HOURS_MS)
+      const appReplyAt = recentAppReplyAt(messages, now)
+      setAppReplyAgo(appReplyAt ? minutesAgo(appReplyAt, now) : null)
     }
     const first = setTimeout(check, 0)
     const interval = setInterval(check, 60_000)
@@ -484,6 +492,19 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
         {/* Composer */}
         {humanAttention ? (
           <footer className="shrink-0 bg-(--wa-panel)">
+            {appReplyAgo && (
+              <p
+                role="status"
+                data-help="chat-aviso-app"
+                className="flex items-start justify-center gap-2 border-t border-(--wa-line) bg-(--wa-notice) px-5 py-2 text-[13px] leading-[18px] text-(--wa-text)"
+              >
+                <AlertTriangle className="mt-px size-4 shrink-0 text-amber-700 dark:text-amber-400" />
+                <span>
+                  Alguien de la oficina está contestando este chat desde la app de WhatsApp. Su último mensaje fue{' '}
+                  {appReplyAgo}: fijate antes de responder.
+                </span>
+              </p>
+            )}
             {conversation.numberBotDisabled && (
               <p className="px-5 pt-2 text-center text-[12.5px] text-(--wa-text-2)">
                 El bot está apagado en este número: podés responder sin tomar este chat.

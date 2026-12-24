@@ -59,6 +59,7 @@ import { useProfile } from '../hooks/use-profile'
 import { useNovedadesStats } from '../hooks/use-novedades-stats'
 import { useInboxConversations } from '../hooks/use-inbox-conversations'
 import { useInboxMessageSound } from '../hooks/use-inbox-message-sound'
+import { useAppReplyNotice } from '../hooks/use-app-reply-notice'
 import { useNewSolicitudesCount } from '../hooks/use-solicitudes'
 import { useImprovementsUnseenCount } from '../hooks/use-improvements'
 import { useNewProposalsCount } from '../hooks/use-proposals'
@@ -539,6 +540,8 @@ function useAlertCounts(): (href: string) => number {
   // "Pending" conversations = a client asked for a human agent → needs attention.
   const { data: inboxConversations } = useInboxConversations(undefined, undefined, undefined, office)
   useInboxMessageSound(inboxConversations)
+  const { data: profile } = useProfile()
+  useAppReplyNotice(inboxConversations, profile?.id)
   const inboxPending = inboxConversations?.filter(c => c.status === 'pending').length ?? 0
   const { data: solicitudesNuevas = 0 } = useNewSolicitudesCount(office)
   // "Mejoras" badge: unseen improvements for the office, new proposals for the Developer.
