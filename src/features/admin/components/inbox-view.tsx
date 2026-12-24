@@ -32,6 +32,7 @@ import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
+import { useRole } from '../hooks/use-role'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import type { InboxConversation } from '@/types/api/inbox'
 import { contactDisplayName } from '../lib/inbox-contact'
@@ -109,6 +110,8 @@ export function InboxView() {
   const { isOwnerSession } = useActingPrincipal()
   const tenantEnabled = useTenantQueriesEnabled()
   const { data: conversations = [], isLoading } = useInboxConversations(undefined, search, scope, tenantEnabled)
+  // Emptying the whole inbox is the SuperAdmin's (or the Owner's acting in the organization): the API refuses anyone else.
+  const { canManageOrg } = useRole()
 
   const deletion = useMutation({
     mutationFn: (target: InboxConversation | 'all') =>
@@ -193,19 +196,21 @@ export function InboxView() {
                   : '!bg-(--wa-panel) !text-(--wa-text-2)',
               )}
             />
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                aria-label="Más opciones"
-                className="ml-auto rounded-full p-2 text-(--wa-icon) outline-none hover:bg-(--wa-tint) data-[state=open]:bg-(--wa-tint-strong) [:is(select)+&]:ml-0"
-              >
-                <MoreVertical className="size-5" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="wa w-auto min-w-52">
-                <DropdownMenuItem variant="destructive" onSelect={() => setDeleteTarget('all')}>
-                  <Trash2 className="size-4" /> Borrar todos los chats
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {canManageOrg && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Más opciones"
+                  className="ml-auto rounded-full p-2 text-(--wa-icon) outline-none hover:bg-(--wa-tint) data-[state=open]:bg-(--wa-tint-strong) [:is(select)+&]:ml-0"
+                >
+                  <MoreVertical className="size-5" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="wa w-auto min-w-52">
+                  <DropdownMenuItem variant="destructive" onSelect={() => setDeleteTarget('all')}>
+                    <Trash2 className="size-4" /> Borrar todos los chats
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
 
