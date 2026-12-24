@@ -26,6 +26,7 @@ import { firstInvalidDay } from '../lib/weekly-schedule'
 import { BOT_PROFILE_GROUPS } from './bot-profile-section'
 import { BranchNameField } from './branch-name-field'
 import { NumberClosures } from './number-closures'
+import { NumberOpportunityAlerts } from './number-opportunity-alerts'
 import { NumberTransferFields } from './number-transfer-fields'
 import { WeeklyScheduleFields } from './weekly-schedule-fields'
 
@@ -287,6 +288,8 @@ export function NumberAssistantEditor({
           </section>
 
           <NumberBotSwitch assistant={assistant} canEdit={canEdit} />
+
+          <NumberOpportunityAlerts assistant={assistant} canEdit={canEdit} />
 
           <section data-help="numero-horario" className="flex flex-col gap-4">
             <SectionTitle title="Horario de atención" description="Con el que el bot dice si están atendiendo." />
