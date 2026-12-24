@@ -75,7 +75,7 @@ export function RejectionsView() {
         {isError ? (
           <PanelState kind="error" title="No se pudieron cargar los rechazos." />
         ) : isLoading ? (
-          <PanelState kind="loading" />
+          <PanelState kind="loading" skeleton="rows" />
         ) : imports.length === 0 ? (
           <PanelState
             kind="empty"

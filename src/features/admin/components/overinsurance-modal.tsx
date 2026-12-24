@@ -81,7 +81,9 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
         El valor de referencia es la mediana de las pólizas vigentes del mismo modelo y año.
       </Text>
 
-      {isLoading && <PanelState kind="loading" title="Comparando las pólizas…" className="mt-4" />}
+      {isLoading && (
+        <PanelState kind="loading" skeleton="rows" caption title="Comparando las pólizas…" className="mt-4" />
+      )}
 
       {isError && (
         <PanelState

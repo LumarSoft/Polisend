@@ -325,7 +325,7 @@ function UsersScreen() {
               groups={tree.data.home.groups}
             />
           ) : tree.isLoading ? (
-            <PanelState kind="loading" title="Cargando códigos…" />
+            <PanelState kind="loading" skeleton="rows" title="Cargando códigos…" />
           ) : (
             <PanelState kind="error" title="No se pudieron cargar los códigos." />
           )}

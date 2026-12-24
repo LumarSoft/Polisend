@@ -173,7 +173,7 @@ export function TemplatesView() {
       />
 
       {isError && <PanelState kind="error" title="No se pudieron consultar las plantillas." />}
-      {(roleLoading || isLoading) && <PanelState kind="loading" />}
+      {(roleLoading || isLoading) && <PanelState kind="loading" skeleton="rows" />}
       {data && data.organizations.length === 0 && (
         <PanelState kind="empty" title="Ninguna organización tiene un número de WhatsApp conectado." />
       )}

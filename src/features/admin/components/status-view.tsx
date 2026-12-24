@@ -76,7 +76,7 @@ export function StatusView() {
 
       <RequirePrincipal showFilter={false}>
         {isLoading ? (
-          <PanelState kind="loading" />
+          <PanelState kind="loading" skeleton="rows" />
         ) : isError || !data ? (
           <PanelState kind="error" title="No se pudo cargar el estado de los servicios." />
         ) : (

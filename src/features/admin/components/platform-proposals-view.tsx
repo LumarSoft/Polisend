@@ -103,7 +103,7 @@ export function PlatformProposalsView() {
         ))}
       </Group>
 
-      {isLoading && <PanelState kind="loading" />}
+      {isLoading && <PanelState kind="loading" skeleton="rows" />}
       {isError && <PanelState kind="error" title="No se pudieron cargar las propuestas." />}
       {!isLoading && !isError && visible.length === 0 && (
         <PanelState kind="empty" title="No hay propuestas en esta lista." />

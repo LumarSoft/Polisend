@@ -198,7 +198,7 @@ export function BillingByAdminTab() {
       </Text>
 
       {isError && <PanelState kind="error" title="No se pudo cargar el consumo por administrador." className="mb-4" />}
-      {isLoading && <PanelState kind="loading" />}
+      {isLoading && <PanelState kind="loading" skeleton="rows" />}
       {data && data.admins.length === 0 && data.unassigned.length === 0 && (
         <PanelState kind="empty" title="No hay números de WhatsApp en este principal." />
       )}

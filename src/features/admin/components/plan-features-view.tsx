@@ -167,7 +167,7 @@ export function PlanFeaturesView() {
       />
 
       {isError && <PanelState kind="error" title="No se pudieron cargar los planes." />}
-      {(roleLoading || isLoading) && <PanelState kind="loading" />}
+      {(roleLoading || isLoading) && <PanelState kind="loading" skeleton="rows" />}
       {!isLoading && !isError && plans.length === 0 && (
         <PanelState kind="empty" title="Todavía no hay planes. Se crean en Facturación → Planes." />
       )}
