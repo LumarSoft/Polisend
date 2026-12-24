@@ -58,7 +58,7 @@ const EXPIRING_WINDOW_DAYS = 30
 export function polizaStatus(poliza: PolizaVigencia): PolizaStatus {
   if (poliza.validityStatus === 'anulada') return { label: 'Anulada', estado: 'anulada', daysLeft: null }
   if (poliza.validityStatus === 'proxima') {
-    return { label: `Desde ${formatDate(poliza.validFrom)}`, estado: 'proxima', daysLeft: null }
+    return { label: `Desde ${formatCalendarDay(poliza.validFrom)}`, estado: 'proxima', daysLeft: null }
   }
   const now = new Date()
   const expiry = poliza.validTo ? new Date(poliza.validTo) : null
@@ -124,9 +124,23 @@ export function ramoSummary(polizas: AdminPolizaSummary[]): {
   return { ramos, dominio, vigentes }
 }
 
+/**
+ * The day of an instant (when something was created, sent or received), in the time zone of whoever reads it.
+ * Not for a calendar day of the cartera: see formatCalendarDay.
+ */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+/**
+ * A calendar day of the cartera: the due date of a cuota, the start and the end of a policy. Triunfo gives the day
+ * and it is stored at midnight UTC ("2026-12-05" → 2026-12-05T00:00:00Z), so it is formatted in UTC: in Argentina's
+ * time zone formatDate shows the day before.
+ */
+export function formatCalendarDay(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
 }
 
 export function relativeDays(daysLeft: number): string {

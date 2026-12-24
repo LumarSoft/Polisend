@@ -7,7 +7,7 @@ import type { AdminClientDetail, AdminPolizaDetail } from '@/types/api/clients'
 import { usePanelTheme } from '../context/panel-theme-context'
 import { usePanelBrand } from '../hooks/use-panel-brand'
 import { OrgMark } from './org-mark'
-import { formatCurrency, formatDate, policyName, polizaStatus, RiskIcon } from '../lib/asegurados-ui'
+import { formatCalendarDay, formatCurrency, policyName, polizaStatus, RiskIcon } from '../lib/asegurados-ui'
 import { PolizaStatusBadge } from './poliza-status-badge'
 import { TriunfoDocumentosCard } from './asegurado-triunfo-documentos'
 import { PrintFrame } from './print-frame'
@@ -110,7 +110,7 @@ function TarjetaCredencial({ poliza, client }: { poliza: AdminPolizaDetail; clie
           <div>
             <div className="text-[9px] font-semibold uppercase tracking-[0.16em] text-on-dark-muted/70">Vigencia</div>
             <div className="mt-1 text-[12px] text-on-dark">
-              {formatDate(poliza.validFrom)} — {formatDate(poliza.validTo)}
+              {formatCalendarDay(poliza.validFrom)} — {formatCalendarDay(poliza.validTo)}
             </div>
           </div>
         </div>
@@ -217,11 +217,11 @@ function CertificadoCard({ poliza, client }: { poliza: AdminPolizaDetail; client
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1.5 text-[12px] text-ink-3">
                   <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Desde</span>
-                  <span className="font-medium text-ink">{formatDate(poliza.validFrom)}</span>
+                  <span className="font-medium text-ink">{formatCalendarDay(poliza.validFrom)}</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[12px] text-ink-3">
                   <span className="text-[10px] uppercase tracking-wide text-muted-foreground">Hasta</span>
-                  <span className="font-medium text-ink">{formatDate(poliza.validTo)}</span>
+                  <span className="font-medium text-ink">{formatCalendarDay(poliza.validTo)}</span>
                 </div>
               </div>
               {poliza.premium && (

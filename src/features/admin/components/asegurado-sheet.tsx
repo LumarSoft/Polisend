@@ -44,6 +44,7 @@ import {
   buildCobranzaWhatsappUrl,
   clientProducers,
   formatCurrency,
+  formatCalendarDay,
   formatDate,
   initials,
   overdueLabel,
@@ -243,9 +244,9 @@ function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showP
         <div className="col-span-2 min-w-0">
           <Caption>Vigencia</Caption>
           <dd className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-[12.5px] text-ink-3 tabular-nums">
-            <span>{formatDate(poliza.validFrom)}</span>
+            <span>{formatCalendarDay(poliza.validFrom)}</span>
             <ArrowRight className="size-3 shrink-0 text-muted-foreground" />
-            <span>{formatDate(poliza.validTo)}</span>
+            <span>{formatCalendarDay(poliza.validTo)}</span>
           </dd>
         </div>
         {poliza.premium && (
@@ -306,7 +307,7 @@ function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showP
                       {c.dueDate ? (
                         <>
                           {' '}
-                          · vto. <span className="font-mono tabular-nums">{formatDate(c.dueDate)}</span>
+                          · vto. <span className="font-mono tabular-nums">{formatCalendarDay(c.dueDate)}</span>
                         </>
                       ) : (
                         ''
@@ -331,7 +332,7 @@ function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showP
                 <span className="font-mono text-[11px] text-ink-3 tabular-nums">#{c.number}</span>
                 {c.dueDate && (
                   <span className="font-mono text-[10.5px] text-muted-foreground tabular-nums">
-                    {formatDate(c.dueDate)}
+                    {formatCalendarDay(c.dueDate)}
                   </span>
                 )}
               </div>
@@ -344,7 +345,7 @@ function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showP
               {nextCuota.dueDate ? (
                 <>
                   {' — '}
-                  <span className="font-mono tabular-nums">{formatDate(nextCuota.dueDate)}</span>
+                  <span className="font-mono tabular-nums">{formatCalendarDay(nextCuota.dueDate)}</span>
                 </>
               ) : (
                 ''
@@ -442,7 +443,7 @@ function PolizaPagosCard({ poliza }: { poliza: AdminPolizaDetail }) {
               </Group>
               {cuota.dueDate && (
                 <Text size="xs" c="dimmed">
-                  Vto. <span className="font-mono tabular-nums">{formatDate(cuota.dueDate)}</span>
+                  Vto. <span className="font-mono tabular-nums">{formatCalendarDay(cuota.dueDate)}</span>
                   {cuota.status === 'overdue' && overdueLabel(cuota.dueDate) && (
                     <span className="font-medium text-destructive"> · vencida {overdueLabel(cuota.dueDate)}</span>
                   )}
