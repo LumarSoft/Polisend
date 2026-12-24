@@ -51,16 +51,16 @@ export interface CampaignSettingField {
   /**
    * `codes`: a list of coverage codes (["A", "B", "B1"]) and `days`: a list of
    * whole days ([15, 7], may be empty), both edited as comma-separated text;
-   * `options`: some of `options`, at least one.
+   * `options`: some of `options`, at least one; `boolean`: a switch.
    */
-  type: 'number' | 'codes' | 'days' | 'options'
+  type: 'number' | 'codes' | 'days' | 'options' | 'boolean'
   min?: number
   max?: number
   options?: Array<{ value: string; label: string }>
   help: string
 }
 
-export type CampaignSettingValue = number | string[] | number[]
+export type CampaignSettingValue = number | boolean | string[] | number[]
 
 export interface CampaignPlaceholder {
   /** Without braces: "nombre" is written `{nombre}` in the message. */
@@ -177,12 +177,19 @@ export interface CampaignCandidate {
     readAt: string | null
     createdAt: string
     error: string | null
+    /** The campaign wrote it on its own; nobody of the office sent it (missing from an older API). */
+    automatic?: boolean
   } | null
   optedOut: boolean
   /** Who said so: the client in the chat, or the office for them (missing from an older API). */
   optedOutBy?: 'client' | 'office' | null
   /** Null for a first contact or a campaign that writes once (missing from an older API). */
   followUp?: CampaignFollowUp | null
+  /**
+   * «Enviar automáticamente» (Cotizaciones sin cerrar): the next message the campaign will write on its own and when,
+   * or why it will not. Null while it is off; missing from an older API.
+   */
+  auto?: CampaignAutoPlan | null
   /** What the client lacks: protections, the insured sum, products (missing from an older API). */
   gaps?: Array<{ value: string; label: string }>
   /** Cotizaciones sin cerrar: the lowest instalment quoted and the insurer (missing from an older API). */
@@ -221,6 +228,17 @@ export interface CampaignFilterOption<T extends string = string> {
   value: T
   count: number
 }
+
+/** What the campaign does on its own with one person. */
+export type CampaignAutoPlan =
+  | {
+      step: 1 | 2
+      sendAt: string
+      /** Its moment has come: the next sweep sends it. */ due: boolean
+      skipped: null
+      reason: null
+    }
+  | { step: null; sendAt: null; due: false; skipped: string; reason: string }
 
 export interface CampaignCandidatesResponse {
   data: CampaignCandidate[]

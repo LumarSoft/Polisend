@@ -10,6 +10,7 @@ import {
   CheckCheck,
   ChevronLeft,
   ChevronRight,
+  Clock,
   ListTodo,
   MoreVertical,
   RotateCcw,
@@ -135,6 +136,33 @@ function FollowUpBadge({ candidate }: { candidate: CampaignCandidate }) {
   )
 }
 
+/**
+ * «Enviar automáticamente»: what the campaign will do with this person on its own (the next message and when), or
+ * why it will not write to them. Nothing while that is off.
+ */
+function AutoPlanNote({ candidate }: { candidate: CampaignCandidate }) {
+  const auto = candidate.auto
+  if (!auto) return null
+  if (auto.skipped !== null) {
+    // Written to as many times as it does, or already answered: the columns next to it say so.
+    if (auto.skipped === 'DONE' || auto.skipped === 'ANSWERED') return null
+    return (
+      <Text size="xs" c="dimmed" mt={4}>
+        No sale solo: {auto.reason.charAt(0).toLowerCase() + auto.reason.slice(1)}
+      </Text>
+    )
+  }
+  const when = auto.due
+    ? 'en minutos'
+    : `el ${new Date(auto.sendAt).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`
+  return (
+    <Text size="xs" c="violet" mt={4} className="inline-flex items-center gap-1">
+      <Clock className="size-3" />
+      {auto.step === 2 ? 'Segundo mensaje' : 'Sale solo'} {when}
+    </Text>
+  )
+}
+
 /** The last message of the campaign to this client, whatever became of it. */
 function LastMessageCell({ candidate }: { candidate: CampaignCandidate }) {
   const message = candidate.lastMessage
@@ -161,6 +189,7 @@ function LastMessageCell({ candidate }: { candidate: CampaignCandidate }) {
           </Text>
           <Text size="xs" c="dimmed" className="font-mono tabular-nums">
             {when}
+            {message.automatic && <span className="font-sans"> · automático</span>}
           </Text>
         </div>
       )
@@ -1149,6 +1178,7 @@ export function CampaignClientsTab({
                       </Table.Td>
                       <Table.Td>
                         <LastMessageCell candidate={row} />
+                        <AutoPlanNote candidate={row} />
                         <FollowUpBadge candidate={row} />
                       </Table.Td>
                       <Table.Td maw={180}>
