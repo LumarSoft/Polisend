@@ -1,14 +1,14 @@
 'use client'
 
-import { Presentation } from 'lucide-react'
+import { Compass } from 'lucide-react'
 import { useSidebar } from '@/components/ui/sidebar'
 import { cn } from '@/lib/utils'
 import { useRole } from '../hooks/use-role'
 import { demoTourStore, useDemoTour } from './demo-tour-store'
 
 /**
- * The sidebar's eye-catching button that starts the presentation tour (or brings back its card while it
- * runs). Only the office's panel has it: the tour walks through a principal's screens.
+ * The sidebar's eye-catching button that starts the panel tour (or brings back its card while it runs). Only
+ * the office's panel has it: the tour walks through a principal's screens.
  */
 export function DemoTourButton() {
   const { active, step, minimized } = useDemoTour()
@@ -17,10 +17,8 @@ export function DemoTourButton() {
   if (isDeveloper || isOwner) return null
 
   const iconsOnly = state === 'collapsed' && !isMobile
-  const label = active ? 'Recorrido en curso' : 'Recorrido de presentación'
-  const caption = active
-    ? `Paso ${step + 1} · ${minimized ? 'tocá para verlo' : 'en pantalla'}`
-    : 'Mostrá Polisend paso a paso'
+  const label = active ? 'Recorrido en curso' : 'Recorrido por el panel'
+  const caption = active ? `Paso ${step + 1} · ${minimized ? 'tocá para verlo' : 'en pantalla'}` : 'Conocé cada sección'
 
   const onClick = () => {
     if (!active) demoTourStore.start()
@@ -46,7 +44,7 @@ export function DemoTourButton() {
         className="pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/3 bg-white/25 blur-md motion-safe:animate-[demo-sheen_3.6s_ease-in-out_infinite]"
       />
       <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-white/20">
-        <Presentation className="size-4.5" />
+        <Compass className="size-4.5" />
       </span>
       {!iconsOnly && (
         <span className="min-w-0 leading-tight">

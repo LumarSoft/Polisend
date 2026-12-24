@@ -43,6 +43,7 @@ export function SidebarUsage({ enabled }: { enabled: boolean }) {
     <Tooltip label={label} position="right-end" multiline w={256} withArrow={false}>
       <Link
         href="/admin/facturacion"
+        data-help="menu-tokens"
         aria-label={`Tokens de ${usage.monthLabel}: ${int(usage.used)} de ${int(usage.included)}`}
         className="block rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent/60 group-data-[collapsible=icon]:hidden"
       >

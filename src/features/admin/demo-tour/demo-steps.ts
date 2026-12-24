@@ -1,200 +1,171 @@
-import type { LucideIcon } from 'lucide-react'
-import { Bot, CalendarClock, FileText, Mic, ShieldAlert, Wallet } from 'lucide-react'
-import type { DemoFigure } from './demo-figures'
+import { CAMPAIGN_PAGES, campaignHref } from '../lib/campaign-pages'
 
 /**
- * The presentation tour's script, in the order a demo tells it: why (the deck's numbers), then one step per
- * screen of the office's panel, then why trust it and how to start. A screen step takes the panel to its
- * screen, rings its entry in the menu (and, if it is there, an element of the screen) and shows what to say
- * about it. A stage step shows in the middle of a dimmed page instead (see demo-stages).
+ * The panel tour's script: one step per section of the office's menu, in the menu's order, saying briefly what
+ * the section is for and what is in it. A screen step takes the panel to its screen, rings its entry in the menu
+ * (and, if they are there, elements of the screen) and shows the explanation on a card beside it. A stage step
+ * shows in the middle of a dimmed page instead (see demo-stages): the welcome, with the map of the tour, and
+ * the end.
+ *
+ * A section added to the menu (PRINCIPAL_NAV in app-sidebar) gets its step here, titled as in the menu.
  */
 
-export type DemoChapter = 'Bienvenida' | 'Los números' | 'Atención' | 'Cartera' | 'Ventas' | 'Administración' | 'Cierre'
+/** The menu's blocks, plus what is on every screen. */
+export type DemoChapter = 'Día a día' | 'Cartera' | 'Campañas' | 'Administración' | 'Ayuda' | 'Siempre a mano'
 
-export type DemoStage =
-  'intro' | 'market' | 'volume' | 'response' | 'manual' | 'skills' | 'cases' | 'live' | 'trust' | 'day' | 'close'
-
-export interface DemoSkill {
-  icon: LucideIcon
-  title: string
-  text: string
-}
+export type DemoStage = 'intro' | 'close'
 
 export interface DemoStep {
   id: string
-  chapter: DemoChapter
+  /** Omitted on the welcome and the end, which belong to no block of the menu. */
+  chapter?: DemoChapter
   /** Screen to show; omitted = stays on the one the step before left. */
   href?: string
-  /** `data-help` anchors of the screen to ring as well, when they are there. */
+  /** `data-help` anchors to ring as well, when they are on screen. */
   anchors?: string[]
+  /** The section's name, as the menu says it. */
   title: string
+  /** What it is for, in a sentence. */
   lead: string
+  /** What is in it. */
   points?: string[]
-  /** A real number of an office that uses it, highlighted on the card. */
-  fact?: DemoFigure
   /** A stage in the middle of a dimmed page instead of a card beside the screen. */
   stage?: DemoStage
   /** Only for whoever manages the principal (the menu hides the screen from an Admin). */
   manageOnly?: boolean
+  /** Only where the plan and the role have the panel's AI assistant. */
+  assistantOnly?: boolean
+  /** Only where they do not have it: Inicio then shows the office's numbers. */
+  withoutAssistant?: boolean
 }
 
-export const DEMO_SKILLS: DemoSkill[] = [
-  {
-    icon: FileText,
-    title: 'Documentación',
-    text: 'Tarjeta de circulación, certificado de cobertura, póliza y constancia de pago en PDF, bajados de Triunfo en el momento.',
+/** What each campaign looks for in the cartera, by the last part of its address. */
+const CAMPAIGNS: Record<string, Pick<DemoStep, 'lead' | 'points'>> = {
+  'mejora-de-coberturas': {
+    lead: 'Busca autos y motos con cobertura básica para ofrecerles una mejor.',
+    points: [
+      'Así son todas las campañas: el sistema arma la lista y la oficina elige a quién escribirle. Nada sale solo.',
+      'Pestaña Clientes: tildás y enviás, se los asignás a un asesor o creás tareas.',
+      'Pestaña Mensaje: el texto, aprobado por Meta, y los ajustes. Pestaña Resultados: respuestas y ventas.',
+    ],
   },
-  {
-    icon: Wallet,
-    title: 'Pagos',
-    text: 'Estado de cuenta, cuotas vencidas, cupón y datos para transferir. Recibe el comprobante y se lo pasa a la oficina.',
+  'cotizaciones-sin-cerrar': {
+    lead: 'Quien cotizó con el asistente y no siguió, o pidió contratar y todavía no tiene póliza.',
+    points: [
+      'Muestra la cuota más baja que se le cotizó.',
+      'Si no responde, vuelve a aparecer arriba para un segundo contacto.',
+    ],
   },
-  {
-    icon: Bot,
-    title: 'Cotizaciones',
-    text: 'Autos y motos con el precio real de Triunfo, con tarjeta y en efectivo. Si quiere contratar, pide las fotos.',
+  renovaciones: {
+    lead: 'Las pólizas que están por vencer, la que vence antes primero.',
+    points: ['Vuelven a aparecer como recordatorio cuando faltan pocos días (15 y 7, si no lo cambiás).'],
   },
-  {
-    icon: ShieldAlert,
-    title: 'Siniestros',
-    text: 'Toma la denuncia en un solo mensaje, pregunta solo lo que falta y junta las fotos del carnet, la cédula y los daños.',
+  'bajas-y-anulaciones': {
+    lead: 'Pólizas anuladas, o vencidas sin renovar, para recuperar al cliente.',
+    points: ['Filtrás por motivo: falta de pago, venta del bien, la pidió el asegurado.'],
   },
-  {
-    icon: Mic,
-    title: 'Entiende como escriben',
-    text: 'Audios, fotos, mensajes con errores, el DNI como salga. Reconoce al asegurado por su número de teléfono.',
+  'venta-cruzada': {
+    lead: 'Clientes a los que les falta algún producto: hogar, vida y accidentes personales, auto o moto, comercio.',
+    points: ['Filtrás por lo que le falta a cada uno.'],
   },
-  {
-    icon: CalendarClock,
-    title: 'Sabe cuándo pasar la posta',
-    text: 'Conoce tu horario y los feriados. Bajas, reclamos y lo que necesita una persona van a la oficina con todo el contexto.',
-  },
-]
+}
 
 export const DEMO_STEPS: DemoStep[] = [
   {
     id: 'bienvenida',
-    chapter: 'Bienvenida',
     href: '/admin',
     stage: 'intro',
-    title: 'Tu WhatsApp atiende solo. En 2 segundos. A cualquier hora.',
-    lead: 'Bot de WhatsApp con IA y panel de gestión para productores de Triunfo: tu WhatsApp de siempre, conectado a Triunfo y a tu equipo.',
+    title: 'Un recorrido por el panel',
+    lead: 'El asistente contesta el WhatsApp de la productora; el panel es donde la oficina ve y maneja todo. Vamos sección por sección, en el orden del menú: para qué sirve cada una y qué tiene.',
   },
-  {
-    id: 'contexto',
-    chapter: 'Los números',
-    stage: 'market',
-    title: 'El asegurado ya no llama: escribe, y espera respuesta en el momento',
-    lead: 'Lo que cambió alrededor de la productora.',
-  },
-  {
-    id: 'volumen',
-    chapter: 'Los números',
-    stage: 'volume',
-    title: 'El WhatsApp ya es la ventanilla de la productora',
-    lead: 'Casi 3 de cada 10 consultas llegan con la oficina cerrada.',
-  },
-  {
-    id: 'respuesta',
-    chapter: 'Los números',
-    stage: 'response',
-    title: 'El bot responde en 2 segundos. Una persona, cuando se desocupa.',
-    lead: 'Tiempo entre el mensaje del asegurado y la primera respuesta.',
-  },
-  {
-    id: 'a-mano',
-    chapter: 'Los números',
-    stage: 'manual',
-    title: 'Buena parte del día se va en reenviar lo mismo',
-    lead: 'Lo que el equipo hizo a mano por WhatsApp en esos 30 días.',
-  },
+
+  // Día a día
   {
     id: 'inicio',
-    chapter: 'Atención',
-    href: '/admin/metricas',
-    title: 'Métricas: la oficina de un vistazo',
-    lead: 'Cómo está la cartera y qué está esperando a alguien.',
+    chapter: 'Día a día',
+    href: '/admin',
+    anchors: ['inicio-conversaciones', 'inicio-metricas'],
+    assistantOnly: true,
+    title: 'Inicio',
+    lead: 'Un asistente con IA que conoce tu cartera: le preguntás con tus palabras y responde con tus datos.',
     points: [
-      'Asegurados activos, solicitudes nuevas, deuda por cobrar y siniestros abiertos.',
-      'Uso del bot: cuántos chats del mes se resolvieron sin pedir una persona.',
-      'Filtrás por número, sucursal o productor: cada uno ve lo suyo.',
+      '«¿Qué pólizas vencen esta semana?», «¿Quién tiene cuotas rechazadas?»: lo busca en tu cartera.',
+      'Explica cómo se hace algo en el panel y te lleva a la pantalla.',
+      'Prepara cambios (horarios, feriados, tareas) y vos los confirmás. Nunca le escribe a un asegurado.',
     ],
   },
   {
-    id: 'asistente',
-    chapter: 'Atención',
-    stage: 'skills',
-    title: 'Lo que el asistente resuelve sin pasar por la oficina',
-    lead: 'Identifica al asegurado por su teléfono, su DNI, el CUIT o la patente y trabaja directo contra Triunfo.',
+    id: 'inicio-numeros',
+    chapter: 'Día a día',
+    href: '/admin',
+    withoutAssistant: true,
+    title: 'Inicio',
+    lead: 'Lo primero que ves al entrar: el resumen de la oficina, el mismo de Métricas.',
   },
   {
-    id: 'casos',
-    chapter: 'Atención',
-    stage: 'cases',
-    title: 'Casos reales',
-    lead: 'Charlas de las últimas semanas en una productora que ya lo usa. Cambiamos nombres, patentes y números.',
-  },
-  {
-    id: 'demo-en-vivo',
-    chapter: 'Atención',
-    stage: 'live',
-    title: 'Saquen el celular. Escríbanle ustedes.',
-    lead: 'Las conversaciones de la demo se ven acá mismo, en Whatsapp y en Asuntos pendientes.',
-  },
-  {
-    id: 'whatsapp',
-    chapter: 'Atención',
-    href: '/admin/inbox',
-    anchors: ['chat-nuevo'],
-    title: 'Whatsapp: el número de siempre, ahora con asistente',
-    lead: 'Tus clientes escriben al número que ya conocen. El asistente contesta al instante y la oficina ve todo como en WhatsApp Web.',
-    fact: { value: '2 s', label: 'tarda el bot en dar la primera respuesta; el 88 % sale en menos de 10 segundos.' },
+    id: 'metricas',
+    chapter: 'Día a día',
+    href: '/admin/metricas',
+    title: 'Métricas',
+    lead: 'El resumen de la oficina en números, al día.',
     points: [
-      'Todo el equipo ve cada chat. Si alguien toma la conversación, el bot se calla.',
-      'La app de WhatsApp Business del celular sigue andando: el panel y la app se sincronizan.',
-      'Audios, fotos, PDFs y ubicaciones, con tildes de entregado y leído.',
-      'Iniciás o retomás un chat desde el panel con un mensaje aprobado por Meta.',
+      'Asegurados, solicitudes nuevas, deuda por cobrar y siniestros abiertos.',
+      'Gráficos de próximas renovaciones, cartera, solicitudes, cobranzas y siniestros.',
+      'Arriba filtrás por número o por productor. Ese filtro está en casi todas las pantallas.',
     ],
   },
   {
     id: 'asuntos',
-    chapter: 'Atención',
+    chapter: 'Día a día',
     href: '/admin/novedades',
     anchors: ['novedades-comprobantes'],
-    title: 'Asuntos pendientes: lo que necesita a una persona',
-    lead: 'Cuando el asistente no puede o no debe resolver algo, lo deja acá con todo lo que pidió el cliente. Si alguien de la demo pidió hablar con una persona, ya está acá.',
+    title: 'Asuntos pendientes',
+    lead: 'Lo que necesita a una persona de la oficina, en un solo lugar.',
     points: [
       'Pedidos de asesor, bajas, contrataciones, denuncias y reclamos, por categoría y estado.',
-      'Los comprobantes de pago aparte, para pasárselos a la compañía.',
-      'De cada asunto vas directo al chat: al contestar queda En curso y al volver el bot, Resuelta.',
-      'Se actualiza solo cada 5 segundos.',
+      'Los comprobantes de pago que mandan los clientes, aparte.',
+      'De cada asunto vas directo al chat, y le cambiás el estado cuando lo resolvés.',
+    ],
+  },
+  {
+    id: 'whatsapp',
+    chapter: 'Día a día',
+    href: '/admin/inbox',
+    anchors: ['chat-nuevo'],
+    title: 'Whatsapp',
+    lead: 'Todos los chats de tus números, como en WhatsApp Web, con el asistente contestando.',
+    points: [
+      'Para escribirle a un cliente tomás el chat: el asistente deja de responder ahí hasta que se lo devolvés.',
+      'Filtrás por no leídos, pendientes y tomados, y buscás por nombre, DNI o teléfono.',
+      '«Nuevo chat» le escribe primero a un asegurado, con un mensaje aprobado por Meta.',
     ],
   },
   {
     id: 'tareas',
-    chapter: 'Atención',
+    chapter: 'Día a día',
     href: '/admin/tareas',
     anchors: ['tareas-nueva'],
-    title: 'Tareas del equipo',
-    lead: 'Los pendientes internos de la oficina, fuera del WhatsApp y sin papelitos.',
+    title: 'Tareas',
+    lead: 'Los pendientes internos del equipo: llamados para devolver, envíos, lo que no pasa por el WhatsApp.',
     points: [
-      'Le asignás la tarea a alguien, con fecha, el contacto a llamar y comentarios.',
-      'Se crean desde una campaña o te las prepara el asistente con IA.',
-      'El menú muestra cuántas quedan abiertas.',
+      '«Nueva tarea»: para quién, qué hay que hacer y para cuándo.',
+      'Ves las tuyas y las que asignaste; quien dirige, las de todo el equipo.',
+      'Se marcan como hechas y se responden con comentarios.',
     ],
   },
+
+  // Cartera
   {
     id: 'asegurados',
     chapter: 'Cartera',
     href: '/admin/asegurados',
-    anchors: ['asegurados-buscar'],
-    title: 'Asegurados: toda tu cartera de Triunfo',
-    lead: 'Se sincroniza sola con Triunfo a las 7 y a las 20, con todos tus códigos. Nadie pasa datos a mano.',
-    fact: { value: '123.000', label: 'pólizas de Triunfo sincronizadas en la plataforma, todos los días.' },
+    anchors: ['asegurados-buscar', 'asegurados-sobreseguros'],
+    title: 'Asegurados',
+    lead: 'Tu cartera de Triunfo. Se actualiza sola todos los días, a las 7 y a las 20.',
     points: [
-      'Buscás por nombre, DNI, email o patente.',
-      'La ficha muestra cada póliza con su vigencia real, de qué productor es y sus cuotas: lo vencido y rechazado, arriba.',
-      'Descargás los documentos de Triunfo sin entrar a la web de la compañía.',
+      'Buscás por nombre, DNI, email o patente y filtrás por ramo.',
+      'La ficha de cada uno tiene sus pólizas, sus pagos y los documentos de Triunfo para descargar.',
+      'Si tu plan lo incluye, «Sobreseguros» lista las pólizas con la suma asegurada muy arriba del valor del vehículo.',
     ],
   },
   {
@@ -202,17 +173,12 @@ export const DEMO_STEPS: DemoStep[] = [
     chapter: 'Cartera',
     href: '/admin/solicitudes',
     anchors: ['solicitud-fila'],
-    title: 'Solicitudes: las ventas que trae el bot',
-    lead: 'Cada cotización que el cliente quiere contratar llega lista para que un asesor la cierre.',
-    fact: {
-      value: '48 %',
-      label:
-        'de las cotizaciones del bot salieron con la oficina cerrada: 23 de 48 en tres semanas, 9 en fin de semana.',
-    },
+    title: 'Solicitudes',
+    lead: 'Los pedidos de cotización que llegan por el asistente y por la web, listos para que un asesor los cierre.',
     points: [
-      'En esas tres semanas, 25 solicitudes de auto y moto quedaron cargadas con los datos del interesado.',
-      'Vehículo, cobertura elegida, precio de Triunfo y las fotos que pidió el bot.',
-      'El estado de la gestión y el chat de WhatsApp dentro de la misma solicitud.',
+      'El contacto, la cobertura, los precios cotizados y los documentos que mandó.',
+      'Estados Nueva, Contactada y Cerrada, con notas internas.',
+      'La pestaña Chat muestra la conversación de WhatsApp de donde salió.',
     ],
   },
   {
@@ -220,16 +186,11 @@ export const DEMO_STEPS: DemoStep[] = [
     chapter: 'Cartera',
     href: '/admin/siniestros',
     anchors: ['siniestro-fila'],
-    title: 'Siniestros: denuncias ordenadas y con fotos',
-    lead: 'Lo que el cliente contó por WhatsApp, prolijo y listo para presentar en Triunfo.',
-    fact: {
-      value: '9 de cada 10',
-      label: 'denuncias llegaron con fotos, 4 en promedio. Fueron 27 en 30 días, y el 37 % con la oficina cerrada.',
-    },
+    title: 'Siniestros',
+    lead: 'Las denuncias que el asistente toma por WhatsApp, ordenadas y con sus fotos.',
     points: [
-      'Relato, fecha, lugar, tercero y lesionados, sin preguntas repetidas.',
-      'Patente y fecha del hecho a la vista, y si la póliza cubría ese día: vigencia y pagos.',
-      'La oficina carga el número de siniestro y el asegurado consulta el estado por WhatsApp.',
+      'El relato, la fecha, el lugar y los adjuntos, y si la póliza cubría ese día.',
+      'Le cambiás el estado y cargás el N° de siniestro de la compañía.',
     ],
   },
   {
@@ -237,12 +198,12 @@ export const DEMO_STEPS: DemoStep[] = [
     chapter: 'Cartera',
     href: '/admin/cobranzas',
     anchors: ['cobranzas-vencidas'],
-    title: 'Cobranzas: la deuda real, cuota por cuota',
-    lead: 'Qué se debe, desde cuándo y cómo paga cada asegurado.',
+    title: 'Cobranzas',
+    lead: 'La deuda de la cartera, cuota por cuota.',
     points: [
-      'Lo que venció hace menos, primero; filtrás por medio de pago o productor.',
-      'Solo la deuda real: lo que está en proceso de débito no figura como vencido.',
-      'Con un clic le recordás por WhatsApp la cuota que debe.',
+      'Pestaña Cuotas: vencidas, rechazadas y pendientes, con filtro por medio de pago.',
+      'Desde cada fila le recordás la cuota por WhatsApp, lo llamás o le mandás un mail.',
+      'Pestaña Pólizas vencidas: las que no se renovaron en el último año, para avisarles.',
     ],
   },
   {
@@ -250,13 +211,12 @@ export const DEMO_STEPS: DemoStep[] = [
     chapter: 'Cartera',
     href: '/admin/rechazos',
     anchors: ['rechazos-cargar'],
-    title: 'Rechazos de débito: el aviso a todos en un clic',
-    lead: 'Subís el Excel de rechazos de Triunfo y cada asegurado recibe su aviso por WhatsApp.',
-    fact: { value: '60 %', label: 'de los 97 avisos de rechazo enviados ya se leyó.' },
+    title: 'Rechazos',
+    lead: 'Los débitos rechazados: subís el Excel de Triunfo y cada asegurado recibe su aviso por WhatsApp.',
     points: [
-      'Sale desde tu número y con tu texto.',
       'Ves a quién le llegó, quién lo leyó y quién contestó.',
-      'El bot le explica cómo pagar, recibe el comprobante y le ofrece pasar el débito a otra tarjeta o a un CBU.',
+      'Si el cliente contesta, el asistente sigue la charla sabiendo que es por el rechazo.',
+      '«Texto del aviso»: el mensaje lo escribís vos, uno general o uno por número.',
     ],
   },
   {
@@ -264,64 +224,36 @@ export const DEMO_STEPS: DemoStep[] = [
     chapter: 'Cartera',
     href: '/admin/balance',
     manageOnly: true,
-    title: 'Balance del mes',
-    lead: 'Pólizas nuevas contra perdidas, cobranzas y atención, comparadas con el mes anterior.',
+    title: 'Balance mensual',
+    lead: 'El cierre del mes, comparado con el anterior.',
     points: [
       'Pólizas en vigor, nuevas y perdidas; prima y deuda.',
-      'Siniestros, cotizaciones del bot y pedidos de contacto.',
-      'Solo para quien dirige: el Admin de una sucursal no lo ve.',
+      'Siniestros, cotizaciones del asistente y pedidos de contacto.',
+      'Solo lo ve quien dirige la productora.',
     ],
   },
-  {
-    id: 'campanas',
-    chapter: 'Ventas',
-    href: '/admin/campanas/mejora-de-coberturas',
-    title: 'Campañas: venderle más a la cartera que ya tenés',
-    lead: 'El sistema busca en tu cartera a quién ofrecerle algo y la oficina elige a quién escribirle.',
-    points: [
-      'Mejora de coberturas, cotizaciones sin cerrar, renovaciones, bajas y anulaciones, y venta cruzada.',
-      'Mensajes aprobados por Meta, desde tu número. Si alguien pide que no le escriban más, sale de la lista solo.',
-      'Cada cliente es una oportunidad con asesor, estado y motivo, con segundo contacto y recordatorios.',
-      'Resultados de cada campaña: respuestas, cotizaciones, ventas y prima generada.',
-    ],
-  },
-  {
-    id: 'asistente-ia',
-    chapter: 'Ventas',
-    anchors: ['asistente-abrir'],
-    title: 'Le preguntás a tu cartera, y te responde',
-    lead: '«¿Qué pólizas vencen esta semana?», «Cargá el feriado del 8 de diciembre en mis números». Un asistente con IA arriba de cada pantalla, con los datos de tu cartera al día.',
-    fact: { value: '5 s', label: 'tarda en responder: mediana de 85 preguntas reales.' },
-    points: [
-      'Deuda vencida, pólizas que vencen, cuotas rechazadas, siniestros sin número: lo busca en tu cartera.',
-      'No escribe una cifra sin respaldo: si no tiene el dato, no lo dice.',
-      'Prepara el cambio y vos confirmás: horarios, feriados, tareas, datos de pago.',
-      'Nunca le escribe a un asegurado. También lee fotos y PDF. Se abre con Ctrl K (⌘K en Mac).',
-    ],
-  },
+
+  // Campañas: one step per page of the menu.
+  ...CAMPAIGN_PAGES.map<DemoStep>(page => ({
+    id: `campana-${page.slug}`,
+    chapter: 'Campañas',
+    href: campaignHref(page),
+    title: page.label,
+    lead: CAMPAIGNS[page.slug]?.lead ?? 'Una campaña para escribirle a una parte de tu cartera.',
+    points: CAMPAIGNS[page.slug]?.points,
+  })),
+
+  // Administración
   {
     id: 'numeros',
     chapter: 'Administración',
     href: '/admin/numeros',
-    title: 'Números: tu WhatsApp conectado a la API oficial',
-    lead: 'El número de tu productora, sin cambiarlo y sin que tus asegurados instalen nada.',
+    title: 'Números',
+    lead: 'Los números de WhatsApp de la productora y el consumo de cada uno.',
     points: [
-      'Cada sucursal con su número, su asistente y su horario.',
-      'Al conectarlo, el panel pide lo que el bot necesita: sucursal, nombre del asistente, personas, horario y alias.',
-      'Apagás el bot de un número cuando quieras, y queda registrado quién lo hizo.',
-    ],
-  },
-  {
-    id: 'configuracion',
-    chapter: 'Administración',
-    href: '/admin/configuracion',
-    anchors: ['config-bot'],
-    title: 'Configuración: con tu nombre y tu tono',
-    lead: 'Vos elegís cómo se llama, cómo habla y en qué horario atiende tu equipo.',
-    points: [
-      'El nombre del asistente, de quién es y las personas de la oficina que nombran los clientes.',
-      'Horarios, feriados y cierres; los datos para transferir, o no dar datos.',
-      'Qué coberturas ofrecés y cuál recomendás, para autos y para motos, y un texto tuyo al final de cada cotización.',
+      '«Conectar número de WhatsApp» suma uno. Es tu número de siempre: no cambia.',
+      'El botón «Asistente» de cada número: su nombre, personas, horario, feriados, datos de pago y coberturas.',
+      'Ahí mismo apagás o prendés el asistente en un solo número.',
     ],
   },
   {
@@ -329,56 +261,101 @@ export const DEMO_STEPS: DemoStep[] = [
     chapter: 'Administración',
     href: '/admin/usuarios',
     manageOnly: true,
-    title: 'Usuarios y permisos',
-    lead: 'Cada persona de la oficina entra con su propio usuario.',
+    title: 'Usuarios',
+    lead: 'Quién entra al panel y qué ve cada uno.',
     points: [
-      'El SuperAdmin ve toda la organización; un Admin, solo sus códigos y su sucursal.',
-      'Invitación por mail, verificación en dos pasos y registro de quién cambió qué.',
+      'Un SuperAdmin ve toda la productora; un Admin, solo los códigos que le asignes.',
+      'Los sumás con una invitación por correo: cada persona elige su contraseña.',
     ],
   },
   {
     id: 'facturacion',
     chapter: 'Administración',
     href: '/admin/facturacion',
-    title: 'Facturación clara',
-    lead: 'Cada número tiene su plan y el consumo del mes está siempre a la vista.',
+    title: 'Facturación',
+    lead: 'El plan de cada número y cuánto lleva usado en el mes.',
     points: [
-      'Se cuenta en tokens: un mensaje es 1, uno de campaña 2 y cada respuesta del asistente 1.',
-      'El uso del mes también aparece abajo, en el menú.',
+      'Se cuenta en tokens: un mensaje es 1, uno de campaña 2 y cada respuesta del asistente del panel 1.',
+      'Si un número llega al límite del plan, se lo pasa a uno mayor o queda en pausa.',
     ],
   },
+  {
+    id: 'configuracion',
+    chapter: 'Administración',
+    href: '/admin/configuracion',
+    title: 'Configuración',
+    lead: 'Cómo se presenta y qué responde el asistente, para toda la productora.',
+    points: [
+      'Asistente: su nombre, las personas de la oficina y los datos de la productora (pagos, denuncias, cotizaciones).',
+      'Horarios de atención, el logo y los precios de tus planes propios.',
+      'Coberturas: cuáles se ofrecen, en qué orden y con qué texto, para autos y para motos.',
+      'Triunfo: el acceso con el que se cotiza y se actualiza la cartera.',
+    ],
+  },
+
+  // Ayuda
   {
     id: 'mejoras',
-    chapter: 'Administración',
+    chapter: 'Ayuda',
     href: '/admin/mejoras',
-    anchors: ['proponer-mejora'],
-    title: 'Un producto que mejora todas las semanas',
-    lead: 'Más de 200 mejoras publicadas en los últimos dos meses, muchas pedidas por las oficinas que lo usan.',
+    anchors: ['mejoras-propuestas'],
+    title: 'Mejoras',
+    lead: 'Lo que se va sumando al asistente y al panel, y el lugar para pedir cambios.',
     points: [
       'Cada novedad trae su paso a paso en la pantalla donde está.',
-      '«Proponer mejora» desde cualquier pantalla: lo leemos y te contestamos.',
-      'En Status ves si Triunfo, InfoAuto y WhatsApp andan, y qué hacer si algo falla.',
+      'Pestaña Propuestas: pedís un cambio y seguís su estado y la respuesta.',
     ],
   },
   {
-    id: 'confianza',
-    chapter: 'Cierre',
-    stage: 'trust',
-    title: 'La IA no inventa, y la última palabra es tuya',
-    lead: 'Por qué podés confiar.',
+    id: 'status',
+    chapter: 'Ayuda',
+    href: '/admin/status',
+    title: 'Status',
+    lead: 'Si Triunfo, InfoAuto y tus números de WhatsApp están respondiendo.',
+    points: [
+      'Cuando algo falla dice desde cuándo, de quién es el problema y qué hace falta para que vuelva.',
+      'El historial guarda las fallas de los últimos 30 días.',
+    ],
+  },
+
+  // Siempre a mano: what is on every screen. They stay on Status, which has the top bar.
+  {
+    id: 'asistente-arriba',
+    chapter: 'Siempre a mano',
+    anchors: ['asistente-abrir'],
+    assistantOnly: true,
+    title: 'Preguntale al asistente',
+    lead: 'El mismo asistente de Inicio, desde cualquier pantalla.',
+    points: [
+      'Se abre al costado con el botón de arriba o con Ctrl K (⌘K en Mac).',
+      'Sabe qué pantalla y qué ficha tenés abierta: le podés preguntar por «este cliente».',
+    ],
   },
   {
-    id: 'un-dia',
-    chapter: 'Cierre',
-    stage: 'day',
-    title: 'La misma situación, hoy y con Polisend',
-    lead: 'Un día cualquiera en la productora. Cada fila es algo que el sistema hace hoy, con Triunfo.',
+    id: 'proponer',
+    chapter: 'Siempre a mano',
+    anchors: ['proponer-mejora'],
+    title: 'Proponer mejora',
+    lead: 'Si algo te falta o se puede hacer mejor, lo pedís desde la pantalla en la que estás.',
+    points: ['La propuesta queda en Mejoras, con su estado y la respuesta.'],
   },
+  {
+    id: 'cuenta',
+    chapter: 'Siempre a mano',
+    anchors: ['usuario-menu', 'menu-tokens'],
+    title: 'Tu cuenta',
+    lead: 'Abajo del menú: tu usuario y los tokens del mes.',
+    points: [
+      'Mi cuenta: tu nombre, correo, contraseña y la verificación en dos pasos.',
+      'Apariencia: modo claro u oscuro y los colores del panel.',
+      'Tokens del mes: cuánto se usó del plan; lleva a Facturación.',
+    ],
+  },
+
   {
     id: 'cierre',
-    chapter: 'Cierre',
     stage: 'close',
-    title: '¿Cuántos mensajes contestaste hoy',
-    lead: 'que podían contestarse solos?',
+    title: 'Ese es todo el panel',
+    lead: 'Para volver a una sección, tocala en el menú. Y si te queda una duda:',
   },
 ]

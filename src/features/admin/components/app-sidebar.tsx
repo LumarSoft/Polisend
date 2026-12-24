@@ -628,7 +628,7 @@ export function AppSidebar() {
             </div>
           )}
         </div>
-        {/* Temporary: the presentation tour for meetings with productores. */}
+        {/* The tour of the panel, section by section. */}
         <div className={cn('pt-2.5', iconsOnly ? 'flex justify-center px-0' : 'px-2.5')}>
           <DemoTourButton />
         </div>

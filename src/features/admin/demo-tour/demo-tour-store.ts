@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 /**
- * The presentation tour (a sales demo of the whole panel, started from the sidebar). It lives outside React
- * and in sessionStorage, so it carries on across the screens it visits and survives a reload in the middle
- * of a meeting.
+ * The panel tour (a walk through every section of the office's menu, started from the sidebar). It lives
+ * outside React and in sessionStorage, so it carries on across the screens it visits and survives a reload in
+ * the middle of it.
  */
 export interface DemoTourState {
   active: boolean
