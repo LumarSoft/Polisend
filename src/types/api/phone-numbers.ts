@@ -163,6 +163,8 @@ export interface NumberAssistant {
     motoCoverageSettings?: Record<string, boolean>
     /** Which policy documents this number sends its own way, by code (absent on older APIs). */
     documentSettings?: Record<string, boolean>
+    /** Whom the number tells when a chat is worth a sale; null = nobody (absent on older APIs). */
+    opportunityAlerts?: OpportunityAlerts | null
     /** The number's holidays and closures, upcoming or under way (absent on older APIs). */
     closures?: Closure[]
   }
@@ -179,6 +181,18 @@ export interface NumberAssistant {
   lastBotStatusChange?: BotStatusChangeInfo | null
 }
 
+/**
+ * Whom a number tells, on their own WhatsApp, when one of its chats is worth a sale (a coverage chosen, a quote nobody
+ * followed). Each mobile comes as the office typed it and as the WhatsApp number it reads as.
+ */
+export interface OpportunityAlerts {
+  phones: Array<{ phone: string; waId: string }>
+  onCoverageChosen: boolean
+  onQuoteIdle: boolean
+  /** Outside business hours: keep them for when the number opens, or send them at once. */
+  outsideHours: 'on_open' | 'now'
+}
+
 /** Only the fields sent change; clearing one gives the number the organization's value back. */
 export interface UpdateNumberAssistantRequest {
   /** The number's branch; empty = none (it is never the organization's). */
@@ -193,6 +207,13 @@ export interface UpdateNumberAssistantRequest {
   motoCoverageSettings?: Record<string, boolean> | null
   /** Only the policy documents the number sends its own way; null = all as the organization's. */
   documentSettings?: Record<string, boolean> | null
+  /** Whom the number tells when a chat is worth a sale: the mobiles as typed. null or no phones = nobody. */
+  opportunityAlerts?: {
+    phones: string[]
+    onCoverageChosen: boolean
+    onQuoteIdle: boolean
+    outsideHours: 'on_open' | 'now'
+  } | null
 }
 
 export interface CreatePhoneNumberRequest {

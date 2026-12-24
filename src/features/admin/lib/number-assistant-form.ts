@@ -155,6 +155,8 @@ export function numberAssistantFormKey(assistant: NumberAssistant): string {
     branchName: assistant.branchName,
     botEnabled: undefined,
     closures: undefined,
+    // Saved on their own (NumberOpportunityAlerts): they must not restart the form and drop what is being edited.
+    opportunityAlerts: undefined,
   })
 }
 
