@@ -103,7 +103,7 @@ export function OrganizacionDetalleView({ orgId }: { orgId: number }) {
   if (isLoading || !org) {
     return (
       <PageContainer>
-        <PanelState kind="loading" />
+        <PanelState kind="loading" skeleton="cards" />
       </PageContainer>
     )
   }

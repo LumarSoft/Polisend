@@ -150,7 +150,7 @@ export function TasksView() {
           {isError ? (
             <PanelState kind="error" bare title="No se pudieron cargar las tareas." />
           ) : isLoading ? (
-            <PanelState kind="loading" title="Cargando tareas…" />
+            <PanelState kind="loading" skeleton="rows" title="Cargando tareas…" />
           ) : visible.length === 0 ? (
             <PanelState
               kind="empty"

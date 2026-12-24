@@ -103,7 +103,7 @@ export function MejorasView() {
         </Group>
       )}
 
-      {isLoading && <PanelState kind="loading" />}
+      {isLoading && <PanelState kind="loading" skeleton="rows" />}
 
       {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras. Probá de nuevo en un rato." />}
 

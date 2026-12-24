@@ -267,7 +267,7 @@ export function NovedadesView() {
           {isError ? (
             <PanelState kind="error" bare title="No se pudieron cargar los asuntos." />
           ) : isLoading ? (
-            <PanelState kind="loading" title="Cargando asuntos…" />
+            <PanelState kind="loading" skeleton="rows" title="Cargando asuntos…" />
           ) : !page?.data.length ? (
             <PanelState kind="empty" bare title="No hay asuntos que coincidan con estos filtros." />
           ) : (

@@ -99,7 +99,7 @@ export function MejorasEditorView() {
         ))}
       </Group>
 
-      {isLoading && <PanelState kind="loading" />}
+      {isLoading && <PanelState kind="loading" skeleton="rows" />}
       {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras." />}
       {!isLoading && !isError && visible.length === 0 && (
         <PanelState kind="empty" title="No hay mejoras en esta lista." />

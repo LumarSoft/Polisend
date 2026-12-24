@@ -162,7 +162,7 @@ function ConsumptionTab({ canAssign }: { canAssign: boolean }) {
         <MonthPicker value={period} onChange={setPeriod} />
         <TokensHint />
       </Group>
-      {isLoading && <PanelState kind="loading" />}
+      {isLoading && <PanelState kind="loading" skeleton="cards" />}
       {isError && <PanelState kind="error" title="No se pudo cargar la facturación." />}
       {!isLoading && !isError && numbers.length === 0 && (
         <PanelState kind="empty" title="No hay números de WhatsApp a tu nombre todavía." />
@@ -974,7 +974,7 @@ function PrincipalBillingView() {
         )}
 
         {roleLoading ? (
-          <PanelState kind="loading" />
+          <PanelState kind="loading" skeleton="rows" />
         ) : isDeveloper ? (
           current === 'planes' ? (
             <PlatformPlansTab />

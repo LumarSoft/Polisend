@@ -2,7 +2,7 @@
 
 import type { ComponentType, ReactNode } from 'react'
 import { AlertTriangle, Inbox } from 'lucide-react'
-import { Button, Group, Loader, Paper, Stack, Text, ThemeIcon, Title } from '@mantine/core'
+import { Button, Group, Paper, Skeleton, Stack, Text, ThemeIcon, Title } from '@mantine/core'
 import { cn } from '@/lib/utils'
 
 /**
@@ -155,8 +155,74 @@ export function StatStrip({ stats, className }: { stats: Stat[]; className?: str
 }
 
 /**
- * Loading, empty and error in one look: a centred box with an icon, a title, a line and an action. `bare` drops the
- * border (inside a card that already has one).
+ * What is about to appear, drawn in grey while it loads:
+ *
+ * - `lines`: a short block of text (a form, a section, a dialog);
+ * - `rows`: a list or a table, one row per record;
+ * - `cards`: a row of figures over a list (a page that opens with totals).
+ */
+export type SkeletonShape = 'lines' | 'rows' | 'cards'
+
+const LINE_WIDTHS = ['62%', '88%', '74%'] as const
+
+function SkeletonRows({ count }: { count: number }) {
+  return (
+    <div className="divide-y divide-line">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 py-3">
+          <Skeleton circle height={32} className="shrink-0" />
+          <div className="min-w-0 flex-1">
+            <Skeleton h={12} w={i % 2 ? '34%' : '42%'} radius="sm" />
+            <Skeleton h={10} w={i % 2 ? '56%' : '48%'} radius="sm" mt={8} />
+          </div>
+          <Skeleton h={20} w={72} radius="sm" className="hidden shrink-0 sm:block" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The grey shape of a part of the panel while its data arrives. A page that takes a moment shows where things will be
+ * instead of a blank space with a spinner. Screen readers hear `label` once.
+ */
+export function PanelSkeleton({
+  shape = 'lines',
+  rows = 6,
+  label = 'Cargando…',
+  className,
+}: {
+  shape?: SkeletonShape
+  rows?: number
+  label?: string
+  className?: string
+}) {
+  return (
+    <div role="status" aria-busy="true" aria-label={label} className={className}>
+      {shape === 'cards' && (
+        <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} h={76} radius="md" />
+          ))}
+        </div>
+      )}
+      {shape === 'lines' ? (
+        <Stack gap={10}>
+          {LINE_WIDTHS.map(width => (
+            <Skeleton key={width} h={12} w={width} radius="sm" />
+          ))}
+        </Stack>
+      ) : (
+        <SkeletonRows count={rows} />
+      )}
+    </div>
+  )
+}
+
+/**
+ * Loading, empty and error in one look. Loading draws the shape of what is coming (`skeleton`, see PanelSkeleton);
+ * empty and error are a centred box with an icon, a title, a line and an action. `bare` drops the border (inside a
+ * card that already has one).
  */
 export function PanelState({
   kind,
@@ -166,9 +232,12 @@ export function PanelState({
   action,
   onRetry,
   bare = false,
+  skeleton = 'lines',
+  caption = false,
   className,
 }: {
   kind: 'loading' | 'empty' | 'error'
+  /** Loading: what a screen reader hears; shown under the skeleton only with `caption`. */
   title?: ReactNode
   hint?: ReactNode
   icon?: IconComponent
@@ -176,16 +245,22 @@ export function PanelState({
   /** The error's «Reintentar». */
   onRetry?: () => void
   bare?: boolean
+  /** Loading: the shape of what is coming. */
+  skeleton?: SkeletonShape
+  /** Loading: also write the title under the skeleton, for a wait long enough to need saying what it is doing. */
+  caption?: boolean
   className?: string
 }) {
   if (kind === 'loading') {
     return (
-      <Group justify="center" gap="xs" p="xl" className={className}>
-        <Loader size="xs" />
-        <Text size="sm" c="dimmed">
-          {title ?? 'Cargando…'}
-        </Text>
-      </Group>
+      <div className={cn(bare ? 'px-4 py-4' : 'py-2', className)}>
+        <PanelSkeleton shape={skeleton} label={typeof title === 'string' ? title : undefined} />
+        {caption && title && (
+          <Text size="sm" c="dimmed" ta="center" mt="md">
+            {title}
+          </Text>
+        )}
+      </div>
     )
   }
   const DefaultIcon = kind === 'error' ? AlertTriangle : Inbox

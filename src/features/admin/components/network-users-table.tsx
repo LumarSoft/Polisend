@@ -204,7 +204,7 @@ export function NetworkUsersTable({
           <Table.Tbody>
             {isLoading && !users && (
               <StateRow columns={columns}>
-                <PanelState kind="loading" title="Cargando usuarios…" />
+                <PanelState kind="loading" skeleton="rows" title="Cargando usuarios…" />
               </StateRow>
             )}
 

@@ -483,7 +483,7 @@ export function CobranzasView() {
             {isError ? (
               <PanelState kind="error" title="No se pudo cargar la cartera de cobranzas." />
             ) : isLoading ? (
-              <PanelState kind="loading" />
+              <PanelState kind="loading" skeleton="rows" />
             ) : rows.length === 0 ? (
               <PanelState
                 kind="empty"

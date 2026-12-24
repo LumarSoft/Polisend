@@ -120,7 +120,7 @@ export function ProposalsBoard() {
       {/* A new proposal goes first, so show the first page where it landed. */}
       <ProposalForm onCreated={reset} />
 
-      {isLoading && <PanelState kind="loading" />}
+      {isLoading && <PanelState kind="loading" skeleton="rows" />}
       {isError && <PanelState kind="error" title="No se pudieron cargar las propuestas." />}
       {result && result.total === 0 && <PanelState kind="empty" title="Todavía no hay propuestas. ¡Sé el primero!" />}
       <div

@@ -216,7 +216,7 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
 
       {isError && <PanelState kind="error" title="No se pudieron cargar los resultados." />}
 
-      {isLoading && <PanelState kind="loading" />}
+      {isLoading && <PanelState kind="loading" skeleton="cards" />}
 
       {totals && (
         <>

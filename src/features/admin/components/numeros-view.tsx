@@ -515,7 +515,7 @@ export function NumerosView() {
                 {isLoading && (
                   <Table.Tr>
                     <Table.Td colSpan={columns} p={0}>
-                      <PanelState kind="loading" title="Cargando números…" />
+                      <PanelState kind="loading" skeleton="rows" title="Cargando números…" />
                     </Table.Td>
                   </Table.Tr>
                 )}
