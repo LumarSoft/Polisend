@@ -4,21 +4,36 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, Check, ChevronUp, Minus, Presentation, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronUp, Compass, Minus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { useAssistantPanel } from '../context/assistant-context'
 import { useRole } from '../hooks/use-role'
-import { StageContent, WIDE_STAGES } from './demo-stages'
+import { StageContent } from './demo-stages'
 import { DEMO_STEPS, type DemoStep } from './demo-steps'
 import { demoTourStore, useDemoTour } from './demo-tour-store'
 
 /** Breathing room between an element and its ring. */
 const PAD = 5
 
-/** The steps the person's role has screens for (an Admin has no Balance or Usuarios). */
-function useDemoSteps(): DemoStep[] {
+/** The label of a step that belongs to no block of the menu: the welcome and the end. */
+const NO_CHAPTER = 'Recorrido'
+
+/**
+ * The steps the person has screens for: an Admin has no Balance or Usuarios, and without the panel's AI
+ * assistant Inicio shows what Métricas shows and the top bar has no button to ask.
+ */
+function useDemoSteps(hasAssistant: boolean): DemoStep[] {
   const { canManageOrg } = useRole()
-  return useMemo(() => DEMO_STEPS.filter(step => !step.manageOnly || canManageOrg), [canManageOrg])
+  return useMemo(
+    () =>
+      DEMO_STEPS.filter(
+        step =>
+          (!step.manageOnly || canManageOrg) &&
+          (!step.assistantOnly || hasAssistant) &&
+          (!step.withoutAssistant || !hasAssistant),
+      ),
+    [canManageOrg, hasAssistant],
+  )
 }
 
 /** The screen a step shows: its own, or the one the closest step before it went to. */
@@ -106,9 +121,11 @@ function ChapterProgress({ steps, index }: { steps: DemoStep[]; index: number })
   const chapters = useMemo(() => {
     const list: { name: string; first: number; count: number }[] = []
     steps.forEach((step, i) => {
+      const name = step.chapter ?? NO_CHAPTER
       const last = list[list.length - 1]
-      if (last?.name === step.chapter) last.count++
-      else list.push({ name: step.chapter, first: i, count: 1 })
+      // The welcome and the end are a piece each, however they are labelled.
+      if (step.chapter && last?.name === name) last.count++
+      else list.push({ name, first: i, count: 1 })
     })
     return list
   }, [steps])
@@ -119,7 +136,7 @@ function ChapterProgress({ steps, index }: { steps: DemoStep[]; index: number })
         const done = Math.min(Math.max(index - chapter.first + 1, 0), chapter.count)
         return (
           <button
-            key={chapter.name}
+            key={chapter.first}
             type="button"
             tabIndex={-1}
             title={chapter.name}
@@ -169,14 +186,14 @@ function NavButtons({ index, total, onBack, onNext, size = 'sm' }: NavProps & { 
   )
 }
 
-/** The card beside the screen being shown: what it is and what to say about it. */
+/** The card beside the screen being shown: the section's name, what it is for and what is in it. */
 function DockedCard({ step, steps, index, onBack, onNext }: NavProps & { step: DemoStep; steps: DemoStep[] }) {
   const reduced = useReducedMotion()
   return (
     <div
       role="dialog"
       aria-live="polite"
-      aria-label="Recorrido de presentación"
+      aria-label="Recorrido por el panel"
       className="pointer-events-auto fixed right-4 bottom-4 z-[100] w-[min(410px,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line-2 bg-popover text-popover-foreground shadow-[0_28px_70px_-18px_rgb(0_0_0/0.5)]"
     >
       <div className="px-4 pt-3.5">
@@ -185,8 +202,8 @@ function DockedCard({ step, steps, index, onBack, onNext }: NavProps & { step: D
       <div className="p-4 pt-3">
         <div className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold tracking-[0.12em] text-ember-2 uppercase">
-            <Presentation className="size-3.5" />
-            {step.chapter}
+            <Compass className="size-3.5" />
+            {step.chapter ?? NO_CHAPTER}
           </span>
           <span className="ml-auto text-[12px] text-faint tabular-nums">
             {index + 1} de {steps.length}
@@ -220,14 +237,6 @@ function DockedCard({ step, steps, index, onBack, onNext }: NavProps & { step: D
             {step.title}
           </h3>
           <p className="mt-1.5 text-[14px] leading-relaxed text-pretty text-ink-3">{step.lead}</p>
-          {step.fact && (
-            <div className="mt-3 flex items-center gap-3 rounded-xl bg-ember-soft px-3.5 py-2.5">
-              <span className="shrink-0 font-display text-[22px] leading-none font-semibold text-ember-2 tabular-nums">
-                {step.fact.value}
-              </span>
-              <span className="text-[12.5px] leading-snug text-pretty text-ink-2">{step.fact.label}</span>
-            </div>
-          )}
           {step.points && (
             <ul className="mt-3 space-y-2">
               {step.points.map(point => (
@@ -269,11 +278,11 @@ function MinimizedPill({ step, index, total, onBack, onNext }: NavProps & { step
         onClick={demoTourStore.toggleMinimized}
         className="flex items-center gap-2 rounded-full px-2.5 py-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-secondary"
       >
-        <Presentation className="size-4 text-ember" />
+        <Compass className="size-4 text-ember" />
         <span className="tabular-nums text-faint">
           {index + 1}/{total}
         </span>
-        <span className="max-w-[180px] truncate">{step.title.split(':')[0]}</span>
+        <span className="max-w-[180px] truncate">{step.title}</span>
         <ChevronUp className="size-4 text-faint" />
       </button>
       <button
@@ -288,9 +297,15 @@ function MinimizedPill({ step, index, total, onBack, onNext }: NavProps & { step
   )
 }
 
-/** A step in the middle of a dimmed page: the deck's numbers, the assistant, real chats, the live demo or the close. */
-function Stage({ step, steps, index, onBack, onNext }: NavProps & { step: DemoStep; steps: DemoStep[] }) {
-  const wide = !!step.stage && WIDE_STAGES.includes(step.stage)
+/** A step in the middle of a dimmed page: the welcome, with the map of the tour, or the end. */
+function Stage({
+  step,
+  steps,
+  hasAssistant,
+  index,
+  onBack,
+  onNext,
+}: NavProps & { step: DemoStep; steps: DemoStep[]; hasAssistant: boolean }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto p-4">
       <div aria-hidden className="absolute inset-0 animate-in bg-black/55 backdrop-blur-sm fade-in-0 duration-300" />
@@ -302,15 +317,12 @@ function Stage({ step, steps, index, onBack, onNext }: NavProps & { step: DemoSt
         initial={{ opacity: 0, scale: 0.97, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-        className={cn(
-          'relative max-h-[calc(100svh-2rem)] w-full overflow-y-auto rounded-3xl border border-line-2 bg-popover p-6 text-popover-foreground shadow-[0_40px_100px_-24px_rgb(0_0_0/0.6)] md:p-9',
-          wide ? 'max-w-[1040px]' : 'max-w-[920px]',
-        )}
+        className="relative max-h-[calc(100svh-2rem)] w-full max-w-[920px] overflow-y-auto rounded-3xl border border-line-2 bg-popover p-6 text-popover-foreground shadow-[0_40px_100px_-24px_rgb(0_0_0/0.6)] md:p-9"
       >
         <div className="flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold tracking-[0.14em] text-ember-2 uppercase">
-            <Presentation className="size-4" />
-            {step.chapter}
+            <Compass className="size-4" />
+            {step.chapter ?? NO_CHAPTER}
           </span>
           <div className="min-w-0 flex-1">
             <ChapterProgress steps={steps} index={index} />
@@ -328,7 +340,7 @@ function Stage({ step, steps, index, onBack, onNext }: NavProps & { step: DemoSt
           </button>
         </div>
 
-        <StageContent step={step} />
+        <StageContent step={step} steps={steps} hasAssistant={hasAssistant} />
 
         <div className="mt-7 flex items-center gap-3">
           <span className="hidden text-[12px] text-faint md:inline">
@@ -344,14 +356,16 @@ function Stage({ step, steps, index, onBack, onNext }: NavProps & { step: DemoSt
 }
 
 /**
- * The presentation tour: a demo of the whole panel for a meeting with productores, started from the
- * sidebar's button. Each step takes the panel to its screen and rings its menu entry while a card says
- * what to tell; the person keeps using the real screen underneath. The arrow keys (and a presenter's
- * remote, which sends PageUp/PageDown) move it.
+ * The panel tour: a walk through every section of the office's menu, started from the sidebar's button. Each
+ * step takes the panel to its screen and rings its menu entry while a card says what the section is for; the
+ * person keeps using the real screen underneath. The arrow keys (and a presenter's remote, which sends
+ * PageUp/PageDown) move it. It began as a sales presentation for meetings with productores (3/12/2026) and
+ * became this tour on 24/12/2026.
  */
 export function DemoTour() {
   const { active, step, minimized } = useDemoTour()
-  const steps = useDemoSteps()
+  const { available: hasAssistant } = useAssistantPanel()
+  const steps = useDemoSteps(hasAssistant)
   const router = useRouter()
   const index = Math.min(step, steps.length - 1)
   const current = steps[index]
@@ -390,7 +404,7 @@ export function DemoTour() {
     <>
       {!current.stage && <DemoRings step={current} />}
       {current.stage ? (
-        <Stage step={current} steps={steps} {...nav} />
+        <Stage step={current} steps={steps} hasAssistant={hasAssistant} {...nav} />
       ) : minimized ? (
         <MinimizedPill step={current} {...nav} />
       ) : (

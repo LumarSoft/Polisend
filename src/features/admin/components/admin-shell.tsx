@@ -147,9 +147,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </SidebarInset>
           {/* Outside the top bar: the guide carries on in Whatsapp, which has none. */}
           <TourOverlay />
-          {/* Whatsapp has its own button and its box to write in sits there; the presentation tour's card sits there too. */}
+          {/* Whatsapp has its own button and its box to write in sits there; the panel tour's card sits there too. */}
           <AssistantFab hidden={fullScreen || demo.active} />
-          {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen); never in the middle of a presentation. */}
+          {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen); never in the middle of the panel tour. */}
           {!demo.active && <ImprovementAnnouncement />}
           <DemoTour />
           {/* ?seccion= of a link: the exact section lights up once it shows. */}
