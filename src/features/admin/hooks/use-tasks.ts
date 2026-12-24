@@ -10,6 +10,9 @@ export function useTasks(query: TasksQuery, enabled = true) {
     queryKey: QUERY_KEYS.admin.tasks(query),
     queryFn: () => tasksService.list(token as string, query),
     enabled: !!token && enabled,
+    // Re-read on every visit: the global 5-min staleTime would open the list on
+    // the copy kept from the last one until the next poll.
+    staleTime: 0,
     // Someone may leave a task or a reply while the list is open.
     refetchInterval: 30_000,
   })
