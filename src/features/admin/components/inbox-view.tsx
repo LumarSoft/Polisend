@@ -23,6 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useInboxConversations } from '../hooks/use-inbox-conversations'
+import { Crossfade } from './crossfade'
 import { InboxList } from './inbox-list'
 import { InboxLoadError } from './inbox-load-error'
 import { InboxThread } from './inbox-thread'
@@ -146,6 +147,8 @@ export function InboxView() {
 
   const filtered = conversations.filter(c => matchesFilter(c, filter))
   const selected = conversations.find(c => c.id === selectedId) ?? null
+  // A link to a chat, before the list it comes in has loaded.
+  const opening = selectedId !== null && isLoading
 
   const counts: Record<InboxFilter, number> = {
     all: 0,
@@ -262,57 +265,66 @@ export function InboxView() {
           </div>
         </div>
 
-        <div className={cn('min-h-0 flex-1 overflow-y-auto transition-opacity', isPlaceholderData && 'opacity-60')}>
-          {isError && (
-            <InboxLoadError
-              subject="los chats"
-              stale={loaded !== undefined}
-              retrying={isFetching}
-              onRetry={() => void refetch()}
-            />
-          )}
-          {isLoading ? (
-            <InboxListSkeleton />
-          ) : isError && loaded === undefined ? null : (
-            <InboxList
-              conversations={filtered}
-              selectedId={selectedId}
-              onSelect={selectConversation}
-              onDelete={setDeleteTarget}
-            />
-          )}
-        </div>
+        <Crossfade swapKey={isLoading ? 'loading' : loaded === undefined ? 'error' : 'ready'} fill>
+          <div className={cn('min-h-0 flex-1 overflow-y-auto transition-opacity', isPlaceholderData && 'opacity-60')}>
+            {isError && (
+              <InboxLoadError
+                subject="los chats"
+                stale={loaded !== undefined}
+                retrying={isFetching}
+                onRetry={() => void refetch()}
+              />
+            )}
+            {isLoading ? (
+              <InboxListSkeleton />
+            ) : isError && loaded === undefined ? null : (
+              <InboxList
+                conversations={filtered}
+                selectedId={selectedId}
+                onSelect={selectConversation}
+                onDelete={setDeleteTarget}
+              />
+            )}
+          </div>
+        </Crossfade>
       </aside>
 
       {/* Conversation */}
       <main className={cn('min-w-0 flex-1 flex-col md:flex', selectedId ? 'flex' : 'hidden')}>
-        {selected ? (
-          <InboxThread
-            key={selected.id}
-            conversation={selected}
-            onOpenClient={setSelectedClientId}
-            onBack={clearSelection}
-          />
-        ) : (
-          <div className="flex flex-1 flex-col items-center justify-center gap-5 border-l border-(--wa-line) bg-(--wa-panel) px-6 text-center">
-            <WhatsAppIcon className="size-24 text-(--wa-unread)" />
-            {selectedId && !isLoading ? (
-              <div className="max-w-md">
-                <p className="text-[28px] font-light text-(--wa-text)">No encontramos ese chat</p>
-                <p className="mt-3 text-[14px] leading-5 text-(--wa-text-2)">
-                  Puede estar cerrado o fuera de los filtros actuales. Elegí un chat de la lista.
-                </p>
-              </div>
-            ) : (
-              <div className="max-w-md">
-                <p className="text-[32px] font-light text-(--wa-text)">Whatsapp</p>
-                <p className="mt-3 text-[14px] leading-5 text-(--wa-text-2)">
-                  Elegí un chat de la lista para ver la conversación completa y responderle al cliente.
-                </p>
-              </div>
-            )}
-          </div>
-        )}
+        {/* Opening a chat fades from the one before (or from the welcome) to it; its polls and new messages do not. */}
+        <Crossfade
+          swapKey={selected ? `chat-${selected.id}` : opening ? 'opening' : selectedId ? 'missing' : 'none'}
+          fill
+        >
+          {selected ? (
+            <InboxThread conversation={selected} onOpenClient={setSelectedClientId} onBack={clearSelection} />
+          ) : (
+            <div
+              className={cn(
+                'flex flex-1 flex-col items-center justify-center gap-5 border-l border-(--wa-line) bg-(--wa-panel) px-6 text-center',
+                // On a phone the list takes the whole screen: the welcome would only show as the chat opens over it.
+                !selectedId && 'max-md:hidden',
+              )}
+            >
+              <WhatsAppIcon className="size-24 text-(--wa-unread)" />
+              {opening ? null : selectedId ? (
+                <div className="max-w-md">
+                  <p className="text-[28px] font-light text-(--wa-text)">No encontramos ese chat</p>
+                  <p className="mt-3 text-[14px] leading-5 text-(--wa-text-2)">
+                    Puede estar cerrado o fuera de los filtros actuales. Elegí un chat de la lista.
+                  </p>
+                </div>
+              ) : (
+                <div className="max-w-md">
+                  <p className="text-[32px] font-light text-(--wa-text)">Whatsapp</p>
+                  <p className="mt-3 text-[14px] leading-5 text-(--wa-text-2)">
+                    Elegí un chat de la lista para ver la conversación completa y responderle al cliente.
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+        </Crossfade>
       </main>
 
       <AlertDialog

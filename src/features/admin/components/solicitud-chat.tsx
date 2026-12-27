@@ -11,6 +11,7 @@ import { useSolicitudMessages } from '../hooks/use-solicitudes'
 import { isSameDay, messageSender, messageTime } from '../lib/inbox-format'
 import { inboxConversationHref } from './inbox-view'
 import { DayDivider, InboxMessageBubble, InboxNotice } from './inbox-message-bubble'
+import { Crossfade } from './crossfade'
 import { PanelState } from './panel-ui'
 
 const CHAT_STATUS_LABEL: Record<SolicitudConversation['status'], string> = {
@@ -145,35 +146,37 @@ function ChatThread({
       </div>
 
       <div ref={containerRef} className="wa-wallpaper min-h-0 flex-1 overflow-y-auto">
-        <div className="flex flex-col px-[5%] pb-3 pt-2">
-          {isLoading && (
-            <Group justify="center" py="xl">
-              <Loader size="sm" color="gray" />
-            </Group>
-          )}
-          {isError && <InboxNotice tone="warning">No se pudo cargar el chat. Intentá de nuevo.</InboxNotice>}
-          {loaded && messages.length === 0 && (
-            <InboxNotice tone="warning">Los mensajes de este chat ya no se conservan: {RETENTION_NOTE}.</InboxNotice>
-          )}
-          {historyPruned && (
-            <InboxNotice tone="warning">
-              Los mensajes anteriores a la solicitud ya no se conservan: {RETENTION_NOTE}.
-            </InboxNotice>
-          )}
-          {messages.map((msg, i) => {
-            const prev = messages[i - 1]
-            const newDay = !prev || !isSameDay(prev.createdAt, msg.createdAt)
-            const first = newDay || i === markerAt || messageSender(prev) !== messageSender(msg)
-            return (
-              <Fragment key={msg.id}>
-                {i === markerAt && <CreatedMarker ref={markerRef} iso={createdAt} />}
-                {newDay && <DayDivider iso={msg.createdAt} />}
-                <InboxMessageBubble message={msg} first={first} highlight="" flash={false} />
-              </Fragment>
-            )
-          })}
-          {messages.length > 0 && markerAt === messages.length && <CreatedMarker ref={markerRef} iso={createdAt} />}
-        </div>
+        <Crossfade swapKey={isLoading ? 'loading' : 'messages'}>
+          <div className="flex flex-col px-[5%] pb-3 pt-2">
+            {isLoading && (
+              <Group justify="center" py="xl">
+                <Loader size="sm" color="gray" />
+              </Group>
+            )}
+            {isError && <InboxNotice tone="warning">No se pudo cargar el chat. Intentá de nuevo.</InboxNotice>}
+            {loaded && messages.length === 0 && (
+              <InboxNotice tone="warning">Los mensajes de este chat ya no se conservan: {RETENTION_NOTE}.</InboxNotice>
+            )}
+            {historyPruned && (
+              <InboxNotice tone="warning">
+                Los mensajes anteriores a la solicitud ya no se conservan: {RETENTION_NOTE}.
+              </InboxNotice>
+            )}
+            {messages.map((msg, i) => {
+              const prev = messages[i - 1]
+              const newDay = !prev || !isSameDay(prev.createdAt, msg.createdAt)
+              const first = newDay || i === markerAt || messageSender(prev) !== messageSender(msg)
+              return (
+                <Fragment key={msg.id}>
+                  {i === markerAt && <CreatedMarker ref={markerRef} iso={createdAt} />}
+                  {newDay && <DayDivider iso={msg.createdAt} />}
+                  <InboxMessageBubble message={msg} first={first} highlight="" flash={false} />
+                </Fragment>
+              )
+            })}
+            {messages.length > 0 && markerAt === messages.length && <CreatedMarker ref={markerRef} iso={createdAt} />}
+          </div>
+        </Crossfade>
       </div>
     </div>
   )
