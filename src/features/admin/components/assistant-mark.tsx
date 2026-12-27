@@ -227,3 +227,12 @@ function eyesMotion(
   }
   return { animate: { x: look.x, y: look.y }, transition: { type: 'spring', stiffness: 260, damping: 22 } }
 }
+
+/** The face as what the buttons and the panel's header share: it travels from one to the other (`openShared`). */
+export function TravellingMark(props: AssistantMarkProps) {
+  return (
+    <span data-shared="mark" className="grid shrink-0">
+      <AssistantMark {...props} />
+    </span>
+  )
+}

@@ -913,7 +913,7 @@ html[data-palette] {
 /* ── Shared element ──────────────────────────────────────────────────── */
 /*
  * What was touched travels to what it opens and back (lib/shared-element.ts): the initials and name of a row to the
- * file's header, a thumbnail to the whole photo. Everything else fades under it.
+ * file's header, a thumbnail to the whole photo, the assistant's face to its panel. Everything else fades under it.
  * Nothing but what travels has a name meanwhile, so all the rest stays in its layer in the picture of the page.
  */
 :root[data-shared-move] * {
@@ -936,6 +936,10 @@ html[data-palette] {
   view-transition-name: shared-dialog !important;
 }
 
+:root[data-shared-move] [data-shared-moving='panel'] {
+  view-transition-name: shared-panel !important;
+}
+
 :root[data-shared-move]::view-transition-group(*),
 :root[data-shared-move]::view-transition-old(*),
 :root[data-shared-move]::view-transition-new(*) {
@@ -944,7 +948,8 @@ html[data-palette] {
 }
 
 /* What travels goes over the dialog, whichever of the two came first. */
-:root[data-shared-move]::view-transition-group(shared-dialog) {
+:root[data-shared-move]::view-transition-group(shared-dialog),
+:root[data-shared-move]::view-transition-group(shared-panel) {
   z-index: 1;
 }
 
@@ -985,6 +990,22 @@ html[data-palette] {
 
 :root[data-shared-move]::view-transition-old(shared-dialog):only-child {
   animation-name: shared-dialog-out;
+}
+
+/* The assistant's panel slides in on its own under the picture; leaving, it has to be gone when the picture is taken. */
+:root[data-shared-move] [data-slot^='sheet-'][data-state='closed'] {
+  animation: none !important;
+}
+
+:root[data-shared-move]::view-transition-old(shared-panel):only-child {
+  animation-name: shared-panel-out;
+}
+
+@keyframes shared-panel-out {
+  to {
+    opacity: 0;
+    transform: translateX(40px);
+  }
 }
 
 @keyframes shared-dialog-in {

@@ -6,12 +6,22 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ASSISTANT_LAUNCHER_ATTRIBUTE } from '@/lib/assistant-launcher'
 import { useAssistantPanel } from '../context/assistant-context'
-import { AssistantMark, type AssistantMood } from './assistant-mark'
+import { openShared } from '../lib/shared-element'
+import { AssistantMark, TravellingMark, type AssistantMood } from './assistant-mark'
 
 /** The face the buttons show: thinking while it works, happy with an answer waiting. */
 function useLauncherMood(): AssistantMood {
   const { busy, unread } = useAssistantPanel()
   return busy ? 'thinking' : unread ? 'happy' : 'idle'
+}
+
+/** Opens the panel out of a button's face, which travels to the panel's header (not on Inicio: nothing opens there). */
+function useOpenPanel() {
+  const { setOpen, inline } = useAssistantPanel()
+  return (button: Element | null) => {
+    if (inline || !button) setOpen(true)
+    else openShared(button, () => setOpen(true))
+  }
 }
 
 function useMac() {
@@ -24,9 +34,10 @@ function useMac() {
  * (`compact`) where a section has its own header, like Whatsapp.
  */
 export function AssistantLauncher({ compact = false, className }: { compact?: boolean; className?: string }) {
-  const { available, setOpen, busy, unread, inline } = useAssistantPanel()
+  const { available, busy, unread, inline } = useAssistantPanel()
   const mood = useLauncherMood()
   const mac = useMac()
+  const openPanel = useOpenPanel()
   // On Inicio the conversation is the screen itself: the pill would only point at it.
   if (!available || (inline && !compact)) return null
 
@@ -34,14 +45,14 @@ export function AssistantLauncher({ compact = false, className }: { compact?: bo
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={event => openPanel(event.currentTarget)}
         title={`Asistente (${mac ? '⌘' : 'Ctrl+'}K)`}
         className={cn(
           'relative grid size-9 shrink-0 place-items-center rounded-full transition-transform hover:scale-105',
           className,
         )}
       >
-        <AssistantMark size={28} mood={mood} />
+        <TravellingMark size={28} mood={mood} />
         {unread && <span className="absolute top-0.5 right-0.5 size-2.5 rounded-full bg-iris ring-2 ring-background" />}
         <span className="sr-only">Abrir el asistente</span>
       </button>
@@ -51,7 +62,7 @@ export function AssistantLauncher({ compact = false, className }: { compact?: bo
   return (
     <button
       type="button"
-      onClick={() => setOpen(true)}
+      onClick={event => openPanel(event.currentTarget)}
       data-help="asistente-abrir"
       className={cn(
         'group relative ml-auto flex h-9 items-center gap-2 rounded-full border border-line-2 bg-background py-1 pr-2 pl-1 text-[12.5px] text-ink-3 shadow-xs transition-all',
@@ -59,7 +70,7 @@ export function AssistantLauncher({ compact = false, className }: { compact?: bo
         className,
       )}
     >
-      <AssistantMark size={26} mood={mood} />
+      <TravellingMark size={26} mood={mood} />
       <span className="hidden font-medium sm:inline">
         {busy ? 'Pensando…' : unread ? 'Tu respuesta está lista' : 'Preguntale al asistente'}
       </span>
@@ -111,7 +122,8 @@ function markHintSeen() {
  * (ASSISTANT_LAUNCHER_ATTRIBUTE).
  */
 export function AssistantFab({ hidden = false }: { hidden?: boolean }) {
-  const { available, open, setOpen, unread, overSheet, inline } = useAssistantPanel()
+  const { available, open, unread, overSheet, inline } = useAssistantPanel()
+  const openPanel = useOpenPanel()
   const mood = useLauncherMood()
   const reduced = useReducedMotion()
   const seenBefore = useSyncExternalStore(subscribeHint, hintSeen, () => true)
@@ -137,7 +149,11 @@ export function AssistantFab({ hidden = false }: { hidden?: boolean }) {
             className="pointer-events-auto relative max-w-[250px] rounded-2xl rounded-br-md border border-line-2 bg-card px-3.5 py-2.5 pr-8 text-[12.5px] leading-snug text-ink-2 shadow-lg"
           >
             {unread ? (
-              <button type="button" onClick={() => setOpen(true)} className="text-left">
+              <button
+                type="button"
+                onClick={event => openPanel(event.currentTarget.closest(`[${ASSISTANT_LAUNCHER_ATTRIBUTE}]`))}
+                className="text-left"
+              >
                 <span className="font-medium text-iris-ink">Tu respuesta está lista.</span> Tocá para verla.
               </button>
             ) : (
@@ -163,16 +179,16 @@ export function AssistantFab({ hidden = false }: { hidden?: boolean }) {
       </AnimatePresence>
       <motion.button
         type="button"
-        onClick={() => {
+        onClick={event => {
           seen()
-          setOpen(true)
+          openPanel(event.currentTarget)
         }}
         whileHover={reduced ? undefined : { scale: 1.06, y: -1 }}
         whileTap={reduced ? undefined : { scale: 0.94 }}
         title={unread ? 'Tu respuesta está lista' : 'Asistente'}
         className="pointer-events-auto relative grid size-14 shrink-0 place-items-center rounded-full border border-iris-ring bg-card shadow-[0_10px_30px_-10px_var(--color-iris-glow),0_2px_8px_-2px_rgb(0_0_0/0.12)] focus-visible:ring-2 focus-visible:ring-iris-ring focus-visible:outline-none"
       >
-        <AssistantMark size={38} mood={mood} />
+        <TravellingMark size={38} mood={mood} />
         {unread && (
           <span className="absolute top-0.5 right-0.5 size-3.5 rounded-full bg-iris ring-2 ring-background">
             {!reduced && <span className="absolute inset-0 animate-ping rounded-full bg-iris opacity-60" />}

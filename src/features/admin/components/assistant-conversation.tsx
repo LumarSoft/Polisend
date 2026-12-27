@@ -33,7 +33,7 @@ import { useAssistantGreetingName, type AssistantState } from '../hooks/use-assi
 import { MAX_QUESTION } from '../lib/assistant-format'
 import { RECORD_LABELS, suggestionsFor, type AssistantSuggestion } from '../lib/assistant-suggestions'
 import { AssistantHistory } from './assistant-history'
-import { AssistantMark } from './assistant-mark'
+import { AssistantMark, TravellingMark } from './assistant-mark'
 import { AssistantTurn, UserBubble } from './assistant-message'
 import { PendingAttachments } from './assistant-attachments'
 import { Crossfade } from './crossfade'
@@ -389,7 +389,7 @@ export function AssistantConversation({
         <ChevronLeft className="size-4" />
       </HeaderButton>
     ) : (
-      <AssistantMark size={page ? 26 : 30} mood={mood} />
+      <TravellingMark size={page ? 26 : 30} mood={mood} />
     )
 
   const conversation = (
