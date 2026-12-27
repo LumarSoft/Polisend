@@ -109,10 +109,11 @@ What is touched travels to what it opens, and back when it closes. The browser d
 «reduce motion», and without view transitions things open as they always did.
 
 - **A row and its record**: mark the same things on both sides with `data-shared` (`mark` for the initials or icon,
-  `name` for the name), open with `openShared(event.currentTarget, open)`, from the keyboard too, and give the record's
-  `Modal.Root` what `useSharedDialog(opened, onClose)` returns: `onClose={close}`,
-  `transitionProps={sharedTransition(shared)}`, `yOffset={RECORD_TOP}` (not `centered`: the header has to stay where the
-  name landed when the rest loads) and `<Modal.Content ref={surfaceRef} data-shared-surface="dialog">`.
+  `name` for the name), open with `openShared(event.currentTarget, open)`, from the keyboard too, and give the record what
+  `useRecordDialog(opened, onClose)` returns: `<Modal.Root {...root} size={…}>` and
+  `<Modal.Content ref={surfaceRef} data-shared-surface="dialog">`. It also fixes where the dialog starts (not `centered`:
+  the header has to stay where the name landed when the rest loads), puts it under the assistant, which can open over a
+  record, and leaves Escape to the assistant while it is open.
 - **The record's header has to be there at once**: the list passes what it already knows (`known`), and only the rest
   loads. With a skeleton in its place nothing travels.
 - **Photos**: `onClick={viewPhoto}` on the link and `data-shared="photo"` on its `FadeImage`. The photo opens whole over

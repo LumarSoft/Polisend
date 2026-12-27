@@ -4,7 +4,7 @@ import { Modal } from '@mantine/core'
 import type { SolicitudKind, SolicitudListItem } from '@/types/api/solicitudes'
 import { useAssistantRecord } from '../context/assistant-context'
 import { useLastPresent } from '../hooks/use-last-present'
-import { RECORD_TOP, sharedTransition, useSharedDialog } from '../hooks/use-shared-dialog'
+import { useRecordDialog } from '../hooks/use-record-dialog'
 import { useWhileOpen } from '../hooks/use-while-open'
 import { SolicitudDetailView } from './solicitud-detail'
 
@@ -20,18 +20,11 @@ export function SolicitudDialog({ target, known, onClose }: Readonly<SolicitudDi
   // Closing takes a moment: the solicitud stays until the dialog is gone.
   const shown = useLastPresent(target)
   const shownKnown = useWhileOpen(known, target !== null)
-  const { shared, surfaceRef, close } = useSharedDialog(target !== null, onClose)
+  const { root, surfaceRef, close } = useRecordDialog(target !== null, onClose)
   useAssistantRecord(target)
 
   return (
-    <Modal.Root
-      opened={target !== null}
-      onClose={close}
-      transitionProps={sharedTransition(shared)}
-      yOffset={RECORD_TOP}
-      size={672}
-      classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}
-    >
+    <Modal.Root {...root} size={672} classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}>
       <Modal.Overlay />
       <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
         <Modal.Title className="sr-only">Solicitud de cotización</Modal.Title>

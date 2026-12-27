@@ -36,7 +36,7 @@ import {
 } from '../lib/siniestros-ui'
 import { useAdminSiniestro, useUpdateAdminSiniestro } from '../hooks/use-admin-siniestro'
 import { useLastPresent } from '../hooks/use-last-present'
-import { RECORD_TOP, sharedTransition, useSharedDialog } from '../hooks/use-shared-dialog'
+import { useRecordDialog } from '../hooks/use-record-dialog'
 import { useWhileOpen } from '../hooks/use-while-open'
 import { ClaimCoverageBanner } from './claim-coverage-banner'
 import { useAssistantRecord } from '../context/assistant-context'
@@ -439,18 +439,11 @@ export function SiniestroSheet({ siniestroId, known, onClose }: SiniestroSheetPr
   // Closing takes a moment: the claim stays until the dialog is gone.
   const shownId = useLastPresent(siniestroId)
   const shownKnown = useWhileOpen(known, siniestroId !== null)
-  const { shared, surfaceRef, close } = useSharedDialog(siniestroId !== null, onClose)
+  const { root, surfaceRef, close } = useRecordDialog(siniestroId !== null, onClose)
   useAssistantRecord(siniestroId !== null && isReference(siniestroId) ? { kind: 'siniestro', id: siniestroId } : null)
 
   return (
-    <Modal.Root
-      opened={siniestroId !== null}
-      onClose={close}
-      transitionProps={sharedTransition(shared)}
-      yOffset={RECORD_TOP}
-      size={672}
-      classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}
-    >
+    <Modal.Root {...root} size={672} classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}>
       <Modal.Overlay />
       <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
         <Modal.CloseButton className="absolute top-3 right-3 z-10" aria-label="Cerrar" />
