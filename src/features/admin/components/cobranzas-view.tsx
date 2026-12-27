@@ -42,6 +42,7 @@ import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRAN
 import { ExpiredPoliciesTab } from './expired-policies-tab'
 import { useUrlTab } from '../hooks/use-panel-link'
 import { AskAssistantButton } from './assistant-launcher'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -274,8 +275,11 @@ function buildKpis(stats: CobranzasStats): Stat[] {
 }
 
 function KpiRow({ stats }: { stats?: CobranzasStats }) {
-  if (!stats) return <Skeleton h={92} radius="md" mb="lg" />
-  return <StatStrip stats={buildKpis(stats)} className="mb-6" />
+  return (
+    <Crossfade swapKey={stats ? 'ready' : 'loading'} className="mb-6">
+      {stats ? <StatStrip stats={buildKpis(stats)} /> : <Skeleton h={92} radius="md" />}
+    </Crossfade>
+  )
 }
 
 // ─── Segmented filter ───────────────────────────────────────────────────────────
@@ -443,103 +447,107 @@ export function CobranzasView() {
           </Tabs.List>
         </Tabs>
 
-        {tab === 'vencidas' ? (
-          <ExpiredPoliciesTab
-            scope={{ ...scope, paymentMethod: paymentMethod || undefined }}
-            search={search}
-            onSelectClient={setSelectedId}
-          />
-        ) : (
-          <>
-            <KpiRow stats={stats} />
+        <Crossfade swapKey={tab}>
+          {tab === 'vencidas' ? (
+            <ExpiredPoliciesTab
+              scope={{ ...scope, paymentMethod: paymentMethod || undefined }}
+              search={search}
+              onSelectClient={setSelectedId}
+            />
+          ) : (
+            <>
+              <KpiRow stats={stats} />
 
-            <Group justify="space-between" gap="sm" mb="md">
-              <SegmentedControl
-                size="sm"
-                value={filter}
-                onChange={value => handleFilter(value as CobranzaEstadoFilter)}
-                className="w-full sm:w-auto"
-                data={FILTERS.map(option => ({
-                  value: option.value,
-                  label: (
-                    <Group gap={6} justify="center" wrap="nowrap">
-                      <span>{option.label}</span>
-                      <Badge
-                        variant={filter === option.value ? 'light' : 'default'}
-                        size="sm"
-                        radius="sm"
-                        tt="none"
-                        className="font-mono tabular-nums"
-                      >
-                        {filterCount(stats, option.value)}
-                      </Badge>
-                    </Group>
-                  ),
-                }))}
-              />
-              <CobranzasSortSelect value={sort} onChange={handleSort} />
-            </Group>
+              <Group justify="space-between" gap="sm" mb="md">
+                <SegmentedControl
+                  size="sm"
+                  value={filter}
+                  onChange={value => handleFilter(value as CobranzaEstadoFilter)}
+                  className="w-full sm:w-auto"
+                  data={FILTERS.map(option => ({
+                    value: option.value,
+                    label: (
+                      <Group gap={6} justify="center" wrap="nowrap">
+                        <span>{option.label}</span>
+                        <Badge
+                          variant={filter === option.value ? 'light' : 'default'}
+                          size="sm"
+                          radius="sm"
+                          tt="none"
+                          className="font-mono tabular-nums"
+                        >
+                          {filterCount(stats, option.value)}
+                        </Badge>
+                      </Group>
+                    ),
+                  }))}
+                />
+                <CobranzasSortSelect value={sort} onChange={handleSort} />
+              </Group>
 
-            {isError ? (
-              <PanelState kind="error" title="No se pudo cargar la cartera de cobranzas." />
-            ) : isLoading ? (
-              <PanelState kind="loading" skeleton="rows" />
-            ) : rows.length === 0 ? (
-              <PanelState
-                kind="empty"
-                icon={CheckCircle2}
-                title={
-                  search
-                    ? 'No se encontraron asegurados con deuda para esa búsqueda.'
-                    : paymentMethod
-                      ? `No hay cuotas en este estado con ${paymentMethod}.`
-                      : 'No hay cuotas en este estado. Tu cartera está al día.'
-                }
-              />
-            ) : (
-              <Paper withBorder radius="md" className="overflow-hidden">
-                <Table.ScrollContainer minWidth={640}>
-                  <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-                    <Table.Thead className="bg-secondary/40">
-                      <Table.Tr className={COBRANZAS_HEAD_ROW}>
-                        <Table.Th pl="md">Asegurado</Table.Th>
-                        <Table.Th className="hidden lg:table-cell">Pólizas</Table.Th>
-                        <Table.Th>Estado de deuda</Table.Th>
-                        <Table.Th ta="right">Monto</Table.Th>
-                        <Table.Th pr="md" ta="right">
-                          Contacto
-                        </Table.Th>
-                      </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-                      {rows.map(client => (
-                        <CobranzaRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
-                      ))}
-                    </Table.Tbody>
-                  </Table>
-                </Table.ScrollContainer>
-              </Paper>
-            )}
+              <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
+                {isError ? (
+                  <PanelState kind="error" title="No se pudo cargar la cartera de cobranzas." />
+                ) : isLoading ? (
+                  <PanelState kind="loading" skeleton="rows" />
+                ) : rows.length === 0 ? (
+                  <PanelState
+                    kind="empty"
+                    icon={CheckCircle2}
+                    title={
+                      search
+                        ? 'No se encontraron asegurados con deuda para esa búsqueda.'
+                        : paymentMethod
+                          ? `No hay cuotas en este estado con ${paymentMethod}.`
+                          : 'No hay cuotas en este estado. Tu cartera está al día.'
+                    }
+                  />
+                ) : (
+                  <Paper withBorder radius="md" className="overflow-hidden">
+                    <Table.ScrollContainer minWidth={640}>
+                      <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                        <Table.Thead className="bg-secondary/40">
+                          <Table.Tr className={COBRANZAS_HEAD_ROW}>
+                            <Table.Th pl="md">Asegurado</Table.Th>
+                            <Table.Th className="hidden lg:table-cell">Pólizas</Table.Th>
+                            <Table.Th>Estado de deuda</Table.Th>
+                            <Table.Th ta="right">Monto</Table.Th>
+                            <Table.Th pr="md" ta="right">
+                              Contacto
+                            </Table.Th>
+                          </Table.Tr>
+                        </Table.Thead>
+                        <Table.Tbody className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                          {rows.map(client => (
+                            <CobranzaRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
+                          ))}
+                        </Table.Tbody>
+                      </Table>
+                    </Table.ScrollContainer>
+                  </Paper>
+                )}
 
-            {!isLoading && !isError && total > 0 && (
-              <CobranzasPager
-                page={page}
-                totalPages={totalPages}
-                onPage={setPage}
-                summary={
-                  <>
-                    Mostrando{' '}
-                    <span className="font-mono text-ink-3 tabular-nums">
-                      {rangeStart}–{rangeEnd}
-                    </span>{' '}
-                    de <span className="font-mono text-ink-3 tabular-nums">{total}</span>{' '}
-                    {total === 1 ? 'asegurado' : 'asegurados'}
-                  </>
-                }
-              />
-            )}
-          </>
-        )}
+                {!isLoading && !isError && total > 0 && (
+                  <CobranzasPager
+                    page={page}
+                    totalPages={totalPages}
+                    onPage={setPage}
+                    summary={
+                      <>
+                        Mostrando{' '}
+                        <span className="font-mono text-ink-3 tabular-nums">
+                          {rangeStart}–{rangeEnd}
+                        </span>{' '}
+                        de <span className="font-mono text-ink-3 tabular-nums">{total}</span>{' '}
+                        {total === 1 ? 'asegurado' : 'asegurados'}
+                      </>
+                    }
+                  />
+                )}
+              </Crossfade>
+            </>
+          )}
+        </Crossfade>
       </RequirePrincipal>
 
       <AseguradoSheet

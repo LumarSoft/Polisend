@@ -866,3 +866,40 @@ html[data-palette] {
     transform: translateX(400%) skewX(-20deg);
   }
 }
+
+/* ── Crossfade between screens ───────────────────────────────────────── */
+/*
+ * AdminShell wraps the screen's scroller in React's <ViewTransition>: every navigation fades from the old screen, as it
+ * was scrolled, to the new one, while the menu stays live. The browser draws those two pictures over the whole page, so
+ * what floats above the screen needs a name of its own to stay on top of them: the assistant's round button
+ * (assistant-launcher.tsx) and the toasts.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+
+[data-sonner-toaster] {
+  view-transition-name: panel-toasts;
+  /* Its toasts are absolute, so it is 0px tall, and a 0px box is captured empty: they would blink. */
+  min-height: 1px;
+}
+
+/* With a dialog, a side panel or a guide on screen the pictures would cover it: the screen changes at once. */
+:root:has([role='dialog'], [role='alertdialog'])::view-transition {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+  }
+}

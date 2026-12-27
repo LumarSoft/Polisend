@@ -30,6 +30,7 @@ import { AccountAccessDialog } from './account-access-dialog'
 import { BranchOnboardingDialog } from './branch-onboarding-dialog'
 import { EMPTY_NETWORK_FILTER, NetworkFilter, type NetworkListFilterValue } from './network-filter'
 import { NetworkUsersTable } from './network-users-table'
+import { Crossfade } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 import { PrincipalCodesBlock } from './principal-codes-block'
 import { OptionSelect, type SelectOption } from './user-access-fields'
@@ -312,106 +313,110 @@ function UsersScreen() {
         </Tabs>
       )}
 
-      {isSuperAdmin && tab === 'productores' ? (
-        <div className="flex flex-col gap-4">
-          <Text size="sm" c="dimmed" maw={576}>
-            Los códigos de Triunfo de {ownPrincipal?.name ?? 'tu principal'}. Los SuperAdmin ven todos; cada Admin ve
-            los que le marques en Usuarios.
-          </Text>
-          {tree.data?.home ? (
-            <PrincipalCodesBlock
-              principalId={tree.data.home.id}
-              codes={tree.data.home.codes}
-              groups={tree.data.home.groups}
-            />
-          ) : tree.isLoading ? (
-            <PanelState kind="loading" skeleton="rows" title="Cargando códigos…" />
-          ) : (
-            <PanelState kind="error" title="No se pudieron cargar los códigos." />
-          )}
-        </div>
-      ) : (
-        <>
-          <Group gap="xs" mb="md">
-            {isSuperAdmin ? (
+      <Crossfade swapKey={isSuperAdmin ? tab : 'usuarios'}>
+        {isSuperAdmin && tab === 'productores' ? (
+          <div className="flex flex-col gap-4">
+            <Text size="sm" c="dimmed" maw={576}>
+              Los códigos de Triunfo de {ownPrincipal?.name ?? 'tu principal'}. Los SuperAdmin ven todos; cada Admin ve
+              los que le marques en Usuarios.
+            </Text>
+            <Crossfade swapKey={tree.data?.home ? 'ready' : tree.isLoading ? 'loading' : 'error'}>
+              {tree.data?.home ? (
+                <PrincipalCodesBlock
+                  principalId={tree.data.home.id}
+                  codes={tree.data.home.codes}
+                  groups={tree.data.home.groups}
+                />
+              ) : tree.isLoading ? (
+                <PanelState kind="loading" skeleton="rows" title="Cargando códigos…" />
+              ) : (
+                <PanelState kind="error" title="No se pudieron cargar los códigos." />
+              )}
+            </Crossfade>
+          </div>
+        ) : (
+          <>
+            <Group gap="xs" mb="md">
+              {isSuperAdmin ? (
+                <OptionSelect
+                  inline
+                  label="Productor"
+                  placeholder="Todos los productores"
+                  value={filter.producerCodeId === null ? ALL : String(filter.producerCodeId)}
+                  options={[
+                    { value: ALL, label: 'Todos los productores' },
+                    ...(ownPrincipal?.codes ?? []).map(code => ({
+                      value: String(code.id),
+                      label: code.code,
+                      hint: code.holderName ?? undefined,
+                    })),
+                  ]}
+                  onChange={raw => changeFilter({ ...filter, producerCodeId: raw === ALL ? null : Number(raw) })}
+                  className="w-64"
+                />
+              ) : (
+                <NetworkFilter mode="network" value={filter} onChange={changeFilter} expandGroups />
+              )}
               <OptionSelect
                 inline
-                label="Productor"
-                placeholder="Todos los productores"
-                value={filter.producerCodeId === null ? ALL : String(filter.producerCodeId)}
-                options={[
-                  { value: ALL, label: 'Todos los productores' },
-                  ...(ownPrincipal?.codes ?? []).map(code => ({
-                    value: String(code.id),
-                    label: code.code,
-                    hint: code.holderName ?? undefined,
-                  })),
-                ]}
-                onChange={raw => changeFilter({ ...filter, producerCodeId: raw === ALL ? null : Number(raw) })}
-                className="w-64"
+                label="Rol"
+                placeholder="Todos los roles"
+                value={role ?? ALL}
+                options={ROLE_OPTIONS}
+                onChange={raw => setRole(raw === ALL ? null : (raw as NetworkUserRole))}
+                className="w-48"
               />
-            ) : (
-              <NetworkFilter mode="network" value={filter} onChange={changeFilter} expandGroups />
+              <OptionSelect
+                inline
+                label="Dos pasos"
+                placeholder="Todos"
+                value={twoFactor}
+                options={TWO_FACTOR_OPTIONS}
+                onChange={raw => setTwoFactor(raw as TwoFactorFilter)}
+                className="w-52"
+              />
+              <TextInput
+                size="sm"
+                placeholder="Buscar nombre o correo…"
+                leftSection={<Search className="size-4" />}
+                value={searchInput}
+                onChange={e => setSearchInput(e.target.value)}
+                className="min-w-48 flex-1"
+              />
+            </Group>
+
+            {isOwner && (
+              <Checkbox
+                size="xs"
+                mb="sm"
+                checked={showReadOnly}
+                onChange={event => setShowReadOnly(event.currentTarget.checked)}
+                label="Mostrar también las cuentas de Lumarsoft y de los otros Owner de tus zonas"
+                classNames={{ label: 'text-[13px] text-ink-3' }}
+              />
             )}
-            <OptionSelect
-              inline
-              label="Rol"
-              placeholder="Todos los roles"
-              value={role ?? ALL}
-              options={ROLE_OPTIONS}
-              onChange={raw => setRole(raw === ALL ? null : (raw as NetworkUserRole))}
-              className="w-48"
-            />
-            <OptionSelect
-              inline
-              label="Dos pasos"
-              placeholder="Todos"
-              value={twoFactor}
-              options={TWO_FACTOR_OPTIONS}
-              onChange={raw => setTwoFactor(raw as TwoFactorFilter)}
-              className="w-52"
-            />
-            <TextInput
-              size="sm"
-              placeholder="Buscar nombre o correo…"
-              leftSection={<Search className="size-4" />}
-              value={searchInput}
-              onChange={e => setSearchInput(e.target.value)}
-              className="min-w-48 flex-1"
-            />
-          </Group>
 
-          {isOwner && (
-            <Checkbox
-              size="xs"
-              mb="sm"
-              checked={showReadOnly}
-              onChange={event => setShowReadOnly(event.currentTarget.checked)}
-              label="Mostrar también las cuentas de Lumarsoft y de los otros Owner de tus zonas"
-              classNames={{ label: 'text-[13px] text-ink-3' }}
+            <NetworkUsersTable
+              users={users}
+              isLoading={usersQuery.isLoading}
+              isError={usersQuery.isError}
+              selfId={profile?.id ?? null}
+              readOnlyUsers={readOnlyUsers}
+              showPrincipal={!isSuperAdmin}
+              headingOf={headingOf}
+              emptyText={emptyText}
+              onEdit={user => {
+                setEditing(user)
+                setFormOpen(true)
+              }}
+              onSendPasswordLink={user => setAccess({ action: 'password-setup', user })}
+              onResetTwoFactor={user => setAccess({ action: 'reset-two-factor', user })}
+              onDelete={setDeleteTarget}
+              onSupport={isOwner ? support.enter : undefined}
             />
-          )}
-
-          <NetworkUsersTable
-            users={users}
-            isLoading={usersQuery.isLoading}
-            isError={usersQuery.isError}
-            selfId={profile?.id ?? null}
-            readOnlyUsers={readOnlyUsers}
-            showPrincipal={!isSuperAdmin}
-            headingOf={headingOf}
-            emptyText={emptyText}
-            onEdit={user => {
-              setEditing(user)
-              setFormOpen(true)
-            }}
-            onSendPasswordLink={user => setAccess({ action: 'password-setup', user })}
-            onResetTwoFactor={user => setAccess({ action: 'reset-two-factor', user })}
-            onDelete={setDeleteTarget}
-            onSupport={isOwner ? support.enter : undefined}
-          />
-        </>
-      )}
+          </>
+        )}
+      </Crossfade>
 
       <UserFormDialog
         user={editing}

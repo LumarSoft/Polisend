@@ -33,6 +33,7 @@ import {
   usesTriunfo,
   whatsappProblem,
 } from '../lib/integration-status'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /**
@@ -75,40 +76,43 @@ export function StatusView() {
       />
 
       <RequirePrincipal showFilter={false}>
-        {isLoading ? (
-          <PanelState kind="loading" skeleton="rows" />
-        ) : isError || !data ? (
-          <PanelState kind="error" title="No se pudo cargar el estado de los servicios." />
-        ) : (
-          <Stack gap="lg">
-            <Summary overview={data} />
-            <TriunfoGroup overview={data} isDeveloper={isDeveloper} />
-            <ServiceGroup title="InfoAuto" description="El catálogo de vehículos con el que se cotiza.">
-              {data.components
-                .filter(c => c.key.startsWith('infoauto.'))
-                .map(component => (
-                  <ComponentRow key={component.key} component={component} isDeveloper={isDeveloper} />
-                ))}
-            </ServiceGroup>
-            <ServiceGroup
-              title="WhatsApp"
-              description="Los números conectados a Meta por los que atienden el bot y la oficina."
-            >
-              {data.whatsapp.length === 0 ? (
-                <Text size="sm" c="dimmed" p="md">
-                  No hay números para mostrar.
-                </Text>
-              ) : (
-                data.whatsapp.map(number => <WhatsappRow key={number.id} number={number} isDeveloper={isDeveloper} />)
-              )}
-            </ServiceGroup>
-            <History incidents={data.incidents} />
-            <Text size="xs" c="dimmed">
-              Revisado <span className="font-mono tabular-nums">{formatWhen(data.checkedAt)}</span>. El estado sale de
-              los pedidos reales del bot y del panel: un servicio que nadie usa se vuelve a mirar en el próximo pedido.
-            </Text>
-          </Stack>
-        )}
+        <Crossfade swapKey={listState({ isLoading, isError: isError || (!isLoading && !data) })}>
+          {isLoading ? (
+            <PanelState kind="loading" skeleton="rows" />
+          ) : isError || !data ? (
+            <PanelState kind="error" title="No se pudo cargar el estado de los servicios." />
+          ) : (
+            <Stack gap="lg">
+              <Summary overview={data} />
+              <TriunfoGroup overview={data} isDeveloper={isDeveloper} />
+              <ServiceGroup title="InfoAuto" description="El catálogo de vehículos con el que se cotiza.">
+                {data.components
+                  .filter(c => c.key.startsWith('infoauto.'))
+                  .map(component => (
+                    <ComponentRow key={component.key} component={component} isDeveloper={isDeveloper} />
+                  ))}
+              </ServiceGroup>
+              <ServiceGroup
+                title="WhatsApp"
+                description="Los números conectados a Meta por los que atienden el bot y la oficina."
+              >
+                {data.whatsapp.length === 0 ? (
+                  <Text size="sm" c="dimmed" p="md">
+                    No hay números para mostrar.
+                  </Text>
+                ) : (
+                  data.whatsapp.map(number => <WhatsappRow key={number.id} number={number} isDeveloper={isDeveloper} />)
+                )}
+              </ServiceGroup>
+              <History incidents={data.incidents} />
+              <Text size="xs" c="dimmed">
+                Revisado <span className="font-mono tabular-nums">{formatWhen(data.checkedAt)}</span>. El estado sale de
+                los pedidos reales del bot y del panel: un servicio que nadie usa se vuelve a mirar en el próximo
+                pedido.
+              </Text>
+            </Stack>
+          )}
+        </Crossfade>
       </RequirePrincipal>
     </PageContainer>
   )

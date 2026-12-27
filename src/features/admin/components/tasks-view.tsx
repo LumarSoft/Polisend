@@ -17,6 +17,7 @@ import { TaskFormDialog } from './task-form-dialog'
 import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
 import { useUrlTab } from '../hooks/use-panel-link'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** The «everyone» option of the person filter, which the state keeps as ''. */
@@ -147,50 +148,52 @@ export function TasksView() {
             )}
           </Group>
 
-          {isError ? (
-            <PanelState kind="error" bare title="No se pudieron cargar las tareas." />
-          ) : isLoading ? (
-            <PanelState kind="loading" skeleton="rows" title="Cargando tareas…" />
-          ) : visible.length === 0 ? (
-            <PanelState
-              kind="empty"
-              bare
-              icon={ListTodo}
-              title={
-                status === 'done'
-                  ? 'Todavía no hay tareas hechas.'
-                  : view === 'mine'
-                    ? 'No tenés tareas pendientes.'
-                    : 'No hay tareas pendientes.'
-              }
-              action={
-                status === 'open' ? (
-                  <Button
-                    variant="default"
-                    size="xs"
-                    onClick={() => setEditing('new')}
-                    leftSection={<Plus className="size-4" />}
-                  >
-                    Dejar una tarea
-                  </Button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <ul className="divide-y divide-line-2">
-              {visible.map(task => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  isNew={view === 'mine' && (newIds.has(task.id) || task.seenAt === null)}
-                  unseenByAssignee={view !== 'mine' && task.seenAt === null && task.assignedTo.id !== profile?.id}
-                  canDelete={task.createdBy.id === profile?.id || canManageOrg}
-                  onEdit={() => setEditing(task)}
-                  onDelete={() => setDeleteTarget(task)}
-                />
-              ))}
-            </ul>
-          )}
+          <Crossfade swapKey={listState({ isLoading, isError, isEmpty: visible.length === 0 })}>
+            {isError ? (
+              <PanelState kind="error" bare title="No se pudieron cargar las tareas." />
+            ) : isLoading ? (
+              <PanelState kind="loading" skeleton="rows" title="Cargando tareas…" />
+            ) : visible.length === 0 ? (
+              <PanelState
+                kind="empty"
+                bare
+                icon={ListTodo}
+                title={
+                  status === 'done'
+                    ? 'Todavía no hay tareas hechas.'
+                    : view === 'mine'
+                      ? 'No tenés tareas pendientes.'
+                      : 'No hay tareas pendientes.'
+                }
+                action={
+                  status === 'open' ? (
+                    <Button
+                      variant="default"
+                      size="xs"
+                      onClick={() => setEditing('new')}
+                      leftSection={<Plus className="size-4" />}
+                    >
+                      Dejar una tarea
+                    </Button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-line-2">
+                {visible.map(task => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    isNew={view === 'mine' && (newIds.has(task.id) || task.seenAt === null)}
+                    unseenByAssignee={view !== 'mine' && task.seenAt === null && task.assignedTo.id !== profile?.id}
+                    canDelete={task.createdBy.id === profile?.id || canManageOrg}
+                    onEdit={() => setEditing(task)}
+                    onDelete={() => setDeleteTarget(task)}
+                  />
+                ))}
+              </ul>
+            )}
+          </Crossfade>
         </Paper>
       </RequirePrincipal>
 

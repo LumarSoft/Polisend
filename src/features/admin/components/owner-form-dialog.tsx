@@ -26,6 +26,7 @@ import { usePlatformOwnerActions } from '../hooks/use-platform-structure'
 import { apiErrorMessage } from '../lib/api-error-message'
 import { isManagedUser } from '../lib/network-users'
 import { roleLabel } from '../lib/roles'
+import { Crossfade } from './crossfade'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -229,74 +230,76 @@ function NewOwnerForm({ zones, onDone }: { zones: PlatformZone[]; onDone: () => 
           </Tabs.List>
         </Tabs>
 
-        {mode === 'invite' ? (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <TextInput
-                id="owner-name"
-                label="Nombre"
-                maxLength={80}
-                value={name}
-                onChange={event => setName(event.currentTarget.value)}
-                data-autofocus
-                error={show(errors.name)}
+        <Crossfade swapKey={mode}>
+          {mode === 'invite' ? (
+            <Stack gap="md">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <TextInput
+                  id="owner-name"
+                  label="Nombre"
+                  maxLength={80}
+                  value={name}
+                  onChange={event => setName(event.currentTarget.value)}
+                  data-autofocus
+                  error={show(errors.name)}
+                />
+                <TextInput
+                  id="owner-email"
+                  label="Correo"
+                  type="email"
+                  value={email}
+                  onChange={event => setEmail(event.currentTarget.value)}
+                  placeholder="persona@empresa.com"
+                  error={show(errors.email)}
+                />
+              </div>
+              <Select
+                label="Principal propio"
+                placeholder={orgsLoading ? 'Cargando…' : 'Elegí un principal'}
+                searchable
+                nothingFoundMessage="Sin resultados"
+                allowDeselect={false}
+                value={homeId === null ? null : String(homeId)}
+                {...homeOptions}
+                onChange={value => value !== null && setHomeId(Number(value))}
+                disabled={orgsLoading}
+                description="Su organización: la ve aunque no esté en una de sus zonas."
+                inputWrapperOrder={['label', 'input', 'description', 'error']}
+                error={show(errors.home)}
               />
-              <TextInput
-                id="owner-email"
-                label="Correo"
-                type="email"
-                value={email}
-                onChange={event => setEmail(event.currentTarget.value)}
-                placeholder="persona@empresa.com"
-                error={show(errors.email)}
+              <Paper radius="md" px="sm" py={8} className="bg-secondary/50">
+                <Group gap={6} align="flex-start" wrap="nowrap">
+                  <Mail className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                  <Text size="xs">
+                    No elegís contraseña: le llega una invitación a su correo para que elija la suya (vence en 72
+                    horas). Los principales que va a ver reciben un aviso.
+                  </Text>
+                </Group>
+              </Paper>
+            </Stack>
+          ) : (
+            <Stack gap="md">
+              <Select
+                label="Cuenta"
+                placeholder={usersLoading ? 'Cargando…' : 'Elegí un SuperAdmin o un Admin'}
+                searchable
+                nothingFoundMessage="Sin resultados"
+                allowDeselect={false}
+                value={userId === null ? null : String(userId)}
+                {...userOptions}
+                onChange={value => value !== null && setUserId(Number(value))}
+                disabled={usersLoading}
+                error={show(errors.user)}
               />
-            </div>
-            <Select
-              label="Principal propio"
-              placeholder={orgsLoading ? 'Cargando…' : 'Elegí un principal'}
-              searchable
-              nothingFoundMessage="Sin resultados"
-              allowDeselect={false}
-              value={homeId === null ? null : String(homeId)}
-              {...homeOptions}
-              onChange={value => value !== null && setHomeId(Number(value))}
-              disabled={orgsLoading}
-              description="Su organización: la ve aunque no esté en una de sus zonas."
-              inputWrapperOrder={['label', 'input', 'description', 'error']}
-              error={show(errors.home)}
-            />
-            <Paper radius="md" px="sm" py={8} className="bg-secondary/50">
-              <Group gap={6} align="flex-start" wrap="nowrap">
-                <Mail className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+              <Paper radius="md" px="sm" py={8} className="bg-secondary/50">
                 <Text size="xs">
-                  No elegís contraseña: le llega una invitación a su correo para que elija la suya (vence en 72 horas).
-                  Los principales que va a ver reciben un aviso.
+                  Conserva su contraseña y su organización como principal propio, y deja de tener códigos asignados:
+                  como Owner ve todos los de sus principales.
                 </Text>
-              </Group>
-            </Paper>
-          </>
-        ) : (
-          <>
-            <Select
-              label="Cuenta"
-              placeholder={usersLoading ? 'Cargando…' : 'Elegí un SuperAdmin o un Admin'}
-              searchable
-              nothingFoundMessage="Sin resultados"
-              allowDeselect={false}
-              value={userId === null ? null : String(userId)}
-              {...userOptions}
-              onChange={value => value !== null && setUserId(Number(value))}
-              disabled={usersLoading}
-              error={show(errors.user)}
-            />
-            <Paper radius="md" px="sm" py={8} className="bg-secondary/50">
-              <Text size="xs">
-                Conserva su contraseña y su organización como principal propio, y deja de tener códigos asignados: como
-                Owner ve todos los de sus principales.
-              </Text>
-            </Paper>
-          </>
-        )}
+              </Paper>
+            </Stack>
+          )}
+        </Crossfade>
 
         <Stack gap={6}>
           <Text size="sm" fw={500}>

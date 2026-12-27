@@ -18,6 +18,8 @@ import { useUrlTab } from '../hooks/use-panel-link'
 import { CampaignResultsTab } from './campaign-results-tab'
 import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
+import { Crossfade, listState } from './crossfade'
+import { TabPanels } from './tab-panels'
 import { PageContainer, PageHeader, PanelSkeleton, PanelState } from './panel-ui'
 
 type DetailTab = 'clientes' | 'mensaje' | 'resultados'
@@ -30,7 +32,7 @@ type DetailTab = 'clientes' | 'mensaje' | 'resultados'
 function CampaignHeaderSkeleton() {
   return (
     <div aria-hidden>
-      <Skeleton h={12} w="70%" maw={560} radius="sm" mt={10} />
+      <Skeleton h={12} w="70%" maw={560} radius="sm" />
       <Group gap={6} mt={14}>
         <Skeleton h={20} w={92} radius="sm" />
         <Skeleton h={20} w={116} radius="sm" />
@@ -113,52 +115,53 @@ export function CampaignView({ kind }: { kind: CampaignKind }) {
           </>
         }
       >
-        {isLoading && <CampaignHeaderSkeleton />}
-        {campaign && (
-          <>
-            <div className="mt-3">
+        <Crossfade swapKey={isLoading ? 'loading' : 'ready'} className="mt-3">
+          {isLoading && <CampaignHeaderSkeleton />}
+          {campaign && (
+            <>
               <CampaignChips campaign={campaign} found={found?.kind === kind ? found.count : null} />
-            </div>
-            <AskAssistantButton
-              className="mt-3"
-              label="¿Por dónde empiezo?"
-              question={`Mirá la campaña ${campaign.label} y decime a quién conviene escribirle primero y por qué.`}
-            />
-          </>
-        )}
+              <AskAssistantButton
+                className="mt-3"
+                label="¿Por dónde empiezo?"
+                question={`Mirá la campaña ${campaign.label} y decime a quién conviene escribirle primero y por qué.`}
+              />
+            </>
+          )}
+        </Crossfade>
       </PageHeader>
 
       <RequirePrincipal showFilter={false}>
-        {campaign?.howItWorks && <CampaignHowItWorks steps={campaign.howItWorks} />}
+        <Crossfade swapKey={listState({ isLoading, isError })}>
+          {campaign?.howItWorks && <CampaignHowItWorks steps={campaign.howItWorks} />}
 
-        {isError && <PanelState kind="error" title="No se pudo cargar la campaña." className="mb-4" />}
-        {isLoading && <CampaignBodySkeleton />}
+          {isError && <PanelState kind="error" title="No se pudo cargar la campaña." className="mb-4" />}
+          {isLoading && <CampaignBodySkeleton />}
 
-        {campaign && (
-          <>
-            {blocked && (
-              <Alert variant="light" color="yellow" radius="md" mb="md" icon={<Info className="size-4" />}>
-                {blocked}
-              </Alert>
-            )}
-            <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)} keepMounted={false}>
-              <Tabs.List>
-                <Tabs.Tab value="clientes">Clientes</Tabs.Tab>
-                <Tabs.Tab value="mensaje">Mensaje</Tabs.Tab>
-                <Tabs.Tab value="resultados">Resultados</Tabs.Tab>
-              </Tabs.List>
-              <Tabs.Panel value="clientes" pt="md">
-                <CampaignClientsTab campaign={campaign} onFound={reportFound} />
-              </Tabs.Panel>
-              <Tabs.Panel value="mensaje" pt="md">
-                <CampaignMessageTab key={campaign.updatedAt ?? ''} campaign={campaign} />
-              </Tabs.Panel>
-              <Tabs.Panel value="resultados" pt="md">
-                <CampaignResultsTab campaign={campaign} />
-              </Tabs.Panel>
-            </Tabs>
-          </>
-        )}
+          {campaign && (
+            <>
+              {blocked && (
+                <Alert variant="light" color="yellow" radius="md" mb="md" icon={<Info className="size-4" />}>
+                  {blocked}
+                </Alert>
+              )}
+              <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)}>
+                <Tabs.List>
+                  <Tabs.Tab value="clientes">Clientes</Tabs.Tab>
+                  <Tabs.Tab value="mensaje">Mensaje</Tabs.Tab>
+                  <Tabs.Tab value="resultados">Resultados</Tabs.Tab>
+                </Tabs.List>
+                <TabPanels
+                  pt="md"
+                  panels={{
+                    clientes: <CampaignClientsTab campaign={campaign} onFound={reportFound} />,
+                    mensaje: <CampaignMessageTab key={campaign.updatedAt ?? ''} campaign={campaign} />,
+                    resultados: <CampaignResultsTab campaign={campaign} />,
+                  }}
+                />
+              </Tabs>
+            </>
+          )}
+        </Crossfade>
       </RequirePrincipal>
     </PageContainer>
   )

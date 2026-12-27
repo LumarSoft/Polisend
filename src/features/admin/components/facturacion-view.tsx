@@ -55,6 +55,7 @@ import { BillingByAdminTab } from './billing-by-admin-tab'
 import { LiquidacionTab } from './liquidacion-tab'
 import { NetworkUsageView } from './network-usage-view'
 import { RequirePrincipal } from './require-principal'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 import { useUrlTab } from '../hooks/use-panel-link'
 
@@ -162,23 +163,25 @@ function ConsumptionTab({ canAssign }: { canAssign: boolean }) {
         <MonthPicker value={period} onChange={setPeriod} />
         <TokensHint />
       </Group>
-      {isLoading && <PanelState kind="loading" skeleton="cards" />}
-      {isError && <PanelState kind="error" title="No se pudo cargar la facturación." />}
-      {!isLoading && !isError && numbers.length === 0 && (
-        <PanelState kind="empty" title="No hay números de WhatsApp a tu nombre todavía." />
-      )}
-      {numbers.length > 0 && data && (
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
-          {numbers.map(row => (
-            <NumberCard key={row.id} row={row} plans={data.plans} canAssign={canAssign && period === thisMonth()} />
-          ))}
-        </SimpleGrid>
-      )}
-      {largest && data && (
-        <Text size="xs" c="dimmed" mt="md">
-          Pasado el plan {largest.name}, se pueden sumar de a {tokens(data.blockMessages)} por mes.
-        </Text>
-      )}
+      <Crossfade swapKey={listState({ isLoading, isError, isEmpty: numbers.length === 0 })}>
+        {isLoading && <PanelState kind="loading" skeleton="cards" />}
+        {isError && <PanelState kind="error" title="No se pudo cargar la facturación." />}
+        {!isLoading && !isError && numbers.length === 0 && (
+          <PanelState kind="empty" title="No hay números de WhatsApp a tu nombre todavía." />
+        )}
+        {numbers.length > 0 && data && (
+          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
+            {numbers.map(row => (
+              <NumberCard key={row.id} row={row} plans={data.plans} canAssign={canAssign && period === thisMonth()} />
+            ))}
+          </SimpleGrid>
+        )}
+        {largest && data && (
+          <Text size="xs" c="dimmed" mt="md">
+            Pasado el plan {largest.name}, se pueden sumar de a {tokens(data.blockMessages)} por mes.
+          </Text>
+        )}
+      </Crossfade>
     </>
   )
 }
@@ -853,55 +856,57 @@ function PlatformDashboardTab() {
             : 'Mes cerrado: se muestra como quedó el 1 del mes siguiente.'}
         </Text>
       )}
-      {isError && <PanelState kind="error" title="No se pudo cargar el tablero." className="mb-4" />}
+      <Crossfade swapKey={listState({ isLoading, isError })}>
+        {isError && <PanelState kind="error" title="No se pudo cargar el tablero." className="mb-4" />}
 
-      {isLoading || !totals ? <Skeleton h={104} radius="md" mb="md" /> : <StatStrip stats={stats} className="mb-4" />}
+        {isLoading || !totals ? <Skeleton h={104} radius="md" mb="md" /> : <StatStrip stats={stats} className="mb-4" />}
 
-      {data && hasSharedZones(data) && (
-        <Text size="xs" c="dimmed" mb="sm">
-          Una zona con más de un Owner aparece debajo de cada uno: los totales de arriba la cuentan una sola vez.
-        </Text>
-      )}
-      <Paper withBorder radius="md" className="overflow-hidden">
-        <Table.ScrollContainer minWidth={920}>
-          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-            <Table.Thead className="bg-secondary/40">
-              <Table.Tr className={HEAD_ROW}>
-                <Table.Th pl="md">
-                  {ownerGroups ? 'Owner · Zona · Organización · Número' : 'Organización · Número'}
-                </Table.Th>
-                <Table.Th ta="right">Tokens usados</Table.Th>
-                <Table.Th ta="right">Tokens del plan</Table.Th>
-                <Table.Th ta="right">Costo Lumarsoft</Table.Th>
-                <Table.Th ta="right">Margen de ganancia</Table.Th>
-                <Table.Th ta="right">Margen Lumarsoft</Table.Th>
-                <Table.Th ta="right" pr="md">
-                  Margen Nico
-                </Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {isLoading && (
-                <Table.Tr>
-                  <Table.Td colSpan={COLUMNS} pl="md">
-                    <Skeleton h={16} />
-                  </Table.Td>
+        {data && hasSharedZones(data) && (
+          <Text size="xs" c="dimmed" mb="sm">
+            Una zona con más de un Owner aparece debajo de cada uno: los totales de arriba la cuentan una sola vez.
+          </Text>
+        )}
+        <Paper withBorder radius="md" className="overflow-hidden">
+          <Table.ScrollContainer minWidth={920}>
+            <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+              <Table.Thead className="bg-secondary/40">
+                <Table.Tr className={HEAD_ROW}>
+                  <Table.Th pl="md">
+                    {ownerGroups ? 'Owner · Zona · Organización · Número' : 'Organización · Número'}
+                  </Table.Th>
+                  <Table.Th ta="right">Tokens usados</Table.Th>
+                  <Table.Th ta="right">Tokens del plan</Table.Th>
+                  <Table.Th ta="right">Costo Lumarsoft</Table.Th>
+                  <Table.Th ta="right">Margen de ganancia</Table.Th>
+                  <Table.Th ta="right">Margen Lumarsoft</Table.Th>
+                  <Table.Th ta="right" pr="md">
+                    Margen Nico
+                  </Table.Th>
                 </Table.Tr>
-              )}
-              {data?.organizations.length === 0 && (
-                <Table.Tr>
-                  <Table.Td colSpan={COLUMNS} ta="center" py="xl" c="dimmed">
-                    No hay organizaciones.
-                  </Table.Td>
-                </Table.Tr>
-              )}
-              {data && data.organizations.length > 0 && ownerGroups
-                ? ownerGroups.map(group => <OwnerRows key={group.key} group={group} byId={byId} />)
-                : data?.organizations.map(org => <OrganizationRows key={org.id} org={org} />)}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Paper>
+              </Table.Thead>
+              <Table.Tbody>
+                {isLoading && (
+                  <Table.Tr>
+                    <Table.Td colSpan={COLUMNS} pl="md">
+                      <Skeleton h={16} />
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+                {data?.organizations.length === 0 && (
+                  <Table.Tr>
+                    <Table.Td colSpan={COLUMNS} ta="center" py="xl" c="dimmed">
+                      No hay organizaciones.
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+                {data && data.organizations.length > 0 && ownerGroups
+                  ? ownerGroups.map(group => <OwnerRows key={group.key} group={group} byId={byId} />)
+                  : data?.organizations.map(org => <OrganizationRows key={org.id} org={org} />)}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
+      </Crossfade>
     </>
   )
 }
@@ -973,23 +978,25 @@ function PrincipalBillingView() {
           </Tabs>
         )}
 
-        {roleLoading ? (
-          <PanelState kind="loading" skeleton="rows" />
-        ) : isDeveloper ? (
-          current === 'planes' ? (
-            <PlatformPlansTab />
-          ) : current === 'liquidacion' ? (
-            <LiquidacionTab />
+        <Crossfade swapKey={roleLoading ? 'loading' : current}>
+          {roleLoading ? (
+            <PanelState kind="loading" skeleton="rows" />
+          ) : isDeveloper ? (
+            current === 'planes' ? (
+              <PlatformPlansTab />
+            ) : current === 'liquidacion' ? (
+              <LiquidacionTab />
+            ) : (
+              <PlatformDashboardTab />
+            )
+          ) : current === 'planes' && canManageOrg ? (
+            <OfferTab />
+          ) : current === 'administradores' && canManageOrg ? (
+            <BillingByAdminTab />
           ) : (
-            <PlatformDashboardTab />
-          )
-        ) : current === 'planes' && canManageOrg ? (
-          <OfferTab />
-        ) : current === 'administradores' && canManageOrg ? (
-          <BillingByAdminTab />
-        ) : (
-          <ConsumptionTab canAssign={canManageOrg} />
-        )}
+            <ConsumptionTab canAssign={canManageOrg} />
+          )}
+        </Crossfade>
       </RequirePrincipal>
     </PageContainer>
   )

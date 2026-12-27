@@ -9,6 +9,7 @@ import { ProposalsBoard } from '@/features/admin/components/proposals-board'
 import { NetworkFilter } from '@/features/admin/components/network-filter'
 import { PageContainer, PageHeader, PanelState } from '@/features/admin/components/panel-ui'
 import { RequirePrincipal } from '@/features/admin/components/require-principal'
+import { TabPanels } from '@/features/admin/components/tab-panels'
 import { useNewProposalsCount } from '@/features/admin/hooks/use-proposals'
 import { useRole } from '@/features/admin/hooks/use-role'
 import { useUrlTab } from '@/features/admin/hooks/use-panel-link'
@@ -57,12 +58,13 @@ export default function MejorasPage() {
             </Tabs.Tab>
           </Tabs.List>
           {/* Lumar writes and answers; everyone else reads and proposes. */}
-          <Tabs.Panel value="mejoras" pt="lg">
-            {isDeveloper ? <MejorasEditorView /> : <MejorasView />}
-          </Tabs.Panel>
-          <Tabs.Panel value="propuestas" pt="lg">
-            {isDeveloper ? <PlatformProposalsView /> : <ProposalsBoard />}
-          </Tabs.Panel>
+          <TabPanels
+            pt="lg"
+            panels={{
+              mejoras: isDeveloper ? <MejorasEditorView /> : <MejorasView />,
+              propuestas: isDeveloper ? <PlatformProposalsView /> : <ProposalsBoard />,
+            }}
+          />
         </Tabs>
       </RequirePrincipal>
     </PageContainer>

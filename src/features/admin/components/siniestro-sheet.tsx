@@ -22,9 +22,11 @@ import {
   tipoLabel,
 } from '../lib/siniestros-ui'
 import { useAdminSiniestro, useUpdateAdminSiniestro } from '../hooks/use-admin-siniestro'
+import { useLastPresent } from '../hooks/use-last-present'
 import { ClaimCoverageBanner } from './claim-coverage-banner'
 import { useAssistantRecord } from '../context/assistant-context'
 import { AskAssistantButton } from './assistant-launcher'
+import { Crossfade, listState } from './crossfade'
 
 interface SiniestroSheetProps {
   siniestroId: number | null
@@ -151,9 +153,9 @@ function SiniestroContent({ siniestro }: { siniestro: AdminSiniestroDetail }) {
         className="border-b border-line-2"
       >
         <div className="min-w-0">
-          <Modal.Title fz={16} fw={600} lh={1.3}>
+          <Text component="h2" fz={16} fw={600} lh={1.3}>
             Siniestro <span className="font-mono tabular-nums">#{siniestro.id}</span> · {tipoLabel(siniestro.type)}
-          </Modal.Title>
+          </Text>
           <Text size="xs" c="dimmed" mt={2}>
             Recibido el <span className="font-mono tabular-nums">{formatDate(siniestro.createdAt)}</span>
           </Text>
@@ -302,11 +304,68 @@ function mono(value: string | null | undefined) {
   return value ? <span className="font-mono tabular-nums">{value}</span> : value
 }
 
-export function SiniestroSheet({ siniestroId, onClose }: SiniestroSheetProps) {
+function isReference(id: number): boolean {
+  return Number.isInteger(id) && id > 0
+}
+
+/** The claim itself: loading, not found or with its data. Lives as long as the dialog is on screen. */
+function SiniestroRecord({ siniestroId, onClose }: { siniestroId: number; onClose: () => void }) {
   const { data: siniestro, isLoading, isFetching, isError, error, refetch } = useAdminSiniestro(siniestroId)
-  const invalidReference = siniestroId !== null && (!Number.isInteger(siniestroId) || siniestroId <= 0)
+  const invalidReference = !isReference(siniestroId)
   const notFound = invalidReference || (error instanceof ApiError && error.status === 404)
-  useAssistantRecord(siniestroId !== null && !invalidReference ? { kind: 'siniestro', id: siniestroId } : null)
+  const failed = invalidReference || isError || (!isLoading && !isFetching && !siniestro)
+  const failure = notFound ? 'Siniestro no encontrado' : 'No se pudo cargar el siniestro'
+
+  return (
+    <>
+      {/* The dialog's name: only one, outside what fades (Mantine drops it when a second title unmounts). */}
+      <Modal.Title className="sr-only">
+        {failed
+          ? failure
+          : siniestro
+            ? `Siniestro #${siniestro.id} · ${tipoLabel(siniestro.type)}`
+            : 'Cargando siniestro'}
+      </Modal.Title>
+      <Crossfade swapKey={listState({ isLoading: !siniestro, isError: failed })} fill>
+        {failed ? (
+          <Stack gap="md" p="lg" role="alert">
+            <Text component="h2" fz={16} fw={600}>
+              {failure}
+            </Text>
+            <Text size="sm" c="dimmed">
+              {notFound
+                ? 'La referencia no corresponde a un siniestro disponible. Podés cerrar esta ventana y revisar la novedad.'
+                : 'Hubo un problema al consultar el detalle. Podés volver a intentarlo.'}
+            </Text>
+            <Group gap="xs">
+              {!notFound && (
+                <Button size="sm" disabled={isFetching} onClick={() => void refetch()}>
+                  Reintentar
+                </Button>
+              )}
+              <Button size="sm" variant="default" onClick={onClose}>
+                Cerrar
+              </Button>
+            </Group>
+          </Stack>
+        ) : !siniestro ? (
+          <Stack gap="md" p="lg">
+            <Skeleton h={24} w={224} radius="md" />
+            <Skeleton h={96} radius="md" />
+            <Skeleton h={128} radius="md" />
+          </Stack>
+        ) : (
+          <SiniestroContent key={siniestro.id} siniestro={siniestro} />
+        )}
+      </Crossfade>
+    </>
+  )
+}
+
+export function SiniestroSheet({ siniestroId, onClose }: SiniestroSheetProps) {
+  // Closing takes a moment: the claim stays until the dialog is gone.
+  const shownId = useLastPresent(siniestroId)
+  useAssistantRecord(siniestroId !== null && isReference(siniestroId) ? { kind: 'siniestro', id: siniestroId } : null)
 
   return (
     <Modal.Root
@@ -320,37 +379,7 @@ export function SiniestroSheet({ siniestroId, onClose }: SiniestroSheetProps) {
       <Modal.Content>
         <Modal.CloseButton className="absolute top-3 right-3 z-10" aria-label="Cerrar" />
         <Modal.Body p={0} className="flex min-h-0 flex-1 flex-col">
-          {invalidReference || isError || (!isLoading && !isFetching && !siniestro) ? (
-            <Stack gap="md" p="lg" role="alert">
-              <Modal.Title fz={16} fw={600}>
-                {notFound ? 'Siniestro no encontrado' : 'No se pudo cargar el siniestro'}
-              </Modal.Title>
-              <Text size="sm" c="dimmed">
-                {notFound
-                  ? 'La referencia no corresponde a un siniestro disponible. Podés cerrar esta ventana y revisar la novedad.'
-                  : 'Hubo un problema al consultar el detalle. Podés volver a intentarlo.'}
-              </Text>
-              <Group gap="xs">
-                {!notFound && (
-                  <Button size="sm" disabled={isFetching} onClick={() => void refetch()}>
-                    Reintentar
-                  </Button>
-                )}
-                <Button size="sm" variant="default" onClick={onClose}>
-                  Cerrar
-                </Button>
-              </Group>
-            </Stack>
-          ) : isLoading || !siniestro ? (
-            <Stack gap="md" p="lg">
-              <Modal.Title className="sr-only">Cargando siniestro</Modal.Title>
-              <Skeleton h={24} w={224} radius="md" />
-              <Skeleton h={96} radius="md" />
-              <Skeleton h={128} radius="md" />
-            </Stack>
-          ) : (
-            <SiniestroContent key={siniestro.id} siniestro={siniestro} />
-          )}
+          {shownId !== null && <SiniestroRecord key={shownId} siniestroId={shownId} onClose={onClose} />}
         </Modal.Body>
       </Modal.Content>
     </Modal.Root>

@@ -16,6 +16,7 @@ import { PlanLimitAlerts } from './plan-limit-alerts'
 import { useRole } from '../hooks/use-role'
 import { AskAssistantButton } from './assistant-launcher'
 import { OverinsuranceModal } from './overinsurance-modal'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip, type PanelColor, type Stat } from './panel-ui'
 
 // Recharts is heavy and never needed on first paint — load it lazily.
@@ -152,7 +153,7 @@ function KpiRow({ data, owner }: { data: DashboardData; owner: boolean }) {
       ) : undefined,
     }
   })
-  return <StatStrip stats={stats} className="mt-6" />
+  return <StatStrip stats={stats} />
 }
 
 function ChartsSkeleton() {
@@ -171,7 +172,7 @@ function ChartsSkeleton() {
 function DashboardSkeleton() {
   return (
     <>
-      <Skeleton h={104} radius="md" mt="lg" />
+      <Skeleton h={104} radius="md" />
       <ChartsSkeleton />
     </>
   )
@@ -218,24 +219,26 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
         <RequirePrincipal showFilter={false}>
           <PlanLimitAlerts />
 
-          {isLoading ? <DashboardSkeleton /> : null}
+          <Crossfade swapKey={listState({ isLoading, isError })} className="mt-6">
+            {isLoading ? <DashboardSkeleton /> : null}
 
-          {isError ? (
-            <PanelState
-              kind="error"
-              title="No pudimos cargar las métricas"
-              hint="Revisá tu conexión e intentá de nuevo."
-              onRetry={() => refetch()}
-              className="mt-6"
-            />
-          ) : null}
+            {isError ? (
+              <PanelState
+                kind="error"
+                title="No pudimos cargar las métricas"
+                hint="Revisá tu conexión e intentá de nuevo."
+                onRetry={() => refetch()}
+                className="mb-6"
+              />
+            ) : null}
 
-          {data ? (
-            <>
-              <KpiRow data={data} owner={isOwner} />
-              <DashboardCharts data={data} amounts={!isOwner} />
-            </>
-          ) : null}
+            {data ? (
+              <>
+                <KpiRow data={data} owner={isOwner} />
+                <DashboardCharts data={data} amounts={!isOwner} />
+              </>
+            ) : null}
+          </Crossfade>
         </RequirePrincipal>
       )}
     </PageContainer>
@@ -254,34 +257,38 @@ function ZoneTotal({
 }) {
   const { data, isLoading, isError, refetch } = query
   const [overinsuranceOpen, setOverinsuranceOpen] = useState(false)
-  if (isLoading) return <DashboardSkeleton />
-  if (isError || !data) {
-    return <PanelState kind="error" title="No pudimos sumar la zona" onRetry={() => refetch()} className="mt-6" />
-  }
   return (
-    <>
-      <Group justify="space-between" align="center" gap="sm" mt="lg">
-        <Text size="sm" c="dimmed">
-          Toda la zona {zoneName} sumada: sus principales y sus productores independientes. Solo cantidades.
-        </Text>
-        <Button
-          data-help="zona-sobreseguros"
-          size="xs"
-          variant="default"
-          leftSection={<ShieldAlert className="size-3.5" />}
-          onClick={() => setOverinsuranceOpen(true)}
-        >
-          Sobreseguros de la zona
-        </Button>
-      </Group>
-      <OverinsuranceModal
-        opened={overinsuranceOpen}
-        onClose={() => setOverinsuranceOpen(false)}
-        zoneId={zoneId}
-        zoneName={zoneName}
-      />
-      <KpiRow data={data} owner />
-      <DashboardCharts data={data} amounts={false} />
-    </>
+    <Crossfade swapKey={listState({ isLoading, isError: isError || (!isLoading && !data) })} className="mt-6">
+      {isLoading ? (
+        <DashboardSkeleton />
+      ) : isError || !data ? (
+        <PanelState kind="error" title="No pudimos sumar la zona" onRetry={() => refetch()} />
+      ) : (
+        <>
+          <Group justify="space-between" align="center" gap="sm" className="mb-6">
+            <Text size="sm" c="dimmed">
+              Toda la zona {zoneName} sumada: sus principales y sus productores independientes. Solo cantidades.
+            </Text>
+            <Button
+              data-help="zona-sobreseguros"
+              size="xs"
+              variant="default"
+              leftSection={<ShieldAlert className="size-3.5" />}
+              onClick={() => setOverinsuranceOpen(true)}
+            >
+              Sobreseguros de la zona
+            </Button>
+          </Group>
+          <OverinsuranceModal
+            opened={overinsuranceOpen}
+            onClose={() => setOverinsuranceOpen(false)}
+            zoneId={zoneId}
+            zoneName={zoneName}
+          />
+          <KpiRow data={data} owner />
+          <DashboardCharts data={data} amounts={false} />
+        </>
+      )}
+    </Crossfade>
   )
 }

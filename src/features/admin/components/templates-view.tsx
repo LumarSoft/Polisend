@@ -6,6 +6,7 @@ import type { TemplateRow, TemplatesAccount, TemplatesNumber } from '@/types/api
 import { usePlatformTemplates } from '../hooks/use-platform-templates'
 import { useRole } from '../hooks/use-role'
 import { categoryLabel, messagingLimitLabel, needsAttention, qualityOf, templateStatus } from '../lib/templates-format'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 function NumberLine({ number }: { number: TemplatesNumber }) {
@@ -172,26 +173,30 @@ export function TemplatesView() {
         }
       />
 
-      {isError && <PanelState kind="error" title="No se pudieron consultar las plantillas." />}
-      {(roleLoading || isLoading) && <PanelState kind="loading" skeleton="rows" />}
-      {data && data.organizations.length === 0 && (
-        <PanelState kind="empty" title="Ninguna organización tiene un número de WhatsApp conectado." />
-      )}
+      <Crossfade
+        swapKey={listState({ isLoading: roleLoading || isLoading, isError, isEmpty: data?.organizations.length === 0 })}
+      >
+        {isError && <PanelState kind="error" title="No se pudieron consultar las plantillas." />}
+        {(roleLoading || isLoading) && <PanelState kind="loading" skeleton="rows" />}
+        {data && data.organizations.length === 0 && (
+          <PanelState kind="empty" title="Ninguna organización tiene un número de WhatsApp conectado." />
+        )}
 
-      <Stack gap="xl">
-        {data?.organizations.map(org => (
-          <section key={org.id}>
-            <Text component="h2" fz={15} fw={600} mb="sm">
-              {org.name}
-            </Text>
-            <Stack gap="sm">
-              {org.accounts.map(account => (
-                <AccountCard key={account.id} account={account} />
-              ))}
-            </Stack>
-          </section>
-        ))}
-      </Stack>
+        <Stack gap="xl">
+          {data?.organizations.map(org => (
+            <section key={org.id}>
+              <Text component="h2" fz={15} fw={600} mb="sm">
+                {org.name}
+              </Text>
+              <Stack gap="sm">
+                {org.accounts.map(account => (
+                  <AccountCard key={account.id} account={account} />
+                ))}
+              </Stack>
+            </section>
+          ))}
+        </Stack>
+      </Crossfade>
     </PageContainer>
   )
 }

@@ -7,6 +7,7 @@ import type { NetworkUser, ReadOnlyNetworkUser } from '@/types/api/hierarchy'
 import { formatJoinDate, shownRole, type UserHeading } from '../lib/network-users'
 import { ROLES, roleLabel } from '../lib/roles'
 import { TwoFactorBadge } from './account-access-dialog'
+import { Crossfade } from './crossfade'
 import { PanelState } from './panel-ui'
 
 const SHOWN_CODES = 3
@@ -190,145 +191,147 @@ export function NetworkUsersTable({
 
   return (
     <Paper withBorder radius="md" className="overflow-hidden">
-      <div className="overflow-x-auto">
-        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-          <Table.Thead className="bg-secondary/40">
-            <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-              <Table.Th pl="md">Usuario</Table.Th>
-              <Table.Th>Rol</Table.Th>
-              <Table.Th className="hidden md:table-cell">Códigos</Table.Th>
-              <Table.Th className="hidden sm:table-cell">Alta</Table.Th>
-              <Table.Th w={48} pr="md" />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {isLoading && !users && (
-              <StateRow columns={columns}>
-                <PanelState kind="loading" skeleton="rows" title="Cargando usuarios…" />
-              </StateRow>
-            )}
+      <Crossfade swapKey={users ? (users.length === 0 ? 'empty' : 'ready') : isError ? 'error' : 'loading'}>
+        <div className="overflow-x-auto">
+          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+            <Table.Thead className="bg-secondary/40">
+              <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                <Table.Th pl="md">Usuario</Table.Th>
+                <Table.Th>Rol</Table.Th>
+                <Table.Th className="hidden md:table-cell">Códigos</Table.Th>
+                <Table.Th className="hidden sm:table-cell">Alta</Table.Th>
+                <Table.Th w={48} pr="md" />
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {isLoading && !users && (
+                <StateRow columns={columns}>
+                  <PanelState kind="loading" skeleton="rows" title="Cargando usuarios…" />
+                </StateRow>
+              )}
 
-            {isError && !users && (
-              <StateRow columns={columns}>
-                <PanelState kind="error" bare title="No se pudieron cargar los usuarios." />
-              </StateRow>
-            )}
+              {isError && !users && (
+                <StateRow columns={columns}>
+                  <PanelState kind="error" bare title="No se pudieron cargar los usuarios." />
+                </StateRow>
+              )}
 
-            {users && users.length === 0 && (
-              <StateRow columns={columns}>
-                <PanelState kind="empty" bare icon={UserPlus} title={emptyText} />
-              </StateRow>
-            )}
+              {users && users.length === 0 && (
+                <StateRow columns={columns}>
+                  <PanelState kind="empty" bare icon={UserPlus} title={emptyText} />
+                </StateRow>
+              )}
 
-            {users?.map((user, index) => {
-              const isSelf = user.id === selfId
-              const heading = headingOf(user)
-              const previous = users[index - 1]
-              const firstOfPrincipal = showPrincipal && (!previous || headingOf(previous).key !== heading.key)
-              const ofPrincipal = firstOfPrincipal ? users.filter(u => headingOf(u).key === heading.key).length : 0
-              return (
-                <Fragment key={user.id}>
-                  {firstOfPrincipal && (
-                    <Table.Tr className="bg-secondary/40 hover:bg-secondary/40">
-                      <Table.Td colSpan={columns} pl="md" py={6}>
-                        <Text span size="sm" fw={600}>
-                          {heading.name}
-                        </Text>
-                        <Text span size="xs" c="dimmed" ml={8}>
-                          {user.zone?.name ?? 'Sin zona'} ·{' '}
-                          <span className="font-mono tabular-nums">{ofPrincipal}</span>{' '}
-                          {ofPrincipal === 1 ? 'usuario' : 'usuarios'}
-                        </Text>
+              {users?.map((user, index) => {
+                const isSelf = user.id === selfId
+                const heading = headingOf(user)
+                const previous = users[index - 1]
+                const firstOfPrincipal = showPrincipal && (!previous || headingOf(previous).key !== heading.key)
+                const ofPrincipal = firstOfPrincipal ? users.filter(u => headingOf(u).key === heading.key).length : 0
+                return (
+                  <Fragment key={user.id}>
+                    {firstOfPrincipal && (
+                      <Table.Tr className="bg-secondary/40 hover:bg-secondary/40">
+                        <Table.Td colSpan={columns} pl="md" py={6}>
+                          <Text span size="sm" fw={600}>
+                            {heading.name}
+                          </Text>
+                          <Text span size="xs" c="dimmed" ml={8}>
+                            {user.zone?.name ?? 'Sin zona'} ·{' '}
+                            <span className="font-mono tabular-nums">{ofPrincipal}</span>{' '}
+                            {ofPrincipal === 1 ? 'usuario' : 'usuarios'}
+                          </Text>
+                        </Table.Td>
+                      </Table.Tr>
+                    )}
+                    <Table.Tr>
+                      <Table.Td pl="md">
+                        <UserCell user={user} isSelf={isSelf} />
+                      </Table.Td>
+                      <Table.Td>
+                        <Badge variant="light" color="gray" size="sm" radius="sm">
+                          {roleLabel(shownRole(user))}
+                        </Badge>
+                      </Table.Td>
+                      <Table.Td className="hidden md:table-cell">
+                        <CodesCell user={user} />
+                      </Table.Td>
+                      <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
+                        {formatJoinDate(user.createdAt)}
+                      </Table.Td>
+                      <Table.Td pr="md">
+                        <div className="flex justify-end">
+                          <Menu position="bottom-end" width={288} withinPortal>
+                            <Menu.Target>
+                              <ActionIcon variant="subtle" color="gray" aria-label="Acciones">
+                                <Ellipsis className="size-4" />
+                              </ActionIcon>
+                            </Menu.Target>
+                            <Menu.Dropdown>
+                              {onSupport && !isSelf && (
+                                <>
+                                  <Menu.Item
+                                    leftSection={<LifeBuoy className="size-4" />}
+                                    onClick={() => onSupport(user)}
+                                  >
+                                    Entrar a dar soporte
+                                  </Menu.Item>
+                                  <Menu.Divider />
+                                </>
+                              )}
+                              <Menu.Item leftSection={<SquarePen className="size-4" />} onClick={() => onEdit(user)}>
+                                Editar
+                              </Menu.Item>
+                              <Menu.Item
+                                leftSection={<Send className="size-4" />}
+                                onClick={() => onSendPasswordLink(user)}
+                              >
+                                Mandar enlace para elegir contraseña
+                              </Menu.Item>
+                              {user.twoFactorEnabled && !isSelf && (
+                                <Menu.Item
+                                  leftSection={<ShieldOff className="size-4" />}
+                                  onClick={() => onResetTwoFactor(user)}
+                                >
+                                  Reiniciar verificación en dos pasos
+                                </Menu.Item>
+                              )}
+                              <Menu.Divider />
+                              <Menu.Item
+                                color="red"
+                                disabled={isSelf}
+                                leftSection={<Trash2 className="size-4" />}
+                                onClick={() => onDelete(user)}
+                              >
+                                Eliminar
+                              </Menu.Item>
+                            </Menu.Dropdown>
+                          </Menu>
+                        </div>
                       </Table.Td>
                     </Table.Tr>
-                  )}
-                  <Table.Tr>
-                    <Table.Td pl="md">
-                      <UserCell user={user} isSelf={isSelf} />
-                    </Table.Td>
-                    <Table.Td>
-                      <Badge variant="light" color="gray" size="sm" radius="sm">
-                        {roleLabel(shownRole(user))}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td className="hidden md:table-cell">
-                      <CodesCell user={user} />
-                    </Table.Td>
-                    <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
-                      {formatJoinDate(user.createdAt)}
-                    </Table.Td>
-                    <Table.Td pr="md">
-                      <div className="flex justify-end">
-                        <Menu position="bottom-end" width={288} withinPortal>
-                          <Menu.Target>
-                            <ActionIcon variant="subtle" color="gray" aria-label="Acciones">
-                              <Ellipsis className="size-4" />
-                            </ActionIcon>
-                          </Menu.Target>
-                          <Menu.Dropdown>
-                            {onSupport && !isSelf && (
-                              <>
-                                <Menu.Item
-                                  leftSection={<LifeBuoy className="size-4" />}
-                                  onClick={() => onSupport(user)}
-                                >
-                                  Entrar a dar soporte
-                                </Menu.Item>
-                                <Menu.Divider />
-                              </>
-                            )}
-                            <Menu.Item leftSection={<SquarePen className="size-4" />} onClick={() => onEdit(user)}>
-                              Editar
-                            </Menu.Item>
-                            <Menu.Item
-                              leftSection={<Send className="size-4" />}
-                              onClick={() => onSendPasswordLink(user)}
-                            >
-                              Mandar enlace para elegir contraseña
-                            </Menu.Item>
-                            {user.twoFactorEnabled && !isSelf && (
-                              <Menu.Item
-                                leftSection={<ShieldOff className="size-4" />}
-                                onClick={() => onResetTwoFactor(user)}
-                              >
-                                Reiniciar verificación en dos pasos
-                              </Menu.Item>
-                            )}
-                            <Menu.Divider />
-                            <Menu.Item
-                              color="red"
-                              disabled={isSelf}
-                              leftSection={<Trash2 className="size-4" />}
-                              onClick={() => onDelete(user)}
-                            >
-                              Eliminar
-                            </Menu.Item>
-                          </Menu.Dropdown>
-                        </Menu>
-                      </div>
+                  </Fragment>
+                )
+              })}
+
+              {users && readOnlyUsers.length > 0 && (
+                <>
+                  <Table.Tr className="hover:bg-transparent">
+                    <Table.Td colSpan={columns} pl="md" pt="md" pb={6}>
+                      <Text fz={11} tt="uppercase" lts="0.12em" className="text-faint">
+                        Solo lectura
+                      </Text>
                     </Table.Td>
                   </Table.Tr>
-                </Fragment>
-              )
-            })}
-
-            {users && readOnlyUsers.length > 0 && (
-              <>
-                <Table.Tr className="hover:bg-transparent">
-                  <Table.Td colSpan={columns} pl="md" pt="md" pb={6}>
-                    <Text fz={11} tt="uppercase" lts="0.12em" className="text-faint">
-                      Solo lectura
-                    </Text>
-                  </Table.Td>
-                </Table.Tr>
-                {readOnlyUsers.map(user => (
-                  <ReadOnlyRow key={`read-only-${user.id}`} user={user} />
-                ))}
-              </>
-            )}
-          </Table.Tbody>
-        </Table>
-      </div>
+                  {readOnlyUsers.map(user => (
+                    <ReadOnlyRow key={`read-only-${user.id}`} user={user} />
+                  ))}
+                </>
+              )}
+            </Table.Tbody>
+          </Table>
+        </div>
+      </Crossfade>
     </Paper>
   )
 }
