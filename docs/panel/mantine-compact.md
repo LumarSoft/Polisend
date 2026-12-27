@@ -70,17 +70,29 @@ its own inside the Content. `data-*` attributes (`data-help`) stay on the conten
 
 ## Crossfades
 
-What replaces something on screen fades in while the old one fades out. Three pieces, already with the panel's timings
-and off with «reduce motion»; do not write new ones:
+What replaces something on screen fades in while the old one fades out. These pieces already have the panel's timings
+and are off with «reduce motion»; do not write new ones:
 
 - **Loading → data, or any swap inside a screen**: `<Crossfade swapKey={listState({ isLoading, isError, isEmpty })}>`
   around the states (`components/crossfade.tsx`). The key names what is shown, never the data: a refetch, a search or a
   poll must not fade. A top margin goes on the `Crossfade`'s `className`, not on its content.
 - **Tabs**: `<TabPanels panels={{ value: … }}>` inside `Tabs`, in place of one `Tabs.Panel` per tab.
+- **Filters and pages of a list**: `const shown = useShownView({ status, page }, isPlaceholderData)` and a second
+  `<Crossfade swapKey={shown.key}>` around the rows only (filters and pager stay outside, so they keep the focus). The rows
+  are drawn with `shown.view`, not with the filter just picked. While the new ones load, dim with `isPlaceholderData`,
+  never with `isFetching`: a poll would dim them too. Two things stay out of the view: what is typed in a search, and a
+  sort whose button is in the table's header (it would lose the focus).
+- **Steps**: `Crossfade` keyed by the step. In the pages without the panel around them (login, recuperar, activar) inside
+  `<CenteredColumn>`, which slides to its new place when a step is taller. It slides only when the page itself renders:
+  keep the step's state there.
 - **A record's modal**: closing it sets its id to null; render `useLastPresent(id)` so the content stays until it is gone.
+  When what empties it is something else (a selection, a count), `useWhileOpen(value, open)`.
+
+Do not fade a list whose rows keep their own open state (Liquidación, Consumo de la red): swapping it would close them.
 
 Going to another screen fades on its own (`<ViewTransition>` in `AdminShell`, rules in `panel.css`). Change the query with
-the helpers of `use-panel-link.ts`: a bare `history.replaceState(null, …)` would fade the whole screen.
+the helpers of `use-panel-link.ts`: a bare `history.replaceState(null, …)` would fade the whole screen. The theme fades
+too, only when it is picked in Apariencia (`fadePanelTheme` in `lib/panel-theme.ts`).
 
 ## Checks
 
