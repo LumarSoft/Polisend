@@ -132,7 +132,7 @@ function ClientRow({ client, onSelect }: { client: AdminClientSummary; onSelect:
         </Group>
       </Table.Td>
 
-      <Table.Td className="hidden lg:table-cell">
+      <Table.Td className="hidden lg:table-cell fold:hidden">
         <div className="space-y-0.5">
           {client.email && <div className="text-ink-3">{client.email}</div>}
           {client.phone && (
@@ -144,11 +144,11 @@ function ClientRow({ client, onSelect }: { client: AdminClientSummary; onSelect:
         </div>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className="fold:order-1 fold:[--fold-indent:43px]">
         <PoliciesCell polizas={client.policies} />
       </Table.Td>
 
-      <Table.Td className="hidden sm:table-cell">
+      <Table.Td className="hidden sm:table-cell fold:block fold:text-right">
         {pagoStatus.key !== 'sin_cuotas' && (
           <Badge variant="light" color={pagoStatus.color} size="sm" radius="sm">
             {pagoStatus.label}
@@ -156,11 +156,11 @@ function ClientRow({ client, onSelect }: { client: AdminClientSummary; onSelect:
         )}
       </Table.Td>
 
-      <Table.Td className="hidden md:table-cell">
+      <Table.Td className="hidden md:table-cell fold:order-1 fold:block">
         <NextExpiryCell polizas={client.policies} />
       </Table.Td>
 
-      <Table.Td pr="md" ta="right">
+      <Table.Td pr="md" ta="right" className="fold:hidden">
         <ChevronRight className="ml-auto size-4 -translate-x-1 text-faint-2 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
       </Table.Td>
     </Table.Tr>
@@ -268,7 +268,7 @@ export function AseguradosView() {
         <Crossfade swapKey={listState({ isLoading, isError, isEmpty: clients.length === 0 })}>
           <Crossfade swapKey={shown.key}>
             <Paper withBorder radius="md" className="overflow-hidden">
-              <Table.ScrollContainer minWidth={360}>
+              <Table.ScrollContainer minWidth={360} className="table-fold">
                 <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
                   <Table.Thead className="bg-secondary/40">
                     <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">

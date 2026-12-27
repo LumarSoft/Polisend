@@ -181,7 +181,7 @@ function CobranzaRow({ client, onSelect }: { client: CobranzaCliente; onSelect: 
         </Group>
       </Table.Td>
 
-      <Table.Td className="hidden lg:table-cell">
+      <Table.Td className="hidden lg:table-cell fold:hidden">
         <Group gap={10} wrap="nowrap">
           <Group gap={4} wrap="nowrap">
             {client.riskTypes.slice(0, 3).map(ramo => (
@@ -205,7 +205,7 @@ function CobranzaRow({ client, onSelect }: { client: CobranzaCliente; onSelect: 
         )}
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className="fold:order-1 fold:[--fold-indent:41px] fold:max-[359px]:[--fold-indent:0px]">
         <DebtPills client={client} />
       </Table.Td>
 
@@ -213,7 +213,7 @@ function CobranzaRow({ client, onSelect }: { client: CobranzaCliente; onSelect: 
         <MontoCell client={client} />
       </Table.Td>
 
-      <Table.Td pr="md" ta="right">
+      <Table.Td pr="md" ta="right" className="fold:order-1">
         <Group gap={2} justify="flex-end" wrap="nowrap" onClick={e => e.stopPropagation()}>
           {client.phone && (
             <ContactLink
@@ -231,11 +231,15 @@ function CobranzaRow({ client, onSelect }: { client: CobranzaCliente; onSelect: 
             </ContactLink>
           )}
           {client.email && (
-            <ContactLink href={`mailto:${client.email}`} label="Enviar email" className="hidden sm:inline-flex">
+            <ContactLink
+              href={`mailto:${client.email}`}
+              label="Enviar email"
+              className="hidden sm:inline-flex fold:hidden"
+            >
               <Mail className="size-4" />
             </ContactLink>
           )}
-          <ChevronRight className="size-4 text-faint opacity-0 transition-opacity group-hover:opacity-100" />
+          <ChevronRight className="size-4 text-faint opacity-0 transition-opacity group-hover:opacity-100 fold:hidden" />
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -328,7 +332,7 @@ function PaymentMethodFilter({
   return (
     <Select
       size="sm"
-      w={220}
+      className="w-[220px] max-sm:w-full"
       value={value || ALL_METHODS}
       data={[{ value: ALL_METHODS, label: 'Todos los medios de pago' }, ...choices]}
       allowDeselect={false}
@@ -511,7 +515,7 @@ export function CobranzasView() {
                 ) : (
                   <Crossfade swapKey={shown.key}>
                     <Paper withBorder radius="md" className="overflow-hidden">
-                      <Table.ScrollContainer minWidth={640}>
+                      <Table.ScrollContainer minWidth={640} className="table-fold">
                         <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
                           <Table.Thead className="bg-secondary/40">
                             <Table.Tr className={COBRANZAS_HEAD_ROW}>

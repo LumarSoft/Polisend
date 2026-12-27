@@ -200,6 +200,7 @@ export function InboxView() {
               value={scope}
               onChange={setScope}
               allLabel="Todos los números"
+              fill={false}
               numbersOnly={isOwnerSession}
               className={cn(
                 '!h-8 min-w-0 max-w-[180px] cursor-pointer truncate !rounded-full !border-0 !px-3 !text-[13px] outline-none',

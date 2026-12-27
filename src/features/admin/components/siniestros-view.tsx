@@ -92,7 +92,7 @@ function SiniestroRow({ siniestro, onSelect }: { siniestro: AdminSiniestroDetail
         </Group>
       </Table.Td>
 
-      <Table.Td className="hidden md:table-cell">
+      <Table.Td className="hidden md:table-cell fold:hidden">
         <Group gap="xs" wrap="nowrap">
           <ThemeIcon variant="light" color="gray" size={22} radius="sm" title={RISK_LABELS[siniestro.policy.riskType]}>
             <RiskIcon type={siniestro.policy.riskType} className="size-3.5" />
@@ -110,7 +110,7 @@ function SiniestroRow({ siniestro, onSelect }: { siniestro: AdminSiniestroDetail
         </Group>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className="fold:order-1 fold:flex fold:items-baseline fold:gap-2 fold:[--fold-indent:41px]">
         <Text size="sm" className="text-ink-3">
           {tipoLabel(siniestro.type)}
         </Text>
@@ -123,7 +123,7 @@ function SiniestroRow({ siniestro, onSelect }: { siniestro: AdminSiniestroDetail
         <EstadoBadge estado={siniestro.status} />
       </Table.Td>
 
-      <Table.Td pr="md" ta="right">
+      <Table.Td pr="md" ta="right" className="fold:order-1">
         <Group gap="xs" justify="flex-end" wrap="nowrap">
           {siniestro.insurerClaimNumber ? (
             <span className="font-mono text-[12.5px] text-ink-3 tabular-nums">{siniestro.insurerClaimNumber}</span>
@@ -133,7 +133,7 @@ function SiniestroRow({ siniestro, onSelect }: { siniestro: AdminSiniestroDetail
               Sin N°
             </Text>
           )}
-          <ChevronRight className="size-4 text-faint opacity-0 transition-opacity group-hover:opacity-100" />
+          <ChevronRight className="size-4 text-faint opacity-0 transition-opacity group-hover:opacity-100 fold:hidden" />
         </Group>
       </Table.Td>
     </Table.Tr>
@@ -268,7 +268,7 @@ export function SiniestrosView() {
                     </ActionIcon>
                   ) : null
                 }
-                className="min-w-48 flex-1"
+                className="min-w-48 flex-1 max-sm:min-w-full"
               />
             )}
           </div>
@@ -302,7 +302,7 @@ export function SiniestrosView() {
         <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
           <Crossfade swapKey={shown.key}>
             <Paper withBorder radius="md" className="overflow-hidden">
-              <Table.ScrollContainer minWidth={640}>
+              <Table.ScrollContainer minWidth={640} className="table-fold">
                 <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
                   <Table.Thead className="bg-secondary/40">
                     <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">

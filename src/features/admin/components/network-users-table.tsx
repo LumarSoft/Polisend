@@ -145,8 +145,8 @@ function ReadOnlyRow({ user }: { user: ReadOnlyNetworkUser }) {
           {user.label || roleLabel(user.role)}
         </Badge>
       </Table.Td>
-      <Table.Td className="hidden md:table-cell">{none}</Table.Td>
-      <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
+      <Table.Td className="hidden md:table-cell fold:hidden">{none}</Table.Td>
+      <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell fold:hidden">
         {user.createdAt ? formatJoinDate(user.createdAt) : '—'}
       </Table.Td>
       <Table.Td pr="md">
@@ -199,7 +199,7 @@ export function NetworkUsersTable({
     <Paper withBorder radius="md" className="overflow-hidden">
       <Crossfade swapKey={users ? (users.length === 0 ? 'empty' : 'ready') : isError ? 'error' : 'loading'}>
         <Crossfade swapKey={viewKey}>
-          <div className="overflow-x-auto">
+          <div className="table-fold overflow-x-auto [--fold-columns:minmax(0,1fr)_auto_auto]">
             <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
               <Table.Thead className="bg-secondary/40">
                 <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
@@ -260,10 +260,10 @@ export function NetworkUsersTable({
                             {roleLabel(shownRole(user))}
                           </Badge>
                         </Table.Td>
-                        <Table.Td className="hidden md:table-cell">
+                        <Table.Td className="hidden md:table-cell fold:order-1 fold:col-span-3 fold:[--fold-indent:41px]">
                           <CodesCell user={user} />
                         </Table.Td>
-                        <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell">
+                        <Table.Td className="hidden font-mono whitespace-nowrap text-muted-foreground tabular-nums sm:table-cell fold:hidden">
                           {formatJoinDate(user.createdAt)}
                         </Table.Td>
                         <Table.Td pr="md">
