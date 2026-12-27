@@ -348,9 +348,10 @@ function CodeStep({
         leftSection={isSending ? <Loader2 className="size-4 animate-spin" /> : <RotateCw className="size-4" />}
       >
         {resendIn > 0 ? (
-          <>
+          // One child: the button lays its label out as a flex row, which would drop the spaces around the number.
+          <span>
             Reenviar código en <span className="font-mono tabular-nums">{resendIn}</span> s
-          </>
+          </span>
         ) : (
           'Reenviar código'
         )}
