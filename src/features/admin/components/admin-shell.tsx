@@ -121,7 +121,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <TooltipProvider delayDuration={200}>
       {/* The assistant works on a principal's cartera: never for the Developer, and for an Owner only inside one. */}
       <AssistantProvider enabled={tenant} route={pathname} screen={title}>
-        <SidebarProvider>
+        {/* Down to icons, the rail makes room for rows of a finger's size. */}
+        <SidebarProvider className="touch:[--sidebar-width-icon:58px]! touch:[--sidebar-width:272px]!">
           <AppSidebar />
           {/* Going to another screen fades from one to the other (panel.css, «Crossfade between screens»). */}
           <ViewTransition default={{ [SAME_SCREEN]: 'none', default: 'panel-screen' }}>
@@ -134,7 +135,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <SupportBanner />
                   <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-background/85 px-4 backdrop-blur-md">
                     <SidebarTrigger className="-ml-1 text-muted-foreground" />
-                    <Separator orientation="vertical" className="mr-1 !h-4" />
+                    <Separator orientation="vertical" className="mr-1 h-4! self-center!" />
                     <span className="font-display text-[14.5px] tracking-[-0.01em] text-ink">{title}</span>
                     <div className="ml-auto flex items-center gap-2">
                       {/* The Developer answers proposals, it does not send them. */}

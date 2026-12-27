@@ -15,6 +15,10 @@
 @import '@mantine/core/styles.layer.css';
 
 @custom-variant dark (&:is(.dark *));
+/* Used with a finger: a phone, or a tablet of any width. A laptop with a touch screen still counts as a mouse. */
+@custom-variant touch (@media (width < 768px) or (pointer: coarse));
+/* Inside a `.table-fold` too narrow for its columns (see «Fold» below). */
+@custom-variant fold (@container table (width < 680px));
 
 @theme inline {
   --font-sans: var(--font-manrope);
@@ -1053,5 +1057,84 @@ html[data-palette] {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation-duration: 0s !important;
+  }
+}
+
+/*
+ * Fold: a list with no room for its columns (a phone, a tablet beside the menu) turns each row into a small card, so
+ * what matters (an amount, a state) is never out of sight to the right. `Table.ScrollContainer className="table-fold"`
+ * does it; each cell then takes the next place of two columns, and says otherwise with `fold:` (`fold:order-1` for the
+ * second line, `fold:hidden`, `fold:col-span-2`). The heading only stays when something in it is used: ticking all the
+ * rows, sorting.
+ */
+@layer components {
+  .table-fold {
+    container: table / inline-size;
+  }
+
+  /* A column gives way before the word of a state is cut. */
+  .table-fold .mantine-Badge-root {
+    min-width: max-content;
+  }
+
+  @container table (width < 680px) {
+    .table-fold .mantine-TableScrollContainer-scrollContainerInner {
+      min-width: 0;
+    }
+
+    .table-fold :is(.mantine-ScrollArea-content, table, tbody) {
+      display: block;
+    }
+
+    .table-fold thead:not(:has(input, button)) {
+      display: none;
+    }
+
+    .table-fold thead,
+    .table-fold thead tr {
+      display: flex;
+      align-items: center;
+      gap: 4px 16px;
+    }
+
+    .table-fold thead tr {
+      flex: 1;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+    }
+
+    .table-fold tbody tr {
+      display: grid;
+      grid-template-columns: var(--fold-columns, minmax(0, 1fr) auto);
+      align-items: center;
+      gap: 8px 12px;
+      padding: 12px 16px;
+    }
+
+    /* Over the sizes the cells carry for the table. */
+    .table-fold :is(th, td) {
+      width: auto !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      padding: 0 0 0 var(--fold-indent, 0px) !important;
+    }
+
+    /* There is height for it: a long name goes on below instead of ending in «…». */
+    .table-fold tbody [data-truncate] {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    .table-fold td[colspan] {
+      grid-column: 1 / -1;
+    }
+
+    .table-fold .mantine-Checkbox-root {
+      --checkbox-size: 22px !important;
+    }
+
+    .table-fold tbody .mantine-ActionIcon-root {
+      --ai-size: 40px !important;
+    }
   }
 }
