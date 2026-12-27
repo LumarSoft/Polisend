@@ -25,6 +25,7 @@ import {
   type SiniestroEstado,
 } from '@/services/siniestros.service'
 import { formatDate, initials } from '../lib/asegurados-ui'
+import { viewPhoto } from '../lib/photo-viewer'
 import {
   ESTADO_META,
   ESTADO_ORDER,
@@ -109,6 +110,8 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={isImage ? viewPhoto : undefined}
+      data-help="siniestro-adjunto"
       withBorder
       radius="md"
       px="sm"
@@ -116,7 +119,12 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
       className="group flex items-center gap-2.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
       {isImage ? (
-        <FadeImage src={url} alt={adjunto.originalName} className="size-10 shrink-0 rounded-sm object-cover" />
+        <FadeImage
+          src={url}
+          alt={adjunto.originalName}
+          data-shared="photo"
+          className="size-10 shrink-0 rounded-sm object-cover"
+        />
       ) : (
         <ThemeIcon variant="light" color="gray" size={40} radius="sm">
           <FileText className="size-4" />

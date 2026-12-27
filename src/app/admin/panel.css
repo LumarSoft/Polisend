@@ -913,7 +913,7 @@ html[data-palette] {
 /* ── Shared element ──────────────────────────────────────────────────── */
 /*
  * What was touched travels to what it opens and back (lib/shared-element.ts): the initials and name of a row to the
- * file's header. Everything else fades under it.
+ * file's header, a thumbnail to the whole photo. Everything else fades under it.
  * Nothing but what travels has a name meanwhile, so all the rest stays in its layer in the picture of the page.
  */
 :root[data-shared-move] * {
@@ -926,6 +926,10 @@ html[data-palette] {
 
 :root[data-shared-move] [data-shared-moving='name'] {
   view-transition-name: shared-name !important;
+}
+
+:root[data-shared-move] [data-shared-moving='photo'] {
+  view-transition-name: shared-photo !important;
 }
 
 :root[data-shared-move] [data-shared-moving='dialog'] {
@@ -945,11 +949,19 @@ html[data-palette] {
 }
 
 :root[data-shared-move]::view-transition-group(shared-mark),
-:root[data-shared-move]::view-transition-group(shared-name) {
+:root[data-shared-move]::view-transition-group(shared-name),
+:root[data-shared-move]::view-transition-group(shared-photo) {
   z-index: 2;
 }
 
-/* Both sides fill the box that travels, whatever their size, and keep their shape. */
+/* Both sides fill the box that travels, whatever their size: a photo is cropped as the box is, a text keeps its shape. */
+:root[data-shared-move]::view-transition-old(shared-photo),
+:root[data-shared-move]::view-transition-new(shared-photo) {
+  height: 100%;
+  object-fit: cover;
+  overflow: clip;
+}
+
 :root[data-shared-move]::view-transition-old(shared-name),
 :root[data-shared-move]::view-transition-new(shared-name) {
   height: 100%;

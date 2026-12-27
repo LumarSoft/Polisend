@@ -5,6 +5,7 @@ import { apiAssetUrl } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { AssistantAttachment } from '@/types/api/assistant'
 import type { PendingAttachment } from '../hooks/use-assistant-attachments'
+import { viewPhoto } from '../lib/photo-viewer'
 import { FadeImage } from './fade-image'
 
 /** "3 págs · 240 KB". */
@@ -14,7 +15,7 @@ function fileDetail(file: Pick<AssistantAttachment, 'pages' | 'size'>): string {
   return file.pages ? `${file.pages} pág${file.pages === 1 ? '' : 's'} · ${size}` : size
 }
 
-/** The photos and PDFs a question carried, in its bubble: each opens in a new tab. */
+/** The photos and PDFs a question carried, in its bubble: a photo opens over the panel, a PDF in a new tab. */
 export function MessageAttachments({ files }: { files: AssistantAttachment[] }) {
   if (!files.length) return null
   return (
@@ -26,10 +27,16 @@ export function MessageAttachments({ files }: { files: AssistantAttachment[] }) 
             href={apiAssetUrl(file.url)}
             target="_blank"
             rel="noreferrer"
+            onClick={viewPhoto}
             title={file.name}
             className="block size-20 overflow-hidden rounded-xl border border-line-2 bg-secondary shadow-xs transition-transform hover:scale-[1.03]"
           >
-            <FadeImage src={apiAssetUrl(file.url)} alt={file.name} className="size-full object-cover" />
+            <FadeImage
+              src={apiAssetUrl(file.url)}
+              alt={file.name}
+              data-shared="photo"
+              className="size-full object-cover"
+            />
           </a>
         ) : (
           <a

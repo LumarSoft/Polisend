@@ -17,6 +17,7 @@ import { adjuntoUrl, type Adjunto } from '@/services/siniestros.service'
 import { useSolicitud } from '../hooks/use-solicitudes'
 import { useSolicitudActions } from '../hooks/use-solicitud-actions'
 import { usePanelBrand } from '../hooks/use-panel-brand'
+import { viewPhoto } from '../lib/photo-viewer'
 import { buildSolicitudWhatsappUrl, productLabel, STATUS_LABELS, STATUS_ORDER, timeAgo } from '../lib/solicitudes-ui'
 import { SolicitudIcon } from './solicitud-icon'
 import { StatusPill } from './solicitud-status-pill'
@@ -347,19 +348,22 @@ function leadAdjuntos(payload: Record<string, unknown> | null): LeadAdjunto[] {
 function LeadDocument({ adjunto }: { adjunto: LeadAdjunto }) {
   const url = adjuntoUrl(adjunto)
   const label = (adjunto.tipo && DOC_LABELS[adjunto.tipo]) || adjunto.originalName
+  const isImage = adjunto.mimeType?.startsWith('image/')
   return (
     <Paper
       component="a"
       href={url}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={isImage ? viewPhoto : undefined}
+      data-help="solicitud-adjunto"
       withBorder
       radius="md"
       p={8}
       className="group flex flex-col gap-1.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
-      {adjunto.mimeType?.startsWith('image/') ? (
-        <FadeImage src={url} alt={label} className="aspect-[4/3] w-full rounded-sm object-cover" />
+      {isImage ? (
+        <FadeImage src={url} alt={label} data-shared="photo" className="aspect-[4/3] w-full rounded-sm object-cover" />
       ) : (
         <div className="flex aspect-[4/3] w-full items-center justify-center rounded-sm bg-secondary">
           <ThemeIcon variant="light" color="gray" size={32} radius="sm">
