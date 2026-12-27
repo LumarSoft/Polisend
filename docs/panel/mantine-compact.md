@@ -61,6 +61,9 @@ Type: no `font-display` big titles, no `clamp()` sizes, no emoji in headings. Nu
 policies, phones) in `font-mono tabular-nums` (or `ff="monospace"`). Tailwind utilities still work next to Mantine
 (utilities beat Mantine's layer) for layout: `flex`, `grid`, `gap-*`, `min-w-0`, `truncate`, borders with `border-line-2`.
 
+A count inside a `SegmentedControl` or a button needs `shrink-0` on its `Badge`: it is the only part that can shrink, so
+it is the one that gets cut. The control does not scroll either: on a phone, options that do not fit are out of reach.
+
 Icons: keep the screen's `lucide-react` icons (Heroicons are only for the menu).
 
 Compound `Modal.Content` / `Drawer.Content`: Mantine puts their `className` and `style` on the fixed outer box

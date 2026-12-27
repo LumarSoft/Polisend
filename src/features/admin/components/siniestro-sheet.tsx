@@ -284,7 +284,8 @@ function SiniestroContent({
             <Text size="xs" c="dimmed" mb={6}>
               Estado
             </Text>
-            <SimpleGrid cols={3} spacing={6}>
+            {/* Equal widths, never narrower than the name: what does not fit goes to a second row. No dot on a phone. */}
+            <div className="flex flex-wrap gap-1.5">
               {ESTADO_ORDER.map(opt => {
                 const active = estado === opt
                 const meta = ESTADO_META[opt]
@@ -297,6 +298,8 @@ function SiniestroContent({
                     color={active ? meta.color : undefined}
                     aria-pressed={active}
                     fw={500}
+                    className="min-w-max flex-1 max-sm:px-1.5"
+                    classNames={{ section: 'max-sm:hidden' }}
                     onClick={() => onEstadoChange(opt)}
                     leftSection={
                       <span
@@ -309,7 +312,7 @@ function SiniestroContent({
                   </Button>
                 )
               })}
-            </SimpleGrid>
+            </div>
 
             <TextInput
               id="nro-compania"
