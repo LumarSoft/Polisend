@@ -6,6 +6,7 @@ import { Avatar, Badge, Button, Group, Paper, Skeleton, Table, Text, TextInput, 
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { AdminClientSummary, ClientEstadoFilter, ClientSort, RiskType } from '@/types/api/clients'
 import { useAdminClients } from '../hooks/use-admin-clients'
+import { openShared } from '../lib/shared-element'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import type { ScopeFilterValue } from './scope-filter'
 import { SectionScopeFilter } from './section-scope-filter'
@@ -104,11 +105,15 @@ function ClientRow({ client, onSelect }: { client: AdminClientSummary; onSelect:
   const pagoStatus = cuotaPaymentStatus(client.installmentStats)
 
   return (
-    <Table.Tr data-help="asegurado-fila" className="group cursor-pointer" onClick={onSelect}>
+    <Table.Tr
+      data-help="asegurado-fila"
+      className="group cursor-pointer"
+      onClick={e => openShared(e.currentTarget, onSelect)}
+    >
       <Table.Td pl="md">
         <Group gap="sm" wrap="nowrap">
           <div className="relative shrink-0">
-            <Avatar size={32} radius="xl" color="violet" variant="light">
+            <Avatar size={32} radius="xl" color="violet" variant="light" data-shared="mark">
               <span className="text-[12px] font-semibold">{initials(client.firstName, client.lastName)}</span>
             </Avatar>
             <span
@@ -117,7 +122,7 @@ function ClientRow({ client, onSelect }: { client: AdminClientSummary; onSelect:
             />
           </div>
           <div className="min-w-0">
-            <Text size="sm" fw={500} truncate>
+            <Text size="sm" fw={500} truncate data-shared="name" className="w-fit max-w-full">
               {client.lastName}, {client.firstName}
             </Text>
             <Text size="xs" c="dimmed">
@@ -352,7 +357,11 @@ export function AseguradosView() {
           )}
         </Crossfade>
 
-        <AseguradoSheet clientId={selectedId} onClose={closeClient} />
+        <AseguradoSheet
+          clientId={selectedId}
+          known={clients.find(client => client.id === selectedId)}
+          onClose={closeClient}
+        />
         {showOverinsurance && (
           <OverinsuranceModal
             opened={overinsuranceOpen}

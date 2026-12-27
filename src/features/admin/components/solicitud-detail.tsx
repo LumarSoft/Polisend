@@ -10,20 +10,25 @@ import type {
   LeadDetail,
   SolicitudDetail,
   SolicitudKind,
+  SolicitudListItem,
   SolicitudStatus,
 } from '@/types/api/solicitudes'
 import { adjuntoUrl, type Adjunto } from '@/services/siniestros.service'
 import { useSolicitud } from '../hooks/use-solicitudes'
 import { useSolicitudActions } from '../hooks/use-solicitud-actions'
 import { usePanelBrand } from '../hooks/use-panel-brand'
+import { viewPhoto } from '../lib/photo-viewer'
 import { buildSolicitudWhatsappUrl, productLabel, STATUS_LABELS, STATUS_ORDER, timeAgo } from '../lib/solicitudes-ui'
+import { SolicitudIcon } from './solicitud-icon'
 import { StatusPill } from './solicitud-status-pill'
 import { SolicitudChat } from './solicitud-chat'
 import { Crossfade } from './crossfade'
 import { FadeImage } from './fade-image'
+import { TabsList } from './tabs-list'
 
 interface SolicitudDetailViewProps {
   target: { kind: SolicitudKind; id: number }
+  known?: SolicitudListItem
   onClose: () => void
 }
 
@@ -39,9 +44,12 @@ const TABS: { value: DetailTab; label: string; icon: typeof ClipboardList }[] = 
  * grid with status selector and internal notes, and the WhatsApp chat the
  * request came from. Rendered inside the dialog modal.
  */
-export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetailViewProps>) {
+export function SolicitudDetailView({ target, known, onClose }: Readonly<SolicitudDetailViewProps>) {
   const { data, isLoading } = useSolicitud(target.kind, target.id)
   const [tab, setTab] = useState<DetailTab>('datos')
+  const productType = data ? detailProductType(data) : known?.productType
+  const createdAt = data?.createdAt ?? known?.createdAt
+  const status = data?.status ?? known?.status
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -55,27 +63,28 @@ export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetai
         pr={48}
         className="border-b border-line-2"
       >
+        <SolicitudIcon kind={target.kind} size={40} />
         <div className="min-w-0 flex-1">
           <Text component="h2" fz={16} fw={600} lts="-0.01em">
-            {data ? productLabel(detailProductType(data)) : 'Solicitud de cotización'}
+            {productType ? productLabel(productType) : 'Solicitud de cotización'}
           </Text>
           <Text size="xs" c="dimmed" mt={2}>
-            {data
-              ? `${data.kind === 'lead' ? 'Lead / asesor' : 'Cotización online'} · ${timeAgo(data.createdAt)}`
+            {createdAt
+              ? `${target.kind === 'lead' ? 'Lead / asesor' : 'Cotización online'} · ${timeAgo(createdAt)}`
               : '…'}
           </Text>
         </div>
-        {data && <StatusPill status={data.status} className="mt-0.5" />}
+        {status && <StatusPill status={status} className="mt-0.5" />}
       </Group>
 
       <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)} className="shrink-0">
-        <Tabs.List grow px="md">
+        <TabsList grow px="md">
           {TABS.map(t => (
             <Tabs.Tab key={t.value} value={t.value} leftSection={<t.icon className="size-3.5" />}>
               {t.label}
             </Tabs.Tab>
           ))}
-        </Tabs.List>
+        </TabsList>
       </Tabs>
 
       <Crossfade swapKey={isLoading || !data ? 'loading' : tab} fill>
@@ -340,19 +349,22 @@ function leadAdjuntos(payload: Record<string, unknown> | null): LeadAdjunto[] {
 function LeadDocument({ adjunto }: { adjunto: LeadAdjunto }) {
   const url = adjuntoUrl(adjunto)
   const label = (adjunto.tipo && DOC_LABELS[adjunto.tipo]) || adjunto.originalName
+  const isImage = adjunto.mimeType?.startsWith('image/')
   return (
     <Paper
       component="a"
       href={url}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={isImage ? viewPhoto : undefined}
+      data-help="solicitud-adjunto"
       withBorder
       radius="md"
       p={8}
       className="group flex flex-col gap-1.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
-      {adjunto.mimeType?.startsWith('image/') ? (
-        <FadeImage src={url} alt={label} className="aspect-[4/3] w-full rounded-sm object-cover" />
+      {isImage ? (
+        <FadeImage src={url} alt={label} data-shared="photo" className="aspect-[4/3] w-full rounded-sm object-cover" />
       ) : (
         <div className="flex aspect-[4/3] w-full items-center justify-center rounded-sm bg-secondary">
           <ThemeIcon variant="light" color="gray" size={32} radius="sm">

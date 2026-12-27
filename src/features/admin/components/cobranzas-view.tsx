@@ -37,7 +37,8 @@ import {
   RISK_LABELS,
   RiskIcon,
 } from '../lib/asegurados-ui'
-import { AseguradoSheet } from './asegurado-sheet'
+import { openShared } from '../lib/shared-element'
+import { AseguradoSheet, type KnownClient } from './asegurado-sheet'
 import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
 import { ExpiredPoliciesTab } from './expired-policies-tab'
 import { useUrlTab } from '../hooks/use-panel-link'
@@ -45,6 +46,7 @@ import { AskAssistantButton } from './assistant-launcher'
 import { Crossfade, listState } from './crossfade'
 import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
+import { TabsList } from './tabs-list'
 
 const PAGE_SIZE = 25
 
@@ -155,21 +157,21 @@ function CobranzaRow({ client, onSelect }: { client: CobranzaCliente; onSelect: 
       tabIndex={0}
       aria-label={`Ver detalle de ${fullName}`}
       className="group cursor-pointer focus-visible:bg-(--mantine-primary-color-light) focus-visible:outline-none"
-      onClick={onSelect}
+      onClick={e => openShared(e.currentTarget, onSelect)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          onSelect()
+          openShared(e.currentTarget, onSelect)
         }
       }}
     >
       <Table.Td pl="md">
         <Group gap="sm" wrap="nowrap">
-          <Avatar size={30} radius="xl" color="violet" variant="light" className="shrink-0">
+          <Avatar size={30} radius="xl" color="violet" variant="light" data-shared="mark" className="shrink-0">
             <span className="text-[11px] font-semibold">{initials(client.firstName, client.lastName)}</span>
           </Avatar>
           <div className="min-w-0">
-            <Text size="sm" fw={500} truncate>
+            <Text size="sm" fw={500} truncate data-shared="name" className="w-fit max-w-full">
               {fullName}
             </Text>
             <Text size="xs" c="dimmed">
@@ -349,7 +351,7 @@ export function CobranzasView() {
   const [scope, setScope] = useScopeFilterState()
   const [paymentMethod, setPaymentMethod] = useState('')
   const [page, setPage] = useState(1)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
+  const [selected, setSelected] = useState<KnownClient | null>(null)
   // "Cuotas" is the debt worklist; "Pólizas vencidas" the renewals one. Both share the filters above.
   const [tab, setTab] = useUrlTab<CobranzasTab>(['cuotas', 'vencidas'], 'cuotas')
 
@@ -441,12 +443,12 @@ export function CobranzasView() {
 
       <RequirePrincipal showFilter={false}>
         <Tabs value={tab} onChange={v => v && setTab(v as CobranzasTab)} mb="md">
-          <Tabs.List>
+          <TabsList>
             <Tabs.Tab value="cuotas">Cuotas</Tabs.Tab>
             <Tabs.Tab value="vencidas" data-help="cobranzas-vencidas">
               Pólizas vencidas
             </Tabs.Tab>
-          </Tabs.List>
+          </TabsList>
         </Tabs>
 
         <Crossfade swapKey={tab}>
@@ -454,7 +456,7 @@ export function CobranzasView() {
             <ExpiredPoliciesTab
               scope={{ ...scope, paymentMethod: paymentMethod || undefined }}
               search={search}
-              onSelectClient={setSelectedId}
+              onSelectClient={setSelected}
             />
           ) : (
             <>
@@ -524,7 +526,7 @@ export function CobranzasView() {
                             className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}
                           >
                             {rows.map(client => (
-                              <CobranzaRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
+                              <CobranzaRow key={client.id} client={client} onSelect={() => setSelected(client)} />
                             ))}
                           </Table.Tbody>
                         </Table>
@@ -557,8 +559,9 @@ export function CobranzasView() {
       </RequirePrincipal>
 
       <AseguradoSheet
-        clientId={selectedId}
-        onClose={() => setSelectedId(null)}
+        clientId={selected?.id ?? null}
+        known={selected ?? undefined}
+        onClose={() => setSelected(null)}
         defaultTab={tab === 'vencidas' ? 'polizas' : 'pagos'}
       />
     </PageContainer>

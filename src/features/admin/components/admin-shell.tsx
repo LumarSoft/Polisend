@@ -26,6 +26,7 @@ import { AssistantFab, AssistantLauncher } from './assistant-launcher'
 import { ImprovementAnnouncement } from './improvement-announcement'
 import { ProposeImprovementButton } from './propose-improvement-button'
 import { TourOverlay } from './tour-overlay'
+import { PhotoViewer } from './photo-viewer'
 import { RequirePrincipal } from './require-principal'
 import { TriunfoStatusBanner } from './triunfo-status-banner'
 import { SectionFocus } from './section-focus'
@@ -158,6 +159,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen); never in the middle of the panel tour. */}
           {!demo.active && <ImprovementAnnouncement />}
           <DemoTour />
+          <PhotoViewer />
           {/* ?seccion= of a link: the exact section lights up once it shows. */}
           <Suspense fallback={null}>
             <SectionFocus />

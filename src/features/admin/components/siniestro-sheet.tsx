@@ -3,7 +3,19 @@
 import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { CalendarDays, Car, FileText, Paperclip } from 'lucide-react'
-import { Button, Group, Modal, Paper, SimpleGrid, Skeleton, Stack, Text, TextInput, ThemeIcon } from '@mantine/core'
+import {
+  Avatar,
+  Button,
+  Group,
+  Modal,
+  Paper,
+  SimpleGrid,
+  Skeleton,
+  Stack,
+  Text,
+  TextInput,
+  ThemeIcon,
+} from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { ApiError } from '@/lib/api-client'
 import {
@@ -12,7 +24,8 @@ import {
   type Adjunto,
   type SiniestroEstado,
 } from '@/services/siniestros.service'
-import { formatDate } from '../lib/asegurados-ui'
+import { formatDate, initials } from '../lib/asegurados-ui'
+import { viewPhoto } from '../lib/photo-viewer'
 import {
   ESTADO_META,
   ESTADO_ORDER,
@@ -23,14 +36,18 @@ import {
 } from '../lib/siniestros-ui'
 import { useAdminSiniestro, useUpdateAdminSiniestro } from '../hooks/use-admin-siniestro'
 import { useLastPresent } from '../hooks/use-last-present'
+import { RECORD_TOP, sharedTransition, useSharedDialog } from '../hooks/use-shared-dialog'
+import { useWhileOpen } from '../hooks/use-while-open'
 import { ClaimCoverageBanner } from './claim-coverage-banner'
 import { useAssistantRecord } from '../context/assistant-context'
 import { AskAssistantButton } from './assistant-launcher'
-import { Crossfade, listState } from './crossfade'
+import { Crossfade } from './crossfade'
 import { FadeImage } from './fade-image'
 
 interface SiniestroSheetProps {
   siniestroId: number | null
+  /** The claim as the list it opens from has it: the header shows it while the rest loads. */
+  known?: AdminSiniestroDetail
   onClose: () => void
 }
 
@@ -93,6 +110,8 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
       href={url}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={isImage ? viewPhoto : undefined}
+      data-help="siniestro-adjunto"
       withBorder
       radius="md"
       px="sm"
@@ -100,7 +119,12 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
       className="group flex items-center gap-2.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
       {isImage ? (
-        <FadeImage src={url} alt={adjunto.originalName} className="size-10 shrink-0 rounded-sm object-cover" />
+        <FadeImage
+          src={url}
+          alt={adjunto.originalName}
+          data-shared="photo"
+          className="size-10 shrink-0 rounded-sm object-cover"
+        />
       ) : (
         <ThemeIcon variant="light" color="gray" size={40} radius="sm">
           <FileText className="size-4" />
@@ -113,12 +137,58 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
   )
 }
 
+/** Which claim it is. Its state is the one picked below, saved or not. */
+function SiniestroHeader({ siniestro, estado }: { siniestro: AdminSiniestroDetail; estado: SiniestroEstado }) {
+  const { firstName, lastName } = siniestro.client
+  return (
+    <Group
+      component="header"
+      justify="space-between"
+      align="flex-start"
+      gap="sm"
+      wrap="nowrap"
+      px="md"
+      py="sm"
+      pr={48}
+      className="shrink-0 border-b border-line-2"
+    >
+      <Group gap="sm" align="flex-start" wrap="nowrap" className="min-w-0">
+        <Avatar size={40} radius="xl" color="violet" variant="light" data-shared="mark" className="shrink-0">
+          <span className="text-[14px] font-semibold">{initials(firstName, lastName)}</span>
+        </Avatar>
+        <div className="min-w-0">
+          <Text component="h2" fz={16} fw={600} lh={1.3}>
+            Siniestro <span className="font-mono tabular-nums">#{siniestro.id}</span> · {tipoLabel(siniestro.type)}
+          </Text>
+          <Text size="xs" c="dimmed" mt={2}>
+            {firstName} {lastName} · Recibido el{' '}
+            <span className="font-mono tabular-nums">{formatDate(siniestro.createdAt)}</span>
+          </Text>
+          <AskAssistantButton
+            question="¿Qué falta para avanzar con este siniestro?"
+            label="Próximos pasos"
+            className="mt-2.5"
+          />
+        </div>
+      </Group>
+      <EstadoBadge estado={estado} className="mt-0.5 shrink-0" />
+    </Group>
+  )
+}
+
 // Loaded content. State is initialized straight from props and the component is
 // remounted (via `key={siniestro.id}`) whenever a different claim is opened, so
 // there's no state-syncing effect.
-function SiniestroContent({ siniestro }: { siniestro: AdminSiniestroDetail }) {
+function SiniestroContent({
+  siniestro,
+  estado,
+  onEstadoChange,
+}: {
+  siniestro: AdminSiniestroDetail
+  estado: SiniestroEstado
+  onEstadoChange: (estado: SiniestroEstado) => void
+}) {
   const update = useUpdateAdminSiniestro(siniestro.id)
-  const [estado, setEstado] = useState<SiniestroEstado>(siniestro.status)
   const [nro, setNro] = useState(siniestro.insurerClaimNumber ?? '')
 
   const dirty = estado !== siniestro.status || nro.trim() !== (siniestro.insurerClaimNumber ?? '')
@@ -140,34 +210,6 @@ function SiniestroContent({ siniestro }: { siniestro: AdminSiniestroDetail }) {
 
   return (
     <>
-      {/* ── Header ─────────────────────────────────────────────── */}
-      <Group
-        component="header"
-        justify="space-between"
-        align="flex-start"
-        gap="sm"
-        wrap="nowrap"
-        px="md"
-        py="sm"
-        pr={48}
-        className="border-b border-line-2"
-      >
-        <div className="min-w-0">
-          <Text component="h2" fz={16} fw={600} lh={1.3}>
-            Siniestro <span className="font-mono tabular-nums">#{siniestro.id}</span> · {tipoLabel(siniestro.type)}
-          </Text>
-          <Text size="xs" c="dimmed" mt={2}>
-            Recibido el <span className="font-mono tabular-nums">{formatDate(siniestro.createdAt)}</span>
-          </Text>
-          <AskAssistantButton
-            question="¿Qué falta para avanzar con este siniestro?"
-            label="Próximos pasos"
-            className="mt-2.5"
-          />
-        </div>
-        <EstadoBadge estado={estado} className="mt-0.5 shrink-0" />
-      </Group>
-
       {/* ── Body (scrollable) ──────────────────────────────────── */}
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <Stack gap="lg" className="mx-auto max-w-2xl">
@@ -255,7 +297,7 @@ function SiniestroContent({ siniestro }: { siniestro: AdminSiniestroDetail }) {
                     color={active ? meta.color : undefined}
                     aria-pressed={active}
                     fw={500}
-                    onClick={() => setEstado(opt)}
+                    onClick={() => onEstadoChange(opt)}
                     leftSection={
                       <span
                         className="size-1.5 rounded-full"
@@ -308,25 +350,41 @@ function isReference(id: number): boolean {
   return Number.isInteger(id) && id > 0
 }
 
+function ClaimSkeleton() {
+  return (
+    <>
+      <Skeleton h={96} radius="md" />
+      <Skeleton h={128} radius="md" />
+    </>
+  )
+}
+
 /** The claim itself: loading, not found or with its data. Lives as long as the dialog is on screen. */
-function SiniestroRecord({ siniestroId, onClose }: { siniestroId: number; onClose: () => void }) {
+function SiniestroRecord({
+  siniestroId,
+  known,
+  onClose,
+}: {
+  siniestroId: number
+  known: AdminSiniestroDetail | undefined
+  onClose: () => void
+}) {
   const { data: siniestro, isLoading, isFetching, isError, error, refetch } = useAdminSiniestro(siniestroId)
   const invalidReference = !isReference(siniestroId)
   const notFound = invalidReference || (error instanceof ApiError && error.status === 404)
   const failed = invalidReference || isError || (!isLoading && !isFetching && !siniestro)
+  // The state picked and not saved yet, which the header shows too.
+  const [picked, setPicked] = useState<SiniestroEstado | null>(null)
+  const claim = failed ? undefined : (siniestro ?? known)
   const failure = notFound ? 'Siniestro no encontrado' : 'No se pudo cargar el siniestro'
 
   return (
     <>
       {/* The dialog's name: only one, outside what fades (Mantine drops it when a second title unmounts). */}
       <Modal.Title className="sr-only">
-        {failed
-          ? failure
-          : siniestro
-            ? `Siniestro #${siniestro.id} · ${tipoLabel(siniestro.type)}`
-            : 'Cargando siniestro'}
+        {failed ? failure : claim ? `Siniestro #${claim.id} · ${tipoLabel(claim.type)}` : 'Cargando siniestro'}
       </Modal.Title>
-      <Crossfade swapKey={listState({ isLoading: !siniestro, isError: failed })} fill>
+      <Crossfade swapKey={failed ? 'error' : claim ? 'record' : 'loading'} fill>
         {failed ? (
           <Stack gap="md" p="lg" role="alert">
             <Text component="h2" fz={16} fw={600}>
@@ -348,38 +406,58 @@ function SiniestroRecord({ siniestroId, onClose }: { siniestroId: number; onClos
               </Button>
             </Group>
           </Stack>
-        ) : !siniestro ? (
+        ) : claim ? (
+          <>
+            <SiniestroHeader siniestro={claim} estado={picked ?? claim.status} />
+            <Crossfade swapKey={siniestro ? 'ready' : 'loading'} fill>
+              {siniestro ? (
+                <SiniestroContent
+                  key={siniestro.id}
+                  siniestro={siniestro}
+                  estado={picked ?? siniestro.status}
+                  onEstadoChange={setPicked}
+                />
+              ) : (
+                <Stack gap="md" p="lg">
+                  <ClaimSkeleton />
+                </Stack>
+              )}
+            </Crossfade>
+          </>
+        ) : (
           <Stack gap="md" p="lg">
             <Skeleton h={24} w={224} radius="md" />
-            <Skeleton h={96} radius="md" />
-            <Skeleton h={128} radius="md" />
+            <ClaimSkeleton />
           </Stack>
-        ) : (
-          <SiniestroContent key={siniestro.id} siniestro={siniestro} />
         )}
       </Crossfade>
     </>
   )
 }
 
-export function SiniestroSheet({ siniestroId, onClose }: SiniestroSheetProps) {
+export function SiniestroSheet({ siniestroId, known, onClose }: SiniestroSheetProps) {
   // Closing takes a moment: the claim stays until the dialog is gone.
   const shownId = useLastPresent(siniestroId)
+  const shownKnown = useWhileOpen(known, siniestroId !== null)
+  const { shared, surfaceRef, close } = useSharedDialog(siniestroId !== null, onClose)
   useAssistantRecord(siniestroId !== null && isReference(siniestroId) ? { kind: 'siniestro', id: siniestroId } : null)
 
   return (
     <Modal.Root
       opened={siniestroId !== null}
-      onClose={onClose}
-      centered
+      onClose={close}
+      transitionProps={sharedTransition(shared)}
+      yOffset={RECORD_TOP}
       size={672}
       classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}
     >
       <Modal.Overlay />
-      <Modal.Content>
+      <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
         <Modal.CloseButton className="absolute top-3 right-3 z-10" aria-label="Cerrar" />
         <Modal.Body p={0} className="flex min-h-0 flex-1 flex-col">
-          {shownId !== null && <SiniestroRecord key={shownId} siniestroId={shownId} onClose={onClose} />}
+          {shownId !== null && (
+            <SiniestroRecord key={shownId} siniestroId={shownId} known={shownKnown} onClose={close} />
+          )}
         </Modal.Body>
       </Modal.Content>
     </Modal.Root>

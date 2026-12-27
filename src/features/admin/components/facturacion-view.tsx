@@ -59,6 +59,7 @@ import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
 import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
+import { TabsList } from './tabs-list'
 import { useUrlTab } from '../hooks/use-panel-link'
 
 const price = (n: number) => (n === 0 ? 'Gratis' : usd(n))
@@ -976,7 +977,7 @@ function PrincipalBillingView() {
       <RequirePrincipal showFilter={false}>
         {(isDeveloper || canManageOrg) && (
           <Tabs value={current} onChange={v => v && setTab(v as BillingTab)} mb="lg">
-            <Tabs.List>
+            <TabsList>
               {isDeveloper ? (
                 <>
                   <Tabs.Tab value="tablero">Tablero</Tabs.Tab>
@@ -989,7 +990,7 @@ function PrincipalBillingView() {
                 </>
               )}
               <Tabs.Tab value="planes">Planes</Tabs.Tab>
-            </Tabs.List>
+            </TabsList>
           </Tabs>
         )}
 

@@ -14,3 +14,8 @@ export function fromAssistantLauncher(event: {
   const target = event.detail?.originalEvent?.target ?? event.target
   return target instanceof Element && target.closest(`[${ASSISTANT_LAUNCHER_ATTRIBUTE}]`) !== null
 }
+
+/** That button, if it is on screen: where the assistant's face goes back when its panel closes. */
+export function shownAssistantLauncher(): Element | null {
+  return document.querySelector(`[${ASSISTANT_LAUNCHER_ATTRIBUTE}]`)
+}

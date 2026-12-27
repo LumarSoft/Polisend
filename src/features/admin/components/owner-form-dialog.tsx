@@ -28,6 +28,7 @@ import { apiErrorMessage } from '../lib/api-error-message'
 import { isManagedUser } from '../lib/network-users'
 import { roleLabel } from '../lib/roles'
 import { Crossfade } from './crossfade'
+import { TabsList } from './tabs-list'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -221,14 +222,14 @@ function NewOwnerForm({ zones, onDone }: { zones: PlatformZone[]; onDone: () => 
             setSubmitted(false)
           }}
         >
-          <Tabs.List grow>
+          <TabsList grow>
             <Tabs.Tab value="invite" leftSection={<Mail className="size-3.5" />}>
               Invitar a una persona
             </Tabs.Tab>
             <Tabs.Tab value="convert" leftSection={<UserCog className="size-3.5" />}>
               Convertir un usuario existente
             </Tabs.Tab>
-          </Tabs.List>
+          </TabsList>
         </Tabs>
 
         <Crossfade swapKey={mode}>

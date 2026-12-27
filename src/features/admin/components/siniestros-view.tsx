@@ -38,6 +38,7 @@ import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useLinkedId } from '../hooks/use-panel-link'
+import { openShared } from '../lib/shared-element'
 import { ClaimCoverageBadge } from './claim-coverage-banner'
 import { Crossfade, listState } from './crossfade'
 import { useShownView } from '../hooks/use-shown-view'
@@ -59,17 +60,17 @@ function SiniestroRow({ siniestro, onSelect }: { siniestro: AdminSiniestroDetail
       data-help="siniestro-fila"
       aria-label={`Gestionar siniestro de ${fullName}`}
       className="group cursor-pointer focus-visible:bg-ember-soft/40 focus-visible:outline-none"
-      onClick={onSelect}
+      onClick={e => openShared(e.currentTarget, onSelect)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          onSelect()
+          openShared(e.currentTarget, onSelect)
         }
       }}
     >
       <Table.Td pl="md">
         <Group gap="sm" wrap="nowrap">
-          <Avatar size={30} radius="xl" color="violet" variant="light">
+          <Avatar size={30} radius="xl" color="violet" variant="light" data-shared="mark">
             <span className="text-[11px] font-semibold">
               {initials(siniestro.client.firstName, siniestro.client.lastName)}
             </span>
@@ -427,6 +428,7 @@ export function SiniestrosView() {
 
       <SiniestroSheet
         siniestroId={selectedId}
+        known={rows.find(siniestro => siniestro.id === selectedId)}
         onClose={() => {
           setSelectedId(null)
           clearLinkedClaim()

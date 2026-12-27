@@ -13,6 +13,7 @@ import { TabPanels } from '@/features/admin/components/tab-panels'
 import { useNewProposalsCount } from '@/features/admin/hooks/use-proposals'
 import { useRole } from '@/features/admin/hooks/use-role'
 import { useUrlTab } from '@/features/admin/hooks/use-panel-link'
+import { TabsList } from '@/features/admin/components/tabs-list'
 
 export default function MejorasPage() {
   const { isDeveloper, isLoading } = useRole()
@@ -38,7 +39,7 @@ export default function MejorasPage() {
       />
       <RequirePrincipal showFilter={false}>
         <Tabs value={tab} onChange={value => value && setTab(value as typeof tab)} keepMounted={false}>
-          <Tabs.List>
+          <TabsList>
             <Tabs.Tab value="mejoras" leftSection={<Sparkles className="size-4" />}>
               Mejoras
             </Tabs.Tab>
@@ -56,7 +57,7 @@ export default function MejorasPage() {
             >
               Propuestas
             </Tabs.Tab>
-          </Tabs.List>
+          </TabsList>
           {/* Lumar writes and answers; everyone else reads and proposes. */}
           <TabPanels
             pt="lg"

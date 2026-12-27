@@ -11,6 +11,7 @@ import {
 } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { motion, useReducedMotion } from 'framer-motion'
 import {
   AdjustmentsHorizontalIcon,
   ArrowPathIcon,
@@ -329,6 +330,19 @@ function Count({ value }: { value: number }) {
   )
 }
 
+/** The row of the screen you are on: its background and its violet bar. One for the whole menu, so it slides to the next. */
+function ActiveRowMark() {
+  const reduced = useReducedMotion()
+  return (
+    <motion.span
+      layoutId="sidebar-active-row"
+      aria-hidden
+      transition={reduced ? { duration: 0 } : { type: 'spring', duration: 0.35, bounce: 0.12 }}
+      className="absolute inset-0 -z-10 rounded-md bg-sidebar-accent before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-[3px] before:rounded-r-full before:bg-ember"
+    />
+  )
+}
+
 /**
  * One row of the menu: a 16 px icon and its label; the page you are on gets a lighter surface, a violet icon and a
  * thin violet bar at the edge. Down to icons, the label moves to a tooltip and a pending count to a dot.
@@ -357,13 +371,13 @@ function NavRow({
         // On a phone the menu covers the page it opens.
         onClick={() => isMobile && setOpenMobile(false)}
         className={cn(
-          'group/row relative flex h-[30px] items-center gap-2.5 rounded-md text-[13px] text-sidebar-foreground/70 transition-colors outline-none',
+          'group/row relative isolate flex h-[30px] items-center gap-2.5 rounded-md text-[13px] text-sidebar-foreground/70 transition-colors outline-none',
           'hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ember-ring',
-          'data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground',
-          'before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:hidden before:w-[3px] before:rounded-r-full before:bg-ember data-[active=true]:before:block',
+          'data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground data-[active=true]:hover:bg-transparent',
           iconsOnly ? 'mx-auto w-8 justify-center' : 'px-2',
         )}
       >
+        {active && <ActiveRowMark />}
         <Icon
           aria-hidden
           className="size-4 shrink-0 text-faint transition-colors group-hover/row:text-sidebar-foreground/80 group-data-[active=true]/row:text-ember-2"

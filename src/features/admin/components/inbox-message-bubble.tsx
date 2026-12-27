@@ -14,6 +14,7 @@ import {
   type MessageSender,
   splitReplyButtons,
 } from '../lib/inbox-format'
+import { viewPhoto } from '../lib/photo-viewer'
 import { FadeImage } from './fade-image'
 import { InboxAudio } from './inbox-audio'
 import { InboxMessageText } from './inbox-message-text'
@@ -170,10 +171,12 @@ export function InboxMessageBubble({
                 href={mediaUrl(message.media)}
                 target="_blank"
                 rel="noreferrer"
+                onClick={viewPhoto}
                 className="relative block"
                 title="Abrir imagen en tamaño completo"
               >
                 <FadeImage
+                  data-shared="photo"
                   src={mediaUrl(message.media)}
                   alt={
                     message.media.tipo

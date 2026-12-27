@@ -102,6 +102,28 @@ Going to another screen fades on its own (`<ViewTransition>` in `AdminShell`, ru
 the helpers of `use-panel-link.ts`: a bare `history.replaceState(null, …)` would fade the whole screen. The theme fades
 too, only when it is picked in Apariencia (`fadePanelTheme` in `lib/panel-theme.ts`).
 
+## Shared element
+
+What is touched travels to what it opens, and back when it closes. The browser draws it over the page (view transitions,
+`lib/shared-element.ts`, rules in «Shared element» of `panel.css`), so no `overflow` on the way clips it. It is off with
+«reduce motion», and without view transitions things open as they always did.
+
+- **A row and its record**: mark the same things on both sides with `data-shared` (`mark` for the initials or icon,
+  `name` for the name), open with `openShared(event.currentTarget, open)`, from the keyboard too, and give the record's
+  `Modal.Root` what `useSharedDialog(opened, onClose)` returns: `onClose={close}`,
+  `transitionProps={sharedTransition(shared)}`, `yOffset={RECORD_TOP}` (not `centered`: the header has to stay where the
+  name landed when the rest loads) and `<Modal.Content ref={surfaceRef} data-shared-surface="dialog">`.
+- **The record's header has to be there at once**: the list passes what it already knows (`known`), and only the rest
+  loads. With a skeleton in its place nothing travels.
+- **Photos**: `onClick={viewPhoto}` on the link and `data-shared="photo"` on its `FadeImage`. The photo opens whole over
+  the panel (`PhotoViewer`, one in the shell). It is still a link: ctrl, ⌘ or the middle button open it in another tab.
+  PDFs keep opening in another tab.
+- **Tabs**: `<TabsList>` (`components/tabs-list.tsx`) instead of `Tabs.List`: one line that slides under the open tab.
+- **Assistant**: `TravellingMark` on what opens the panel and on its header; `AssistantMark` everywhere else.
+
+Not for a chat in Whatsapp (every avatar is the same), nor from one section of the menu to another. A record opened from
+a link, a notice or the assistant has nowhere to come from, so it opens with the dialog's own animation: leave it.
+
 ## Checks
 
 ```bash

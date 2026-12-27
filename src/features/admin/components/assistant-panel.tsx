@@ -2,9 +2,11 @@
 
 import { useState } from 'react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { shownAssistantLauncher } from '@/lib/assistant-launcher'
 import { cn } from '@/lib/utils'
 import type { AssistantOpenRecord } from '@/types/api/assistant'
 import type { AssistantState } from '../hooks/use-assistant'
+import { useSharedDialog } from '../hooks/use-shared-dialog'
 import { AssistantConversation } from './assistant-conversation'
 
 interface AssistantPanelProps {
@@ -64,9 +66,13 @@ export function AssistantPanel({
     })
   }
 
+  const { surfaceRef, close } = useSharedDialog(open, () => onOpenChange(false), shownAssistantLauncher)
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={next => (next ? onOpenChange(true) : close())}>
       <SheetContent
+        ref={surfaceRef}
+        data-shared-surface="panel"
         side="right"
         className={cn(
           'gap-0 overflow-hidden border-l border-line-2 bg-background p-0 transition-[max-width] duration-300 ease-out data-[side=right]:w-full',
@@ -82,7 +88,7 @@ export function AssistantPanel({
           screen={screen}
           record={record}
           active={open}
-          onNavigate={() => onOpenChange(false)}
+          onNavigate={close}
           draft={draft}
           onDraftChange={onDraftChange}
           expanded={expanded}
