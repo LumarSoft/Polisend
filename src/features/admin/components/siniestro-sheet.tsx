@@ -36,7 +36,7 @@ import {
 } from '../lib/siniestros-ui'
 import { useAdminSiniestro, useUpdateAdminSiniestro } from '../hooks/use-admin-siniestro'
 import { useLastPresent } from '../hooks/use-last-present'
-import { useRecordDialog } from '../hooks/use-record-dialog'
+import { RECORD_CLOSE, useRecordDialog } from '../hooks/use-record-dialog'
 import { useWhileOpen } from '../hooks/use-while-open'
 import { ClaimCoverageBanner } from './claim-coverage-banner'
 import { useAssistantRecord } from '../context/assistant-context'
@@ -68,10 +68,11 @@ function SectionTitle({ children }: { children: ReactNode }) {
   )
 }
 
-function Field({ label, value }: { label: string; value: ReactNode }) {
+/** `wide`: a long value, on a phone the whole row for itself. */
+function Field({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <Paper withBorder radius="md" px="sm" py={8}>
+    <Paper withBorder radius="md" px="sm" py={8} className={cn('min-w-0 break-words', wide && 'max-sm:col-span-2')}>
       <Text size="xs" c="dimmed" tt="uppercase" fw={600} lts="0.06em">
         {label}
       </Text>
@@ -92,7 +93,7 @@ function KeyFact({ icon, label, value, mono }: { icon: ReactNode; label: string;
         <Text size="xs" tt="uppercase" fw={600} lts="0.06em" className="text-ember-2">
           {label}
         </Text>
-        <Text fz={16} fw={600} truncate className={cn(mono && 'font-mono tracking-wider tabular-nums')}>
+        <Text fz={16} fw={600} lh={1.3} className={cn(mono && 'font-mono tracking-wider tabular-nums')}>
           {value}
         </Text>
       </div>
@@ -137,8 +138,18 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
   )
 }
 
+const NEXT_STEPS = { question: '¿Qué falta para avanzar con este siniestro?', label: 'Próximos pasos' }
+
 /** Which claim it is. Its state is the one picked below, saved or not. */
-function SiniestroHeader({ siniestro, estado }: { siniestro: AdminSiniestroDetail; estado: SiniestroEstado }) {
+function SiniestroHeader({
+  siniestro,
+  estado,
+  phone,
+}: {
+  siniestro: AdminSiniestroDetail
+  estado: SiniestroEstado
+  phone: boolean
+}) {
   const { firstName, lastName } = siniestro.client
   return (
     <Group
@@ -164,11 +175,7 @@ function SiniestroHeader({ siniestro, estado }: { siniestro: AdminSiniestroDetai
             {firstName} {lastName} · Recibido el{' '}
             <span className="font-mono tabular-nums">{formatDate(siniestro.createdAt)}</span>
           </Text>
-          <AskAssistantButton
-            question="¿Qué falta para avanzar con este siniestro?"
-            label="Próximos pasos"
-            className="mt-2.5"
-          />
+          {!phone && <AskAssistantButton {...NEXT_STEPS} className="mt-2.5" />}
         </div>
       </Group>
       <EstadoBadge estado={estado} className="mt-0.5 shrink-0" />
@@ -183,10 +190,12 @@ function SiniestroContent({
   siniestro,
   estado,
   onEstadoChange,
+  phone,
 }: {
   siniestro: AdminSiniestroDetail
   estado: SiniestroEstado
   onEstadoChange: (estado: SiniestroEstado) => void
+  phone: boolean
 }) {
   const update = useUpdateAdminSiniestro(siniestro.id)
   const [nro, setNro] = useState(siniestro.insurerClaimNumber ?? '')
@@ -206,13 +215,16 @@ function SiniestroContent({
   const vehiculo = siniestro.policy.vehicle
   const vehiculoLabel = vehiculo ? [vehiculo.brand, vehiculo.model].filter(Boolean).join(' ') : ''
   const hora = occurredHour(siniestro.description)
-  const fechaHecho = formatOccurredDate(siniestro.occurredAt) + (hora ? ` · ${hora}` : '')
+  // With no room for both, the time goes below with its dot.
+  const fechaHecho = formatOccurredDate(siniestro.occurredAt) + (hora ? ` ·\u00a0${hora}` : '')
 
   return (
     <>
       {/* ── Body (scrollable) ──────────────────────────────────── */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      {/* On a phone the assistant's round button floats over its end. */}
+      <div className={cn('min-h-0 flex-1 overflow-y-auto px-4 py-4', phone && 'pb-24')}>
         <Stack gap="lg" className="mx-auto max-w-2xl">
+          {phone && <AskAssistantButton {...NEXT_STEPS} className="h-[44px] w-full justify-center text-[14px]" />}
           <ClaimCoverageBanner check={siniestro.coverageCheck} />
 
           <SimpleGrid cols={{ base: 1, sm: vehiculo ? 2 : 1 }} spacing="xs">
@@ -229,11 +241,11 @@ function SiniestroContent({
 
           <section>
             <SectionTitle>Asegurado y póliza</SectionTitle>
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+            <SimpleGrid cols={2} spacing="xs" className="grid-flow-dense">
               <Field label="Cliente" value={`${siniestro.client.firstName} ${siniestro.client.lastName}`} />
               <Field label="DNI" value={mono(siniestro.client.dni)} />
               <Field label="Teléfono" value={mono(siniestro.client.phone)} />
-              <Field label="Email" value={siniestro.client.email ?? '—'} />
+              <Field label="Email" value={siniestro.client.email ?? '—'} wide />
               <Field
                 label="Póliza"
                 value={
@@ -243,7 +255,7 @@ function SiniestroContent({
                   </>
                 }
               />
-              <Field label="Vehículo" value={vehiculoLabel} />
+              <Field label="Vehículo" value={vehiculoLabel} wide />
             </SimpleGrid>
           </section>
 
@@ -262,7 +274,7 @@ function SiniestroContent({
                 <Paperclip className="size-3" />
                 Adjuntos ({siniestro.attachments.length})
               </SectionTitle>
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+              <SimpleGrid cols={2} spacing="xs">
                 {siniestro.attachments.map(a => (
                   <AdjuntoCard key={a.filename} adjunto={a} />
                 ))}
@@ -298,7 +310,7 @@ function SiniestroContent({
                     color={active ? meta.color : undefined}
                     aria-pressed={active}
                     fw={500}
-                    className="min-w-max flex-1 max-sm:px-1.5"
+                    className="min-w-max flex-1 touch:h-[44px] max-sm:px-1.5"
                     classNames={{ section: 'max-sm:hidden' }}
                     onClick={() => onEstadoChange(opt)}
                     leftSection={
@@ -331,6 +343,7 @@ function SiniestroContent({
               data-help="siniestro-guardar"
               mt="md"
               fullWidth
+              className="touch:h-[44px]"
               disabled={!dirty}
               loading={update.isPending}
               onClick={handleSave}
@@ -366,10 +379,12 @@ function ClaimSkeleton() {
 function SiniestroRecord({
   siniestroId,
   known,
+  phone,
   onClose,
 }: {
   siniestroId: number
   known: AdminSiniestroDetail | undefined
+  phone: boolean
   onClose: () => void
 }) {
   const { data: siniestro, isLoading, isFetching, isError, error, refetch } = useAdminSiniestro(siniestroId)
@@ -411,7 +426,7 @@ function SiniestroRecord({
           </Stack>
         ) : claim ? (
           <>
-            <SiniestroHeader siniestro={claim} estado={picked ?? claim.status} />
+            <SiniestroHeader siniestro={claim} estado={picked ?? claim.status} phone={phone} />
             <Crossfade swapKey={siniestro ? 'ready' : 'loading'} fill>
               {siniestro ? (
                 <SiniestroContent
@@ -419,6 +434,7 @@ function SiniestroRecord({
                   siniestro={siniestro}
                   estado={picked ?? siniestro.status}
                   onEstadoChange={setPicked}
+                  phone={phone}
                 />
               ) : (
                 <Stack gap="md" p="lg">
@@ -442,17 +458,17 @@ export function SiniestroSheet({ siniestroId, known, onClose }: SiniestroSheetPr
   // Closing takes a moment: the claim stays until the dialog is gone.
   const shownId = useLastPresent(siniestroId)
   const shownKnown = useWhileOpen(known, siniestroId !== null)
-  const { root, surfaceRef, close } = useRecordDialog(siniestroId !== null, onClose)
+  const { root, surfaceRef, close, phone, height } = useRecordDialog(siniestroId !== null, onClose)
   useAssistantRecord(siniestroId !== null && isReference(siniestroId) ? { kind: 'siniestro', id: siniestroId } : null)
 
   return (
-    <Modal.Root {...root} size={672} classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}>
+    <Modal.Root {...root} size={672} classNames={{ content: cn('relative flex flex-col overflow-hidden', height) }}>
       <Modal.Overlay />
       <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
-        <Modal.CloseButton className="absolute top-3 right-3 z-10" aria-label="Cerrar" />
+        <Modal.CloseButton className={RECORD_CLOSE} iconSize={20} aria-label="Cerrar" />
         <Modal.Body p={0} className="flex min-h-0 flex-1 flex-col">
           {shownId !== null && (
-            <SiniestroRecord key={shownId} siniestroId={shownId} known={shownKnown} onClose={close} />
+            <SiniestroRecord key={shownId} siniestroId={shownId} known={shownKnown} phone={phone} onClose={close} />
           )}
         </Modal.Body>
       </Modal.Content>

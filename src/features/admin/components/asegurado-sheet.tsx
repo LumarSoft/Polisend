@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -624,26 +624,171 @@ const ARRIVES = 'animate-in fade-in-0 duration-200 motion-reduce:animate-none'
 /** Keeps the room of the contact buttons, so the name does not break in two when they arrive. */
 const CONTACT_PLACES = ['whatsapp', 'phone', 'email']
 
-/** What the record's top says of the client: who they are at once, the rest when it loads. */
-function RecordHeader({
-  known,
-  client,
-  onOpenPayments,
-}: {
+const ASK_SUMMARY = 'Resumime este asegurado: pólizas, lo que debe y sus siniestros.'
+
+/** The counts under the name, with the size a phone needs. */
+const PHONE_BADGE = 'touch:h-[26px] touch:px-2 touch:text-[12.5px]'
+
+/** Who the client is and the way out: on a phone, the only part that stays in place. */
+function PhoneBar({ known }: { known: KnownClient }) {
+  return (
+    <div className="flex shrink-0 items-center gap-3 border-b border-line-2 py-2.5 pr-2 pl-4">
+      <Avatar size={44} radius="xl" color="violet" variant="light" data-shared="mark" className="shrink-0">
+        <span className="text-[16px] font-semibold">{initials(known.firstName, known.lastName)}</span>
+      </Avatar>
+      <div className="min-w-0 flex-1">
+        <Text component="h2" fz={17} fw={600} lh={1.2} lts="-0.01em" data-shared="name" className="w-fit">
+          {known.firstName} {known.lastName}
+        </Text>
+        <Text fz={13} c="dimmed" mt={2}>
+          DNI <span className="font-mono tabular-nums">{known.dni}</span>
+        </Text>
+      </div>
+      <Modal.CloseButton size={44} iconSize={22} ml={0} />
+    </div>
+  )
+}
+
+interface RecordHeaderProps {
   known: KnownClient
   client: AdminClientDetail | undefined
   onOpenPayments: () => void
-}) {
+}
+
+/** How the client is doing: policies in force and what they owe. */
+function StandingBadges({ client, onOpenPayments }: Omit<RecordHeaderProps, 'known'>) {
+  if (!client) return null
+  const vigentesCount = client.policies.filter(p => p.validTo && new Date(p.validTo) >= new Date()).length
+  const debt = computeDebt(client.policies)
+  return (
+    <>
+      {vigentesCount > 0 && (
+        <Badge variant="light" color="green" size="sm" radius="sm" tt="none" className={cn(ARRIVES, PHONE_BADGE)}>
+          <span className="font-mono tabular-nums">{vigentesCount}</span> {vigentesCount === 1 ? 'vigente' : 'vigentes'}
+        </Badge>
+      )}
+      {debt.totalDeuda > 0 && (
+        <Badge
+          variant="light"
+          color="red"
+          size="sm"
+          radius="sm"
+          tt="none"
+          leftSection={<CreditCard className="size-3" />}
+          className={cn(ARRIVES, PHONE_BADGE)}
+        >
+          Debe <span className="font-mono tabular-nums">{formatCurrency(debt.totalDeuda.toFixed(2))}</span>
+        </Badge>
+      )}
+      {debt.overdueCount + debt.rejectedCount > 0 && (
+        <Button
+          type="button"
+          data-help="asegurado-cuotas-vencidas"
+          onClick={onOpenPayments}
+          title="Ver las cuotas en Pagos"
+          size="compact-xs"
+          variant="light"
+          color="red"
+          leftSection={<AlertTriangle className="size-3" />}
+          className={cn(ARRIVES, PHONE_BADGE)}
+        >
+          {dueCountLabel(debt.overdueCount, debt.rejectedCount)}
+        </Button>
+      )}
+    </>
+  )
+}
+
+/** The ways to reach the client that there are. */
+function useContacts(client: AdminClientDetail | undefined) {
   const { signature } = usePanelBrand()
-  const vigentesCount = client?.policies.filter(p => p.validTo && new Date(p.validTo) >= new Date()).length
-  const debt = client ? computeDebt(client.policies) : null
+  if (!client) return []
+  const owes = computeDebt(client.policies).totalDeuda > 0
+  return [
+    client.phone && {
+      key: 'whatsapp',
+      name: 'WhatsApp',
+      label: owes ? 'Recordar pago por WhatsApp' : 'WhatsApp',
+      href: debtorWhatsappUrl(client, signature),
+      icon: WhatsAppIcon,
+      accent: true,
+    },
+    client.phone && { key: 'phone', name: 'Llamar', label: 'Llamar', href: `tel:${client.phone}`, icon: Phone },
+    client.email && { key: 'email', name: 'Email', label: 'Enviar email', href: `mailto:${client.email}`, icon: Mail },
+  ].filter(contact => !!contact)
+}
+
+/** Under the bar of a phone, and going up with the rest: how the client is doing, how to reach them and their data. */
+function PhoneHeader({ client, onOpenPayments }: Omit<RecordHeaderProps, 'known'>) {
+  const contacts = useContacts(client)
+  const producers = client ? clientProducers(client) : []
+
+  return (
+    <div className="space-y-3 px-4 py-3">
+      <div className="flex min-h-[26px] flex-wrap gap-2">
+        <StandingBadges client={client} onOpenPayments={onOpenPayments} />
+      </div>
+      <div className="flex gap-2 *:flex-1">
+        {!client && CONTACT_PLACES.map(place => <Skeleton key={place} h={44} radius="md" />)}
+        {contacts.map(({ key, name, label, href, icon: Icon, accent }) => (
+          <Button
+            key={key}
+            component="a"
+            href={href}
+            {...(accent ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            variant={accent ? 'light' : 'default'}
+            h={44}
+            px={6}
+            fz={14}
+            leftSection={<Icon className="size-[18px] max-[359px]:hidden" />}
+            aria-label={label}
+          >
+            {name}
+          </Button>
+        ))}
+      </div>
+      <AskAssistantButton
+        question={ASK_SUMMARY}
+        label="Resumir con el asistente"
+        className="h-[44px] w-full justify-center text-[14px]"
+      />
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-md border border-line-2 bg-secondary/30 px-4 py-3">
+        <PhoneFact label="Teléfono" value={client && (client.phone ?? '—')} />
+        <PhoneFact label="Ciudad" value={client && (client.city ?? '—')} />
+        <PhoneFact label="Email" value={client && (client.email ?? '—')} wide />
+        <PhoneFact label="Cliente desde" value={client && formatDate(client.createdAt)} />
+        {producers.length > 0 && (
+          <PhoneFact
+            label={producers.length === 1 ? 'Productor' : 'Productores'}
+            value={producers.map(producerCodeLabel).join(', ')}
+            wide={producers.length > 1}
+          />
+        )}
+      </dl>
+    </div>
+  )
+}
+
+function PhoneFact({ label, value, wide }: { label: string; value: string | undefined; wide?: boolean }) {
+  return (
+    <div className={cn('min-w-0', wide && 'col-span-2')}>
+      <Caption>{label}</Caption>
+      <dd className="mt-0.5 text-[14px] break-words text-ink-3">
+        {value === undefined ? <Skeleton h={14} my={4} /> : <span className={ARRIVES}>{value}</span>}
+      </dd>
+    </div>
+  )
+}
+
+/** What the record's top says of the client: who they are at once, the rest when it loads. */
+function RecordHeader({ known, client, onOpenPayments }: RecordHeaderProps) {
+  const contacts = useContacts(client)
   const producers = client ? clientProducers(client) : []
 
   return (
     <div className="shrink-0 border-b border-line-2 px-5 pt-5 pb-4">
       <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
-        {/* On a phone what arrives makes this taller: from the top, the initials stay where they landed. */}
-        <Group gap="md" wrap="nowrap" className="min-w-0 max-sm:items-start!">
+        <Group gap="md" wrap="nowrap" className="min-w-0">
           <Avatar size={56} radius="xl" color="violet" variant="light" data-shared="mark" className="shrink-0">
             <span className="text-[20px] font-semibold">{initials(known.firstName, known.lastName)}</span>
           </Avatar>
@@ -655,77 +800,25 @@ function RecordHeader({
               <Text size="sm" c="dimmed">
                 DNI <span className="font-mono tabular-nums">{known.dni}</span>
               </Text>
-              {vigentesCount !== undefined && vigentesCount > 0 && (
-                <Badge variant="light" color="green" size="sm" radius="sm" tt="none" className={ARRIVES}>
-                  <span className="font-mono tabular-nums">{vigentesCount}</span>{' '}
-                  {vigentesCount === 1 ? 'vigente' : 'vigentes'}
-                </Badge>
-              )}
-              {debt && debt.totalDeuda > 0 && (
-                <Badge
-                  variant="light"
-                  color="red"
-                  size="sm"
-                  radius="sm"
-                  tt="none"
-                  leftSection={<CreditCard className="size-3" />}
-                  className={ARRIVES}
-                >
-                  Debe <span className="font-mono tabular-nums">{formatCurrency(debt.totalDeuda.toFixed(2))}</span>
-                </Badge>
-              )}
-              {debt && debt.overdueCount + debt.rejectedCount > 0 && (
-                <Button
-                  type="button"
-                  data-help="asegurado-cuotas-vencidas"
-                  onClick={onOpenPayments}
-                  title="Ver las cuotas en Pagos"
-                  size="compact-xs"
-                  variant="light"
-                  color="red"
-                  leftSection={<AlertTriangle className="size-3" />}
-                  className={ARRIVES}
-                >
-                  {dueCountLabel(debt.overdueCount, debt.rejectedCount)}
-                </Button>
-              )}
+              <StandingBadges client={client} onOpenPayments={onOpenPayments} />
             </Group>
-            <AskAssistantButton
-              question="Resumime este asegurado: pólizas, lo que debe y sus siniestros."
-              label="Resumir con el asistente"
-              className="mt-2.5"
-            />
+            <AskAssistantButton question={ASK_SUMMARY} label="Resumir con el asistente" className="mt-2.5" />
           </div>
         </Group>
 
         <Group gap="xs" wrap="nowrap" className="shrink-0">
           {!client && CONTACT_PLACES.map(place => <Skeleton key={place} circle height={34} />)}
-          {client?.phone && (
-            <ContactButton
-              label={debt && debt.totalDeuda > 0 ? 'Recordar pago por WhatsApp' : 'WhatsApp'}
-              href={debtorWhatsappUrl(client, signature)}
-              accent
-              external
-            >
-              <WhatsAppIcon className="size-[18px]" />
+          {contacts.map(({ key, label, href, icon: Icon, accent }) => (
+            <ContactButton key={key} label={label} href={href} accent={accent} external={accent}>
+              <Icon className={accent ? 'size-[18px]' : 'size-4'} />
             </ContactButton>
-          )}
-          {client?.phone && (
-            <ContactButton label="Llamar" href={`tel:${client.phone}`}>
-              <Phone className="size-4" />
-            </ContactButton>
-          )}
-          {client?.email && (
-            <ContactButton label="Enviar email" href={`mailto:${client.email}`}>
-              <Mail className="size-4" />
-            </ContactButton>
-          )}
+          ))}
           <Modal.CloseButton ml={4} />
         </Group>
       </Group>
 
       <Paper withBorder radius="md" px="md" py="sm" mt="md" className="bg-secondary/30">
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="sm">
+        <SimpleGrid cols={2} spacing="xl" verticalSpacing="sm">
           <InfoCell icon={Mail} label="Email" value={client && (client.email ?? '—')} />
           <InfoCell icon={Phone} label="Teléfono" value={client && (client.phone ?? '—')} />
           <InfoCell icon={MapPin} label="Ciudad" value={client && (client.city ?? '—')} />
@@ -735,7 +828,7 @@ function RecordHeader({
               icon={Briefcase}
               label={producers.length === 1 ? 'Productor' : 'Productores'}
               value={producers.map(producerCodeLabel).join(', ')}
-              className="sm:col-span-2"
+              className="col-span-2"
             />
           )}
         </SimpleGrid>
@@ -743,6 +836,9 @@ function RecordHeader({
     </div>
   )
 }
+
+/** A tab as tall as a finger needs. */
+const TAB = 'touch:h-[44px] touch:text-[14.5px]'
 
 function PoliciesSkeleton() {
   return (
@@ -755,12 +851,13 @@ function PoliciesSkeleton() {
 }
 
 /** The open tab's content. Only that one is mounted: Documentos asks Triunfo for each policy's files. */
-function RecordTabs({ client }: { client: AdminClientDetail }) {
+function RecordTabs({ client, phone }: { client: AdminClientDetail; phone: boolean }) {
   const manyProducers = clientProducers(client).length > 1
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    // On a phone the whole record scrolls, and the assistant's round button floats over its end.
+    <div className={phone ? 'pb-20' : 'min-h-0 flex-1 overflow-y-auto'}>
       <TabPanels
-        px="lg"
+        px={phone ? 'md' : 'lg'}
         pt="md"
         panels={{
           polizas:
@@ -786,15 +883,67 @@ function AseguradoRecord({
   clientId,
   known,
   defaultTab,
+  phone,
 }: {
   clientId: number
   known: KnownClient | undefined
   defaultTab: SheetTab
+  phone: boolean
 }) {
   const { data: client, isLoading } = useAdminClient(clientId)
   const [tab, setTab] = useState<SheetTab>(defaultTab)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const tabsRef = useRef<HTMLDivElement>(null)
   // Who it is: from the list it was opened from until the record itself loads.
   const person = client ?? (isLoading ? known : undefined)
+
+  // On a phone the tabs share the scroll with what is above them: another tab starts at its top, not halfway down.
+  const openTab = (next: SheetTab, reveal = false) => {
+    setTab(next)
+    const scroller = scrollerRef.current
+    const start = tabsRef.current?.offsetTop ?? 0
+    if (scroller && (reveal || scroller.scrollTop > start)) scroller.scrollTop = start
+  }
+
+  const tabs = (
+    <Tabs
+      ref={tabsRef}
+      value={tab}
+      onChange={v => v && openTab(v as SheetTab)}
+      className={phone ? 'min-h-full' : 'flex min-h-0 flex-1 flex-col'}
+    >
+      <TabsList
+        grow
+        px={phone ? 0 : 'lg'}
+        className={phone ? 'sticky top-0 z-10 bg-(--mantine-color-body)' : 'shrink-0'}
+      >
+        <Tabs.Tab value="polizas" leftSection={<Shield className="size-3.5" />} className={TAB}>
+          Pólizas
+        </Tabs.Tab>
+        <Tabs.Tab value="pagos" leftSection={<CreditCard className="size-3.5" />} className={TAB}>
+          Pagos
+        </Tabs.Tab>
+        <Tabs.Tab
+          data-help="asegurado-documentos"
+          value="documentos"
+          leftSection={<FileText className="size-3.5" />}
+          className={TAB}
+        >
+          Documentos
+        </Tabs.Tab>
+      </TabsList>
+
+      <Crossfade swapKey={client ? 'ready' : 'loading'} fill={!phone}>
+        {client ? (
+          <RecordTabs client={client} phone={phone} />
+        ) : (
+          <div className="px-5 pt-4 pb-5">
+            <PoliciesSkeleton />
+          </div>
+        )}
+      </Crossfade>
+    </Tabs>
+  )
 
   return (
     <>
@@ -804,39 +953,22 @@ function AseguradoRecord({
       </Modal.Title>
       <Crossfade swapKey={person ? 'record' : isLoading ? 'loading' : 'missing'} fill>
         {person ? (
-          <>
-            {/* ── Header (fixed) ──────────────────────────────────────────── */}
-            <RecordHeader known={person} client={client} onOpenPayments={() => setTab('pagos')} />
-
-            {/* ── Tabs + scrollable body ──────────────────────────────────── */}
-            <Tabs value={tab} onChange={v => v && setTab(v as SheetTab)} className="flex min-h-0 flex-1 flex-col">
-              <TabsList grow px="lg" className="shrink-0">
-                <Tabs.Tab value="polizas" leftSection={<Shield className="size-3.5" />}>
-                  Pólizas
-                </Tabs.Tab>
-                <Tabs.Tab value="pagos" leftSection={<CreditCard className="size-3.5" />}>
-                  Pagos
-                </Tabs.Tab>
-                <Tabs.Tab
-                  data-help="asegurado-documentos"
-                  value="documentos"
-                  leftSection={<FileText className="size-3.5" />}
-                >
-                  Documentos
-                </Tabs.Tab>
-              </TabsList>
-
-              <Crossfade swapKey={client ? 'ready' : 'loading'} fill>
-                {client ? (
-                  <RecordTabs client={client} />
-                ) : (
-                  <div className="px-5 pt-4 pb-5">
-                    <PoliciesSkeleton />
-                  </div>
-                )}
-              </Crossfade>
-            </Tabs>
-          </>
+          phone ? (
+            <>
+              <PhoneBar known={person} />
+              <div ref={scrollerRef} className="relative min-h-0 flex-1 overflow-y-auto">
+                <PhoneHeader client={client} onOpenPayments={() => openTab('pagos', true)} />
+                {tabs}
+              </div>
+            </>
+          ) : (
+            <>
+              {/* ── Header (fixed) ──────────────────────────────────────────── */}
+              <RecordHeader known={person} client={client} onOpenPayments={() => openTab('pagos')} />
+              {/* ── Tabs + scrollable body ──────────────────────────────────── */}
+              {tabs}
+            </>
+          )
         ) : isLoading ? (
           <Stack gap="lg" p="lg">
             <Group gap="md">
@@ -861,7 +993,7 @@ export function AseguradoSheet({ clientId, known, onClose, defaultTab = 'polizas
   // Closing takes a moment: the record stays until the dialog is gone.
   const shownId = useLastPresent(clientId)
   const shownKnown = useWhileOpen(known, clientId !== null)
-  const { root, surfaceRef } = useRecordDialog(clientId !== null, onClose)
+  const { root, surfaceRef, phone, height } = useRecordDialog(clientId !== null, onClose)
   useAssistantRecord(clientId !== null ? { kind: 'asegurado', id: clientId } : null)
 
   return (
@@ -869,9 +1001,15 @@ export function AseguradoSheet({ clientId, known, onClose, defaultTab = 'polizas
       <Modal.Overlay />
       <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
         {/* The layout goes in a div of its own: Mantine also puts Content's className on the modal's outer box. */}
-        <div className="flex max-h-[88vh] flex-col overflow-hidden">
+        <div className={cn('flex flex-col overflow-hidden', height)}>
           {shownId !== null && (
-            <AseguradoRecord key={shownId} clientId={shownId} known={shownKnown} defaultTab={defaultTab} />
+            <AseguradoRecord
+              key={shownId}
+              clientId={shownId}
+              known={shownKnown}
+              defaultTab={defaultTab}
+              phone={phone}
+            />
           )}
         </div>
       </Modal.Content>
