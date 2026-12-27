@@ -27,6 +27,7 @@ import {
 } from 'recharts'
 import { cn } from '@/lib/utils'
 import type { AssistantVisual, AssistantVisualColumn, AssistantVisualRow } from '@/types/api/assistant'
+import { Crossfade } from './crossfade'
 
 const money = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 2 })
 const moneyWhole = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
@@ -180,15 +181,17 @@ export function AssistantVisualCard({ visual }: { visual: AssistantVisual }) {
       </figcaption>
 
       <div className="px-2 py-3">
-        {visual.kind === 'kpis' ? (
-          <Figures visual={visual} />
-        ) : view === 'table' ? (
-          <VisualTable visual={visual} />
-        ) : visual.kind === 'line' ? (
-          <VisualLine visual={visual} />
-        ) : (
-          <VisualBars visual={visual} />
-        )}
+        <Crossfade swapKey={view}>
+          {visual.kind === 'kpis' ? (
+            <Figures visual={visual} />
+          ) : view === 'table' ? (
+            <VisualTable visual={visual} />
+          ) : visual.kind === 'line' ? (
+            <VisualLine visual={visual} />
+          ) : (
+            <VisualBars visual={visual} />
+          )}
+        </Crossfade>
       </div>
 
       {readerNotes(visual.notes).length > 0 && (

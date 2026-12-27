@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import type { AssistantConversationSummary } from '@/types/api/assistant'
 import { useAssistantHistory } from '../hooks/use-assistant'
 import { AssistantMark } from './assistant-mark'
+import { Crossfade, listState } from './crossfade'
 
 const DAY_MS = 86_400_000
 
@@ -31,31 +32,40 @@ interface AssistantHistoryProps {
 }
 
 /** The person's past conversations, grouped by when they last used them. */
-export function AssistantHistory({ currentId, onOpen, onRemove }: AssistantHistoryProps) {
-  const { data, isLoading, isError } = useAssistantHistory(true)
+export function AssistantHistory(props: AssistantHistoryProps) {
+  const { data = [], isLoading, isError } = useAssistantHistory(true)
+
+  return (
+    <Crossfade swapKey={listState({ isLoading, isError, isEmpty: !data.length })} fill>
+      {isLoading ? (
+        <div className="flex flex-col gap-2 px-5 py-5" aria-busy>
+          {[0, 1, 2, 3, 4].map(i => (
+            <div key={i} className="h-8 animate-pulse rounded-lg bg-secondary" style={{ width: `${88 - i * 9}%` }} />
+          ))}
+        </div>
+      ) : isError || !data.length ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
+          <AssistantMark size={40} mood={isError ? 'worried' : 'idle'} still />
+          <p className="text-[13px] text-muted-foreground">
+            {isError ? 'No se pudo cargar el historial.' : 'Todavía no tenés conversaciones guardadas.'}
+          </p>
+        </div>
+      ) : (
+        <HistoryList conversations={data} {...props} />
+      )}
+    </Crossfade>
+  )
+}
+
+function HistoryList({
+  conversations,
+  currentId,
+  onOpen,
+  onRemove,
+}: AssistantHistoryProps & { conversations: AssistantConversationSummary[] }) {
   const now = new Date()
 
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-2 px-5 py-5" aria-busy>
-        {[0, 1, 2, 3, 4].map(i => (
-          <div key={i} className="h-8 animate-pulse rounded-lg bg-secondary" style={{ width: `${88 - i * 9}%` }} />
-        ))}
-      </div>
-    )
-  }
-  if (isError || !data?.length) {
-    return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 px-6 text-center">
-        <AssistantMark size={40} mood={isError ? 'worried' : 'idle'} still />
-        <p className="text-[13px] text-muted-foreground">
-          {isError ? 'No se pudo cargar el historial.' : 'Todavía no tenés conversaciones guardadas.'}
-        </p>
-      </div>
-    )
-  }
-
-  const groups = data.reduce<Array<{ label: string; items: AssistantConversationSummary[] }>>((acc, item) => {
+  const groups = conversations.reduce<Array<{ label: string; items: AssistantConversationSummary[] }>>((acc, item) => {
     const label = groupOf(item.updatedAt, now)
     const group = acc.find(g => g.label === label)
     if (group) group.items.push(item)
