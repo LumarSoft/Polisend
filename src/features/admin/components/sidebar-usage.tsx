@@ -47,16 +47,16 @@ export function SidebarUsage({ enabled }: { enabled: boolean }) {
         aria-label={`Tokens de ${usage.monthLabel}: ${int(usage.used)} de ${int(usage.included)}`}
         className="block rounded-md px-2 py-1.5 transition-colors hover:bg-sidebar-accent/60 group-data-[collapsible=icon]:hidden"
       >
-        <div className="flex items-baseline justify-between gap-2 text-[11px] leading-none">
+        <div className="flex items-baseline justify-between gap-2 text-[11px] leading-none touch:text-[13px]">
           <span className="text-faint">Tokens · {usage.monthLabel}</span>
           <span className="font-mono text-faint tabular-nums">
             <span className="font-medium text-sidebar-foreground">{int(usage.used)}</span>/{int(usage.included)}
           </span>
         </div>
-        <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-line-2">
+        <div className="mt-1.5 h-1 w-full touch:mt-2 touch:h-1.5 overflow-hidden rounded-full bg-line-2">
           <div className={`h-full rounded-full transition-all ${tone}`} style={{ width: `${usage.percent}%` }} />
         </div>
-        <p className="mt-1.5 text-[11px] leading-none text-faint">
+        <p className="mt-1.5 text-[11px] leading-none text-faint touch:mt-2 touch:text-[13px]">
           {usage.paused > 0 ? (
             <span className="font-medium text-red-600 dark:text-red-400">
               {usage.paused === 1 ? 'Asistente en pausa' : `${usage.paused} números en pausa`} · elegí qué hacer

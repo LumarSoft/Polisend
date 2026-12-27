@@ -70,7 +70,11 @@ export function PageHeader({
         )}
         {children}
       </div>
-      {actions && <Group gap="xs">{actions}</Group>}
+      {actions && (
+        <Group gap="xs" className="max-sm:w-full">
+          {actions}
+        </Group>
+      )}
     </Group>
   )
 }
@@ -99,16 +103,17 @@ function StatCell({ stat }: { stat: Stat }) {
             <Icon className="size-3.5" />
           </ThemeIcon>
         )}
-        <Text size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em" truncate>
+        <Text size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em" lh={1.3} lineClamp={2}>
           {stat.label}
         </Text>
         {stat.corner && (
-          <span className="ml-auto opacity-0 transition-opacity group-hover/stat:opacity-100 focus-within:opacity-100">
+          <span className="ml-auto opacity-0 transition-opacity group-hover/stat:opacity-100 focus-within:opacity-100 touch:hidden">
             {stat.corner}
           </span>
         )}
       </Group>
-      <Text ff="monospace" fz={24} fw={600} lh={1.1} mt={10} className="tabular-nums tracking-[-0.02em]">
+      {/* At the bottom, so the numbers of a row stay in line when one label takes two lines. */}
+      <Text ff="monospace" fz={24} fw={600} lh={1.1} className="mt-auto pt-2.5 tabular-nums tracking-[-0.02em]">
         {stat.value}
       </Text>
       {stat.hint && (
@@ -118,7 +123,7 @@ function StatCell({ stat }: { stat: Stat }) {
       )}
     </>
   )
-  const cell = 'group/stat relative block w-full px-4 py-3.5 text-left'
+  const cell = 'group/stat relative flex h-full w-full flex-col px-4 py-3.5 text-left'
   if (!stat.onClick) return <div className={cell}>{body}</div>
   return (
     <button

@@ -222,7 +222,7 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
       </Group>
 
       <Crossfade swapKey={replyFilter}>
-        <Table.ScrollContainer minWidth={920}>
+        <Table.ScrollContainer minWidth={920} className="table-fold">
           <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover className="border-t border-line-2">
             <Table.Thead className="bg-secondary/40">
               <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
@@ -237,14 +237,16 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
                   />
                 </Table.Th>
                 <Table.Th>Asegurado</Table.Th>
-                <Table.Th>Póliza · cuota</Table.Th>
-                <Table.Th>Vencimiento</Table.Th>
-                <Table.Th ta="right">Importe</Table.Th>
-                <Table.Th>Medio · motivo</Table.Th>
-                <Table.Th>WhatsApp</Table.Th>
-                <Table.Th>Estado</Table.Th>
-                <Table.Th>Respuesta</Table.Th>
-                <Table.Th w={44} />
+                <Table.Th className="fold:hidden">Póliza · cuota</Table.Th>
+                <Table.Th className="fold:hidden">Vencimiento</Table.Th>
+                <Table.Th ta="right" className="fold:hidden">
+                  Importe
+                </Table.Th>
+                <Table.Th className="fold:hidden">Medio · motivo</Table.Th>
+                <Table.Th className="fold:hidden">WhatsApp</Table.Th>
+                <Table.Th className="fold:hidden">Estado</Table.Th>
+                <Table.Th className="fold:hidden">Respuesta</Table.Th>
+                <Table.Th w={44} className="fold:hidden" />
               </Table.Tr>
             </Table.Thead>
             <Table.Tbody>
@@ -262,9 +264,12 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
                   <Table.Tr
                     key={row.id}
                     bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
-                    className={cn('align-top', !isOpen(row) && 'text-ink-3')}
+                    className={cn(
+                      'align-top fold:[--fold-columns:22px_minmax(0,1fr)_auto]',
+                      !isOpen(row) && 'text-ink-3',
+                    )}
                   >
-                    <Table.Td pl="md">
+                    <Table.Td pl="md" className="fold:row-span-4 fold:self-start">
                       {isOpen(row) && (
                         <Checkbox
                           size="xs"
@@ -283,23 +288,28 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
                         {row.client ? 'En la cartera' : 'No está en la cartera'} · fila {row.rowNumber}
                       </Text>
                     </Table.Td>
-                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">
-                      {row.certificateNumber} · {row.installmentNumber}
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums fold:order-1">
+                      <FoldLabel>Póliza </FoldLabel>
+                      {row.certificateNumber} · <FoldLabel>cuota </FoldLabel>
+                      {row.installmentNumber}
                     </Table.Td>
-                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">{formatDay(row.dueDate)}</Table.Td>
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums fold:order-1 fold:text-right">
+                      <FoldLabel>Vence </FoldLabel>
+                      {formatDay(row.dueDate)}
+                    </Table.Td>
                     <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
                       {formatMoney(row.amount)}
                     </Table.Td>
-                    <Table.Td>
+                    <Table.Td className="fold:order-2">
                       <Text size="sm">{paymentMeans(row)}</Text>
                       <Text size="xs" c="dimmed">
                         {row.reason}
                       </Text>
                     </Table.Td>
-                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums fold:order-2 fold:text-right">
                       {row.waId ? formatWaId(row.waId) : <span className="text-muted-foreground">—</span>}
                     </Table.Td>
-                    <Table.Td miw={190}>
+                    <Table.Td miw={190} className="fold:order-3">
                       <Badge variant="light" color={status.color} size="sm" radius="sm">
                         {status.text}
                       </Badge>
@@ -316,10 +326,10 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
                         </Text>
                       )}
                     </Table.Td>
-                    <Table.Td>
+                    <Table.Td className={row.reply ? 'fold:order-4 fold:col-span-2 fold:col-start-2' : 'fold:hidden'}>
                       <ReplyCell row={row} />
                     </Table.Td>
-                    <Table.Td>
+                    <Table.Td className="fold:order-3 fold:text-right">
                       {row.conversationId ? (
                         <ActionIcon
                           component={Link}
@@ -451,6 +461,11 @@ function FilterChip({
 }
 
 /** What the client answered to the notice, or that they have not yet. */
+/** What the heading says of a figure, for when the table folds and there is no heading. */
+function FoldLabel({ children }: { children: string }) {
+  return <span className="hidden font-sans text-muted-foreground fold:inline">{children}</span>
+}
+
 function ReplyCell({ row }: { row: Rejection }) {
   if (row.reply) {
     return (

@@ -325,7 +325,7 @@ function ActiveState({
 /** A pending count: violet and in the mono numbers, quiet next to the label instead of pulsing. */
 function Count({ value }: { value: number }) {
   return (
-    <span className="ml-auto rounded-[4px] bg-ember-soft px-1.5 font-mono text-[11px] leading-[18px] font-medium text-ember-2 tabular-nums">
+    <span className="ml-auto rounded-[4px] bg-ember-soft px-1.5 font-mono text-[11px] leading-[18px] font-medium text-ember-2 tabular-nums touch:px-2 touch:text-[13px] touch:leading-[24px]">
       {value}
     </span>
   )
@@ -350,7 +350,8 @@ function ActiveRowMark() {
 
 /**
  * One row of the menu: a 16 px icon and its label; the page you are on gets a lighter surface, a violet icon and a
- * thin violet bar at the edge. Down to icons, the label moves to a tooltip and a pending count to a dot.
+ * thin violet bar at the edge. Down to icons, the label moves to a tooltip and a pending count to a dot. For a finger
+ * everything grows: 44 px is the least that is touched without missing.
  */
 function NavRow({
   item,
@@ -376,17 +377,17 @@ function NavRow({
         // On a phone the menu covers the page it opens.
         onClick={() => isMobile && setOpenMobile(false)}
         className={cn(
-          'group/row relative isolate flex h-[30px] items-center gap-2.5 rounded-md text-[13px] text-sidebar-foreground/70 transition-colors outline-none',
+          'group/row relative isolate flex h-[30px] items-center gap-2.5 rounded-md text-[13px] text-sidebar-foreground/70 transition-colors outline-none touch:h-[44px] touch:gap-3 touch:text-[16px]',
           'hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ember-ring',
           'data-[active=true]:font-medium data-[active=true]:text-sidebar-foreground data-[active=true]:hover:bg-transparent',
-          iconsOnly ? 'mx-auto w-8 justify-center' : 'px-2',
+          iconsOnly ? 'mx-auto w-8 justify-center touch:w-[44px]' : 'px-2',
         )}
       >
         {active && <ActiveRowMark />}
         <Magnified {...(iconsOnly ? DOCK : BESIDE_LABEL)}>
           <Icon
             aria-hidden
-            className="size-4 shrink-0 text-faint transition-colors group-hover/row:text-sidebar-foreground/80 group-data-[active=true]/row:text-ember-2"
+            className="size-4 shrink-0 text-faint transition-colors touch:size-5 group-hover/row:text-sidebar-foreground/80 group-data-[active=true]/row:text-ember-2"
           />
         </Magnified>
         {!iconsOnly && <span className="truncate">{item.label}</span>}
@@ -414,13 +415,13 @@ function NavGroupBlock({
   const total = group.items.reduce((sum, item) => sum + alertCount(pathOf(item.href)), 0)
   const containsActive = group.items.some(item => isActive(pathname, item.href))
   return (
-    <div className="mt-3">
+    <div className="mt-3 touch:mt-1.5">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
         className={cn(
-          'group/head flex h-7 w-full items-center gap-1 rounded-md px-2 text-[11.5px] font-medium tracking-[0.01em] text-faint transition-colors outline-none',
+          'group/head flex h-7 w-full items-center gap-1 rounded-md px-2 text-[11.5px] font-medium tracking-[0.01em] text-faint transition-colors outline-none touch:h-[44px] touch:text-[14px]',
           'hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ember-ring',
           containsActive && !open && 'text-ember-2',
         )}
@@ -429,7 +430,7 @@ function NavGroupBlock({
         <ChevronRightIcon
           aria-hidden
           className={cn(
-            'size-3.5 shrink-0 opacity-60 transition-transform duration-200 ease-out group-hover/head:opacity-100 motion-reduce:transition-none',
+            'size-3.5 shrink-0 opacity-60 transition-transform touch:size-4 duration-200 ease-out group-hover/head:opacity-100 motion-reduce:transition-none',
             open && 'rotate-90',
           )}
         />
@@ -484,7 +485,7 @@ function NavSectionBlock({
       className="flex flex-col gap-px [&+&]:mt-4 [&+&]:border-t [&+&]:border-sidebar-border [&+&]:pt-3"
     >
       {labelled && !iconsOnly && (
-        <p className="mb-1 truncate px-2 text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase">
+        <p className="mb-1 truncate px-2 text-[10.5px] font-semibold tracking-[0.12em] text-faint uppercase touch:text-[12px]">
           {section.label}
         </p>
       )}
@@ -645,8 +646,10 @@ export function AppSidebar() {
           <OrgMark brand={brand} size={iconsOnly ? 24 : 26} className="shrink-0 rounded-md" />
           {!iconsOnly && (
             <div className="grid min-w-0 flex-1 leading-tight">
-              <span className="truncate text-[13px] font-semibold text-sidebar-foreground">{brand.name}</span>
-              <span className="truncate text-[11px] text-faint">{caption}</span>
+              <span className="truncate text-[13px] font-semibold text-sidebar-foreground touch:text-[15px]">
+                {brand.name}
+              </span>
+              <span className="truncate text-[11px] text-faint touch:text-[13px]">{caption}</span>
             </div>
           )}
         </div>
@@ -682,7 +685,13 @@ export function AppSidebar() {
       <SidebarFooter className={cn('gap-1.5 border-t border-sidebar-border', iconsOnly ? 'px-1.5 py-2' : 'p-2.5')}>
         {/* The month of the principal's numbers; the Developer's month is the platform's, in Facturación. */}
         <SidebarUsage enabled={tenant && !isDeveloper} />
-        <Menu position={iconsOnly ? 'right-end' : 'top-start'} offset={8} width={248} withinPortal>
+        <Menu
+          position={iconsOnly ? 'right-end' : 'top-start'}
+          offset={8}
+          width={248}
+          withinPortal
+          classNames={{ item: 'touch:min-h-[44px] touch:text-[15px]' }}
+        >
           <Menu.Target>
             <UnstyledButton
               data-help="usuario-menu"
@@ -692,16 +701,16 @@ export function AppSidebar() {
                 iconsOnly && 'justify-center',
               )}
             >
-              <Avatar size={28} radius="sm" color="violet" variant="light" className="shrink-0">
-                <span className="text-[11.5px] font-semibold">{initials}</span>
+              <Avatar size={28} radius="sm" color="violet" variant="light" className="shrink-0 touch:size-9!">
+                <span className="text-[11.5px] font-semibold touch:text-[13.5px]">{initials}</span>
               </Avatar>
               {!iconsOnly && (
                 <>
                   <span className="grid min-w-0 flex-1 text-left leading-tight">
-                    <span className="truncate text-[12.5px] font-medium text-sidebar-foreground">
+                    <span className="truncate text-[12.5px] font-medium text-sidebar-foreground touch:text-[15px]">
                       {profile?.email ?? 'Cargando…'}
                     </span>
-                    <span className="truncate text-[11px] text-faint">{label}</span>
+                    <span className="truncate text-[11px] text-faint touch:text-[13px]">{label}</span>
                   </span>
                   <ChevronUpDownIcon aria-hidden className="size-4 shrink-0 text-faint" />
                 </>

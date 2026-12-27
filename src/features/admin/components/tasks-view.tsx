@@ -110,6 +110,7 @@ export function TasksView() {
           <Group gap="xs" p="sm" className="border-b border-line-2">
             <SegmentedControl
               size="sm"
+              classNames={{ label: 'max-[359px]:px-1' }}
               value={view}
               onChange={value => {
                 setView(value as TaskView)

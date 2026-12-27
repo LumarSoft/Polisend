@@ -474,7 +474,7 @@ export function NumerosView() {
             w={192}
             classNames={{ input: 'font-mono tabular-nums' }}
           />
-          <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 max-sm:basis-full">
             <Text size="sm" c="dimmed">
               Cuenta cada mensaje que envía el asistente, la oficina desde el panel o un aviso. Los planes están en
               Facturación.
@@ -504,7 +504,7 @@ export function NumerosView() {
 
         <Crossfade swapKey={listState({ isLoading, isError: !isLoading && !numbers, isEmpty: numbers?.length === 0 })}>
           <Paper withBorder radius="md" className="overflow-hidden">
-            <Table.ScrollContainer minWidth={canManageOrg ? 920 : 760}>
+            <Table.ScrollContainer minWidth={canManageOrg ? 920 : 760} className="table-fold">
               <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
                 <Table.Thead className="bg-secondary/40">
                   <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
@@ -543,8 +543,8 @@ export function NumerosView() {
 
                   {numbers?.map(n => (
                     <Table.Tr key={n.id} className="align-top">
-                      <Table.Td pl="md">
-                        <div className="flex min-w-[260px] flex-col">
+                      <Table.Td pl="md" className="fold:col-span-2">
+                        <div className="flex min-w-[260px] flex-col fold:min-w-0">
                           <Text size="sm" fw={500}>
                             {numberLabel(n)}
                           </Text>
@@ -629,7 +629,7 @@ export function NumerosView() {
                           </div>
                         </div>
                       </Table.Td>
-                      <Table.Td>
+                      <Table.Td className="fold:col-span-2">
                         {n.responsibleCode ? (
                           <Text size="sm" c="dimmed">
                             <span className="font-mono tabular-nums">{n.responsibleCode.code}</span>
@@ -641,23 +641,24 @@ export function NumerosView() {
                       </Table.Td>
                       <Table.Td>
                         <span className="font-mono font-medium tabular-nums">{int(n.usage.messages)}</span>
+                        <span className="hidden fold:inline"> {n.usage.messages === 1 ? 'token' : 'tokens'}</span>
                         <Text size="xs" c="dimmed">
                           {n.usage.plan ? `plan ${n.usage.plan.trial ? 'Prueba' : n.usage.plan.name}` : 'tokens usados'}
                           {n.usage.upgraded && ' · subió de plan'}
                         </Text>
                       </Table.Td>
                       {canManageOrg && (
-                        <Table.Td>
+                        <Table.Td className="fold:self-start fold:text-right">
                           <span>
                             <span className="font-mono tabular-nums">{int(n.usage.openaiCalls ?? 0)}</span> consultas a
                             la IA
                           </span>
-                          <Text size="xs" c="dimmed">
+                          <Text size="xs" c="dimmed" className="fold:hidden">
                             respuestas que no resolvieron los menús
                           </Text>
                         </Table.Td>
                       )}
-                      <Table.Td pr="md">
+                      <Table.Td pr="md" className="fold:col-span-2">
                         <Group justify="flex-end" gap={4} wrap="nowrap">
                           <Button
                             variant="subtle"

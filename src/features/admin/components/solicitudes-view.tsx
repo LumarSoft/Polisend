@@ -80,21 +80,21 @@ function SolicitudTableRow({ item, onOpen }: { item: SolicitudListItem; onOpen: 
       </Table.Td>
 
       {/* Producto */}
-      <Table.Td>
+      <Table.Td className="fold:order-1 fold:[--fold-indent:41px]">
         <Badge variant="light" color="gray" size="sm" radius="sm">
           {productLabel(item.productType)}
         </Badge>
       </Table.Td>
 
       {/* Detalle */}
-      <Table.Td className="hidden max-w-[280px] md:table-cell">
+      <Table.Td className="hidden max-w-[280px] md:table-cell fold:hidden">
         <Text size="sm" c="dimmed" lineClamp={1}>
           {item.summary ?? 'Solicitud de cotización'}
         </Text>
       </Table.Td>
 
       {/* Origen */}
-      <Table.Td className="hidden lg:table-cell">
+      <Table.Td className="hidden lg:table-cell fold:hidden">
         <Group gap={6} wrap="nowrap" className="text-ink-3">
           {item.channel === 'WHATSAPP' ? <Phone className="size-3.5" /> : <Globe className="size-3.5" />}
           <Text size="sm">
@@ -104,16 +104,16 @@ function SolicitudTableRow({ item, onOpen }: { item: SolicitudListItem; onOpen: 
       </Table.Td>
 
       {/* Recibido */}
-      <Table.Td c="dimmed" className="hidden whitespace-nowrap sm:table-cell">
+      <Table.Td c="dimmed" className="hidden whitespace-nowrap sm:table-cell fold:order-1 fold:block fold:text-right">
         {timeAgo(item.createdAt)}
       </Table.Td>
 
       {/* Estado */}
-      <Table.Td>
+      <Table.Td className="fold:text-right">
         <StatusPill status={item.status} />
       </Table.Td>
 
-      <Table.Td w={32} pr="sm">
+      <Table.Td w={32} pr="sm" className="fold:hidden">
         <ChevronRight className="size-4 text-faint transition-colors group-hover:text-muted-foreground" />
       </Table.Td>
     </Table.Tr>
@@ -185,6 +185,7 @@ export function SolicitudesView() {
               value={tab}
               onChange={value => setTab(value as StatusTab)}
               data={STATUS_TABS}
+              classNames={{ label: 'max-[359px]:px-1' }}
               className="lg:shrink-0"
             />
 
@@ -230,7 +231,7 @@ export function SolicitudesView() {
               />
             ) : (
               <Crossfade swapKey={shown.key}>
-                <Table.ScrollContainer minWidth={640}>
+                <Table.ScrollContainer minWidth={640} className="table-fold">
                   <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
                     <Table.Thead className="bg-secondary/40">
                       <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">

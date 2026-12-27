@@ -22,7 +22,7 @@ export function CobranzasSortSelect({
   return (
     <Select
       size="sm"
-      w={190}
+      className="w-[190px] max-sm:w-full"
       value={value}
       data={SORTS}
       allowDeselect={false}

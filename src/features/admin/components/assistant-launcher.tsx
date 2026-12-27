@@ -261,7 +261,7 @@ export function AskAssistantButton({
       onClick={onClick}
       disabled={busy}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-full border border-iris-ring bg-iris-soft py-1 pr-3 pl-1 text-[12.5px] font-medium text-iris-ink transition-all',
+        'inline-flex h-8 items-center gap-1.5 rounded-full border border-iris-ring bg-iris-soft py-1 pr-3 pl-1 text-[12.5px] font-medium whitespace-nowrap text-iris-ink transition-all',
         'hover:-translate-y-px hover:bg-iris hover:text-on-iris hover:shadow-[0_6px_16px_-8px_var(--color-iris-glow)] disabled:pointer-events-none disabled:opacity-60',
         className,
       )}

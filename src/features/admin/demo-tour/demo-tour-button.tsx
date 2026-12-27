@@ -35,7 +35,7 @@ export function DemoTourButton() {
       className={cn(
         'group relative isolate flex w-full items-center gap-2.5 overflow-hidden rounded-xl bg-[linear-gradient(120deg,var(--color-ember),var(--color-ember-2))] text-left text-on-ember shadow-[0_10px_24px_-10px_var(--color-ember)] transition-transform hover:scale-[1.02] active:scale-[0.99]',
         'motion-safe:animate-[guide-pulse_2.4s_ease-out_infinite]',
-        iconsOnly ? 'size-8 justify-center p-0' : 'px-3 py-2.5',
+        iconsOnly ? 'size-8 justify-center p-0 touch:size-[44px]' : 'px-3 py-2.5',
       )}
     >
       {/* A sheen that sweeps across now and then. */}
@@ -48,8 +48,8 @@ export function DemoTourButton() {
       </span>
       {!iconsOnly && (
         <span className="min-w-0 leading-tight">
-          <span className="block truncate text-[13.5px] font-semibold">{label}</span>
-          <span className="block truncate text-[11.5px] opacity-85">{caption}</span>
+          <span className="block truncate text-[13.5px] font-semibold touch:text-[15.5px]">{label}</span>
+          <span className="block truncate text-[11.5px] opacity-85 touch:text-[13px]">{caption}</span>
         </span>
       )}
     </button>

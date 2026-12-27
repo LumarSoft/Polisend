@@ -5,6 +5,7 @@ import { FileText, MessageCircle, ClipboardList } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Group, Paper, SimpleGrid, Skeleton, Stack, Tabs, Text, Textarea, ThemeIcon } from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
+import { cn } from '@/lib/utils'
 import type {
   CotizacionCoverageView,
   LeadDetail,
@@ -80,7 +81,12 @@ export function SolicitudDetailView({ target, known, onClose }: Readonly<Solicit
       <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)} className="shrink-0">
         <TabsList grow px="md">
           {TABS.map(t => (
-            <Tabs.Tab key={t.value} value={t.value} leftSection={<t.icon className="size-3.5" />}>
+            <Tabs.Tab
+              key={t.value}
+              value={t.value}
+              leftSection={<t.icon className="size-3.5" />}
+              className="touch:h-[44px] touch:text-[14.5px]"
+            >
               {t.label}
             </Tabs.Tab>
           ))}
@@ -108,10 +114,11 @@ export function SolicitudDetailView({ target, known, onClose }: Readonly<Solicit
   )
 }
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
+/** `wide`: a long value, on a phone the whole row for itself. */
+function Row({ label, value, wide }: { label: string; value: React.ReactNode; wide?: boolean }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <Paper withBorder radius="md" px="sm" py={8}>
+    <Paper withBorder radius="md" px="sm" py={8} className={cn('min-w-0 break-words', wide && 'max-sm:col-span-2')}>
       <FieldLabel>{label}</FieldLabel>
       <Text size="sm" mt={2}>
         {value}
@@ -162,10 +169,10 @@ function SolicitudEditor({
         <div className="mb-2">
           <FieldLabel component="h3">Datos de contacto</FieldLabel>
         </div>
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+        <SimpleGrid cols={2} spacing="xs" className="grid-flow-dense">
           <Row label="Contacto" value={contactName} />
           <Row label="Teléfono" value={contactPhone} />
-          <Row label="Email" value={data.kind === 'lead' ? data.email : data.applicantEmail} />
+          <Row label="Email" value={data.kind === 'lead' ? data.email : data.applicantEmail} wide />
           {data.kind === 'lead' && <Row label="Canal" value={data.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web'} />}
         </SimpleGrid>
         {whatsappUrl && (
@@ -177,7 +184,7 @@ function SolicitudEditor({
             color="green"
             mt="sm"
             leftSection={<WhatsAppIcon className="size-4" />}
-            className="w-full sm:w-auto"
+            className="w-full touch:h-[44px] sm:w-auto"
           >
             Hablar por WhatsApp
           </Button>
@@ -192,13 +199,13 @@ function SolicitudEditor({
           <LeadExtra data={data} />
         ) : (
           <Stack gap="md">
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+            <SimpleGrid cols={2} spacing="xs" className="grid-flow-dense">
               <Row label="Cobertura elegida" value={data.selectedCoverage} />
               <Row label="N° presupuesto" value={data.quote.quoteNumber} />
               <Row label="Vehículo" value={`${data.quote.vehicleType} ${data.quote.manufactureYear}`} />
               <Row label="CP" value={data.quote.postalCode} />
               <Row label="Documento" value={`${data.applicantDocType} ${data.applicantDocNumber}`} />
-              <Row label="Dirección" value={data.applicantAddress} />
+              <Row label="Dirección" value={data.applicantAddress} wide />
               <Row label="Pago" value={data.paymentMethod} />
             </SimpleGrid>
             <CoveragesList coverages={data.coverages} selected={data.selectedCoverage} />
@@ -216,6 +223,7 @@ function SolicitudEditor({
               variant={status === s ? 'light' : 'default'}
               aria-pressed={status === s}
               fw={500}
+              className="touch:h-[44px] touch:flex-1 touch:px-2 touch:text-[14px]"
               onClick={() => setStatus(s)}
             >
               {STATUS_LABELS[s]}
@@ -236,8 +244,14 @@ function SolicitudEditor({
       />
 
       {/* On a phone, clear of the assistant's round button, which floats over the record. */}
-      <Group justify="flex-end" className="max-sm:pb-6">
-        <Button type="button" data-help="solicitud-guardar" onClick={handleSave} loading={update.isPending}>
+      <Group justify="flex-end" className="max-sm:pb-16">
+        <Button
+          type="button"
+          data-help="solicitud-guardar"
+          className="touch:h-[44px] max-sm:w-full"
+          onClick={handleSave}
+          loading={update.isPending}
+        >
           Guardar cambios
         </Button>
       </Group>
@@ -380,6 +394,9 @@ function LeadDocument({ adjunto }: { adjunto: LeadAdjunto }) {
   )
 }
 
+/** More characters than fit in half a phone. */
+const LONG_VALUE = 20
+
 function LeadExtra({ data }: { data: LeadDetail }) {
   const documents = leadAdjuntos(data.payload)
   const entries = Object.entries(data.payload ?? {}).filter(([k, v]) => k !== 'adjuntos' && v !== null && v !== '')
@@ -396,9 +413,9 @@ function LeadExtra({ data }: { data: LeadDetail }) {
         />
       )}
       {entries.length > 0 ? (
-        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs">
+        <SimpleGrid cols={2} spacing="xs" className="grid-flow-dense">
           {entries.map(([k, v]) => (
-            <Row key={k} label={PAYLOAD_LABELS[k] ?? k} value={String(v)} />
+            <Row key={k} label={PAYLOAD_LABELS[k] ?? k} value={String(v)} wide={String(v).length > LONG_VALUE} />
           ))}
         </SimpleGrid>
       ) : (

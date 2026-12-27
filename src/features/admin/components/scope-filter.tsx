@@ -27,6 +27,8 @@ interface ScopeFilterProps {
   allLabel?: string
   /** Only the numbers (an Owner chooses the productor in the cascading filter). */
   numbersOnly?: boolean
+  /** On a phone it takes the width that is left. Off where it sits among other controls (the Whatsapp header). */
+  fill?: boolean
 }
 
 /**
@@ -40,7 +42,14 @@ interface ScopeFilterProps {
  * codes when they have more than one, so a branch with several productores
  * can work one at a time; with a single code there is nothing to choose.
  */
-export function ScopeFilter({ value, onChange, className, allLabel = 'Todos', numbersOnly = false }: ScopeFilterProps) {
+export function ScopeFilter({
+  value,
+  onChange,
+  className,
+  allLabel = 'Todos',
+  numbersOnly = false,
+  fill = true,
+}: ScopeFilterProps) {
   const { canManageOrg } = useRole()
   const { data: codes } = useProducerCodes(canManageOrg && !numbersOnly)
   const { data: numbers } = usePhoneNumbers(canManageOrg)
@@ -60,6 +69,7 @@ export function ScopeFilter({ value, onChange, className, allLabel = 'Todos', nu
         ]}
         onChange={raw => onChange(raw !== ALL ? { producerCodeId: Number(raw) } : {})}
         className={className}
+        fill={fill}
         label="Filtrar por productor"
       />
     )
@@ -107,6 +117,7 @@ export function ScopeFilter({ value, onChange, className, allLabel = 'Todos', nu
       data={data}
       onChange={handle}
       className={className}
+      fill={fill}
       label={numbersOnly ? 'Filtrar por número' : 'Filtrar por número o productor'}
     />
   )
@@ -121,12 +132,14 @@ function ScopeSelect({
   data,
   onChange,
   className,
+  fill,
   label,
 }: {
   value: string
   data: ComboboxData
   onChange: (value: string) => void
   className?: string
+  fill: boolean
   label: string
 }) {
   return (
@@ -139,7 +152,11 @@ function ScopeSelect({
       onChange={next => next !== null && onChange(next)}
       nothingFoundMessage="Sin resultados"
       aria-label={label}
-      classNames={{ input: cn('w-64', className), dropdown: 'min-w-60' }}
+      classNames={{
+        root: cn(fill && 'max-sm:min-w-[210px] max-sm:grow'),
+        input: cn('w-64', fill && 'max-sm:w-full', className),
+        dropdown: 'min-w-60',
+      }}
     />
   )
 }

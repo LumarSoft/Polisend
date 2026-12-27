@@ -1,10 +1,11 @@
 'use client'
 
 import { Modal } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import type { SolicitudKind, SolicitudListItem } from '@/types/api/solicitudes'
 import { useAssistantRecord } from '../context/assistant-context'
 import { useLastPresent } from '../hooks/use-last-present'
-import { useRecordDialog } from '../hooks/use-record-dialog'
+import { RECORD_CLOSE, useRecordDialog } from '../hooks/use-record-dialog'
 import { useWhileOpen } from '../hooks/use-while-open'
 import { SolicitudDetailView } from './solicitud-detail'
 
@@ -20,15 +21,15 @@ export function SolicitudDialog({ target, known, onClose }: Readonly<SolicitudDi
   // Closing takes a moment: the solicitud stays until the dialog is gone.
   const shown = useLastPresent(target)
   const shownKnown = useWhileOpen(known, target !== null)
-  const { root, surfaceRef, close } = useRecordDialog(target !== null, onClose)
+  const { root, surfaceRef, close, height } = useRecordDialog(target !== null, onClose)
   useAssistantRecord(target)
 
   return (
-    <Modal.Root {...root} size={672} classNames={{ content: 'relative flex max-h-[88vh] flex-col overflow-hidden' }}>
+    <Modal.Root {...root} size={672} classNames={{ content: cn('relative flex flex-col overflow-hidden', height) }}>
       <Modal.Overlay />
       <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
         <Modal.Title className="sr-only">Solicitud de cotización</Modal.Title>
-        <Modal.CloseButton className="absolute top-3 right-3 z-10" aria-label="Cerrar" />
+        <Modal.CloseButton className={RECORD_CLOSE} iconSize={20} aria-label="Cerrar" />
         <Modal.Body p={0} className="flex min-h-0 flex-1 flex-col">
           {shown && (
             <SolicitudDetailView key={`${shown.kind}-${shown.id}`} target={shown} known={shownKnown} onClose={close} />

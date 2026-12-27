@@ -1034,7 +1034,7 @@ export function CampaignClientsTab({
       <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
         <Crossfade swapKey={shown.key}>
           <Paper withBorder radius="md" className="overflow-hidden">
-            <Table.ScrollContainer minWidth={760}>
+            <Table.ScrollContainer minWidth={760} className="table-fold">
               <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
                 <Table.Thead className="bg-secondary/40">
                   <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
@@ -1054,11 +1054,11 @@ export function CampaignClientsTab({
                       by="date"
                       sort={shownSort}
                       onSort={changeSort}
-                      className="hidden md:table-cell"
+                      className="hidden md:table-cell fold:hidden"
                     />
                     <SortableHead label="Último mensaje" by="lastMessage" sort={shownSort} onSort={changeSort} />
-                    <Table.Th>Seguimiento</Table.Th>
-                    <Table.Th w={44} />
+                    <Table.Th className="fold:hidden">Seguimiento</Table.Th>
+                    <Table.Th w={44} className="fold:hidden" />
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
@@ -1119,9 +1119,9 @@ export function CampaignClientsTab({
                         <Table.Tr
                           key={row.id}
                           bg={isSelected ? 'var(--mantine-primary-color-light)' : undefined}
-                          className="align-top"
+                          className="align-top fold:[--fold-columns:auto_minmax(0,1fr)_auto]"
                         >
-                          <Table.Td pl="md">
+                          <Table.Td pl="md" className="fold:row-span-2 fold:self-start">
                             <Checkbox
                               size="xs"
                               mt={2}
@@ -1154,15 +1154,15 @@ export function CampaignClientsTab({
                               </Badge>
                             )}
                           </Table.Td>
-                          <Table.Td maw={220}>
+                          <Table.Td maw={220} className="fold:order-1">
                             <Text size="sm" truncate>
                               {row.item}
                             </Text>
-                            <Text size="xs" c="dimmed" truncate className="md:hidden">
+                            <Text size="xs" c="dimmed" truncate className="md:hidden fold:block">
                               {row.detail}
                             </Text>
                           </Table.Td>
-                          <Table.Td maw={260} className="hidden md:table-cell">
+                          <Table.Td maw={260} className="hidden md:table-cell fold:hidden">
                             <Text size="xs">{row.detail}</Text>
                             {row.producerCode && (
                               <Text size="xs" c="dimmed">
@@ -1187,15 +1187,21 @@ export function CampaignClientsTab({
                               </Text>
                             )}
                           </Table.Td>
-                          <Table.Td>
+                          <Table.Td
+                            className={
+                              row.lastMessage || row.auto || row.followUp
+                                ? 'fold:order-2 fold:col-span-2 fold:col-start-2'
+                                : 'fold:hidden'
+                            }
+                          >
                             <LastMessageCell candidate={row} />
                             <AutoPlanNote candidate={row} />
                             <FollowUpBadge candidate={row} />
                           </Table.Td>
-                          <Table.Td maw={180}>
+                          <Table.Td maw={180} className="fold:order-1 fold:justify-self-end fold:text-right">
                             <OpportunityCell opportunity={row.opportunity} />
                           </Table.Td>
-                          <Table.Td pr="xs">
+                          <Table.Td pr="xs" className="fold:justify-self-end">
                             <Menu position="bottom-end" withinPortal>
                               <Menu.Target>
                                 <ActionIcon

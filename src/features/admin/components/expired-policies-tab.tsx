@@ -19,6 +19,7 @@ import {
 } from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
 import { ApiError } from '@/lib/api-client'
+import { cn } from '@/lib/utils'
 import type { CobranzasScopeQuery } from '@/types/api/cobranzas'
 import type {
   ExpiredPolicy,
@@ -187,7 +188,10 @@ function ExpiredPolicyRow({
       tabIndex={0}
       aria-label={`Ver detalle de ${fullName}`}
       bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
-      className="group cursor-pointer focus-visible:bg-(--mantine-primary-color-light) focus-visible:outline-none"
+      className={cn(
+        'group cursor-pointer focus-visible:bg-(--mantine-primary-color-light) focus-visible:outline-none',
+        !showingHidden && 'fold:[--fold-columns:auto_minmax(0,1fr)_auto]',
+      )}
       onClick={e => openShared(e.currentTarget, onSelect)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -197,7 +201,13 @@ function ExpiredPolicyRow({
       }}
     >
       {!showingHidden && (
-        <Table.Td w={40} pl="md" pr={0} onClick={e => e.stopPropagation()}>
+        <Table.Td
+          w={40}
+          pl="md"
+          pr={0}
+          className="fold:row-span-2 fold:self-start fold:pt-1!"
+          onClick={e => e.stopPropagation()}
+        >
           <Checkbox
             size="xs"
             checked={selected}
@@ -227,7 +237,7 @@ function ExpiredPolicyRow({
         </Group>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className="fold:order-1">
         <Group gap={10} wrap="nowrap">
           <span
             title={RISK_LABELS[policy.riskType]}
@@ -257,7 +267,7 @@ function ExpiredPolicyRow({
         </Group>
       </Table.Td>
 
-      <Table.Td>
+      <Table.Td className="fold:text-right">
         <Text size="sm" fw={500} c="red" className="whitespace-nowrap">
           {expiredLabel(policy.daysExpired)}
         </Text>
@@ -266,7 +276,7 @@ function ExpiredPolicyRow({
         </Text>
       </Table.Td>
 
-      <Table.Td className="hidden lg:table-cell">
+      <Table.Td className="hidden lg:table-cell fold:hidden">
         <Text size="sm" c="dimmed">
           {policy.paymentMethod ?? '—'}
         </Text>
@@ -283,11 +293,16 @@ function ExpiredPolicyRow({
         )}
       </Table.Td>
 
-      <Table.Td className="hidden md:table-cell">
+      <Table.Td
+        className={cn(
+          'hidden md:table-cell',
+          policy.notice ? 'fold:order-2 fold:col-span-2 fold:col-start-1' : 'fold:hidden',
+        )}
+      >
         <NoticeCell policy={policy} />
       </Table.Td>
 
-      <Table.Td pr="md" ta="right">
+      <Table.Td pr="md" ta="right" className="fold:order-1">
         <Group gap={2} justify="flex-end" wrap="nowrap" onClick={e => e.stopPropagation()}>
           {policy.client.phone && (
             <RowAction label="Escribir desde tu WhatsApp">
@@ -654,7 +669,7 @@ export function ExpiredPoliciesTab({
         ) : (
           <Crossfade swapKey={shown.key}>
             <Paper withBorder radius="md" className="overflow-hidden">
-              <Table.ScrollContainer minWidth={720}>
+              <Table.ScrollContainer minWidth={720} className="table-fold">
                 <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
                   <Table.Thead className="bg-secondary/40">
                     <Table.Tr className={COBRANZAS_HEAD_ROW}>
@@ -670,11 +685,11 @@ export function ExpiredPoliciesTab({
                         </Table.Th>
                       )}
                       <Table.Th pl={hiddenRows ? 'md' : 'xs'}>Asegurado</Table.Th>
-                      <Table.Th>Póliza</Table.Th>
-                      <Table.Th>Venció</Table.Th>
-                      <Table.Th className="hidden lg:table-cell">Medio de pago</Table.Th>
-                      <Table.Th className="hidden md:table-cell">Aviso</Table.Th>
-                      <Table.Th pr="md" ta="right">
+                      <Table.Th className="fold:hidden">Póliza</Table.Th>
+                      <Table.Th className="fold:hidden">Venció</Table.Th>
+                      <Table.Th className="hidden lg:table-cell fold:hidden">Medio de pago</Table.Th>
+                      <Table.Th className="hidden md:table-cell fold:hidden">Aviso</Table.Th>
+                      <Table.Th pr="md" ta="right" className="fold:hidden">
                         Acciones
                       </Table.Th>
                     </Table.Tr>

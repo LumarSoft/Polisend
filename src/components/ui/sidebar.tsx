@@ -240,7 +240,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn(className)}
+      className={cn('touch:-mx-2 touch:size-[44px] touch:[&_svg]:size-5!', className)}
       onClick={event => {
         onClick?.(event)
         toggleSidebar()
