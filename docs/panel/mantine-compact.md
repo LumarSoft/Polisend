@@ -125,6 +125,16 @@ What is touched travels to what it opens, and back when it closes. The browser d
 Not for a chat in Whatsapp (every avatar is the same), nor from one section of the menu to another. A record opened from
 a link, a notice or the assistant has nowhere to come from, so it opens with the dialog's own animation: leave it.
 
+## Magnification
+
+In the side menu the icon under the mouse grows and the ones around it grow less, as in the Mac's dock: `useMagnify`,
+`MagnifyColumn` and `Magnified` (`components/magnify.tsx`). Only the icon grows, so rows, texts and what is clicked stay
+in place. It follows a mouse only (never a finger) and is off with «reduce motion». Keep it for a column of icons one
+moves along, not for buttons on their own or tables.
+
+The menu has no scrollbar. `menu-scroller` (`panel.css`) fades its bottom edge while there is more below, also when it is
+down to icons: every entry has to be within reach on a short screen.
+
 ## Checks
 
 ```bash
