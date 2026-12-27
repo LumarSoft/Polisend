@@ -64,6 +64,7 @@ import { AskAssistantButton } from './assistant-launcher'
 import { Crossfade } from './crossfade'
 import { PanelState, StatStrip } from './panel-ui'
 import { TabPanels } from './tab-panels'
+import { TabsList } from './tabs-list'
 
 type SheetTab = 'polizas' | 'pagos' | 'documentos'
 
@@ -809,7 +810,7 @@ function AseguradoRecord({
 
             {/* ── Tabs + scrollable body ──────────────────────────────────── */}
             <Tabs value={tab} onChange={v => v && setTab(v as SheetTab)} className="flex min-h-0 flex-1 flex-col">
-              <Tabs.List grow px="lg" className="shrink-0">
+              <TabsList grow px="lg" className="shrink-0">
                 <Tabs.Tab value="polizas" leftSection={<Shield className="size-3.5" />}>
                   Pólizas
                 </Tabs.Tab>
@@ -823,7 +824,7 @@ function AseguradoRecord({
                 >
                   Documentos
                 </Tabs.Tab>
-              </Tabs.List>
+              </TabsList>
 
               <Crossfade swapKey={client ? 'ready' : 'loading'} fill>
                 {client ? (

@@ -34,6 +34,7 @@ import { useUrlTab } from '../hooks/use-panel-link'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { TabPanels } from './tab-panels'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
+import { TabsList } from './tabs-list'
 
 /** "Mili, Milagros" → ["Mili", "Milagros"]. */
 /** How the bot names the organization: its name and an optional short name ("Seguros del Litoral (SDL)"). */
@@ -228,7 +229,7 @@ const OWNER_TAB_VALUES = OWNER_TABS.map(tab => tab.value)
 /** The tab strip of both Configuraciones; `data-help` per tab, for the guided tours. */
 function SettingsTabList({ tabs }: { tabs: readonly (typeof TABS)[number][] }) {
   return (
-    <Tabs.List className="flex-wrap">
+    <TabsList className="flex-wrap">
       {tabs.map(item => (
         <Tabs.Tab
           key={item.value}
@@ -240,7 +241,7 @@ function SettingsTabList({ tabs }: { tabs: readonly (typeof TABS)[number][] }) {
           {item.label}
         </Tabs.Tab>
       ))}
-    </Tabs.List>
+    </TabsList>
   )
 }
 

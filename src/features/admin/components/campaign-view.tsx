@@ -21,6 +21,7 @@ import { RequirePrincipal } from './require-principal'
 import { Crossfade, listState } from './crossfade'
 import { TabPanels } from './tab-panels'
 import { PageContainer, PageHeader, PanelSkeleton, PanelState } from './panel-ui'
+import { TabsList } from './tabs-list'
 
 type DetailTab = 'clientes' | 'mensaje' | 'resultados'
 
@@ -145,11 +146,11 @@ export function CampaignView({ kind }: { kind: CampaignKind }) {
                 </Alert>
               )}
               <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)}>
-                <Tabs.List>
+                <TabsList>
                   <Tabs.Tab value="clientes">Clientes</Tabs.Tab>
                   <Tabs.Tab value="mensaje">Mensaje</Tabs.Tab>
                   <Tabs.Tab value="resultados">Resultados</Tabs.Tab>
-                </Tabs.List>
+                </TabsList>
                 <TabPanels
                   pt="md"
                   panels={{

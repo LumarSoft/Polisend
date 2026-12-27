@@ -46,6 +46,7 @@ import { AskAssistantButton } from './assistant-launcher'
 import { Crossfade, listState } from './crossfade'
 import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
+import { TabsList } from './tabs-list'
 
 const PAGE_SIZE = 25
 
@@ -442,12 +443,12 @@ export function CobranzasView() {
 
       <RequirePrincipal showFilter={false}>
         <Tabs value={tab} onChange={v => v && setTab(v as CobranzasTab)} mb="md">
-          <Tabs.List>
+          <TabsList>
             <Tabs.Tab value="cuotas">Cuotas</Tabs.Tab>
             <Tabs.Tab value="vencidas" data-help="cobranzas-vencidas">
               Pólizas vencidas
             </Tabs.Tab>
-          </Tabs.List>
+          </TabsList>
         </Tabs>
 
         <Crossfade swapKey={tab}>

@@ -37,6 +37,7 @@ import { PrincipalCodesBlock } from './principal-codes-block'
 import { OptionSelect, type SelectOption } from './user-access-fields'
 import { DeleteUserDialog } from './user-account-dialogs'
 import { UserFormDialog } from './user-form-dialog'
+import { TabsList } from './tabs-list'
 
 const ALL = 'all'
 const TABS = ['usuarios', 'productores'] as const
@@ -310,10 +311,10 @@ function UsersScreen() {
 
       {isSuperAdmin && (
         <Tabs value={tab} onChange={value => value && setTab(value as (typeof TABS)[number])} mb="md">
-          <Tabs.List>
+          <TabsList>
             <Tabs.Tab value="usuarios">Usuarios</Tabs.Tab>
             <Tabs.Tab value="productores">Productores</Tabs.Tab>
-          </Tabs.List>
+          </TabsList>
         </Tabs>
       )}
 

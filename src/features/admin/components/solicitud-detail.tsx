@@ -24,6 +24,7 @@ import { StatusPill } from './solicitud-status-pill'
 import { SolicitudChat } from './solicitud-chat'
 import { Crossfade } from './crossfade'
 import { FadeImage } from './fade-image'
+import { TabsList } from './tabs-list'
 
 interface SolicitudDetailViewProps {
   target: { kind: SolicitudKind; id: number }
@@ -77,13 +78,13 @@ export function SolicitudDetailView({ target, known, onClose }: Readonly<Solicit
       </Group>
 
       <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)} className="shrink-0">
-        <Tabs.List grow px="md">
+        <TabsList grow px="md">
           {TABS.map(t => (
             <Tabs.Tab key={t.value} value={t.value} leftSection={<t.icon className="size-3.5" />}>
               {t.label}
             </Tabs.Tab>
           ))}
-        </Tabs.List>
+        </TabsList>
       </Tabs>
 
       <Crossfade swapKey={isLoading || !data ? 'loading' : tab} fill>
