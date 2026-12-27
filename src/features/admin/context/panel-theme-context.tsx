@@ -1,11 +1,13 @@
 'use client'
 
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import {
   DEFAULT_PANEL_THEME,
   PANEL_THEME_STORAGE_KEY,
   applyPanelTheme,
   clearPanelTheme,
+  fadePanelTheme,
   parsePanelTheme,
   subscribeSystemDark,
   systemPrefersDark,
@@ -33,6 +35,11 @@ function getStoredThemeSnapshot(): string | null {
 function storeTheme(preference: PanelThemePreference): void {
   localStorage.setItem(PANEL_THEME_STORAGE_KEY, JSON.stringify(preference))
   listeners.forEach(listener => listener())
+}
+
+// Chosen here, by the person: it fades. flushSync renders it and runs the effect that applies it to <html> in one go.
+function chooseTheme(preference: PanelThemePreference): void {
+  fadePanelTheme(() => flushSync(() => storeTheme(preference)))
 }
 
 interface PanelThemeContextValue extends PanelThemePreference {
@@ -74,8 +81,8 @@ export function PanelThemeProvider({ children }: { children: ReactNode }) {
   const value: PanelThemeContextValue = {
     ...preference,
     isDark,
-    setMode: mode => storeTheme({ ...preference, mode }),
-    setPalette: palette => storeTheme({ ...preference, palette }),
+    setMode: mode => chooseTheme({ ...preference, mode }),
+    setPalette: palette => chooseTheme({ ...preference, palette }),
   }
 
   return <PanelThemeContext.Provider value={value}>{children}</PanelThemeContext.Provider>
