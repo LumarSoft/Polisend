@@ -467,7 +467,9 @@ export function CobranzasView() {
                   size="sm"
                   value={filter}
                   onChange={value => handleFilter(value as CobranzaEstadoFilter)}
-                  className="w-full sm:w-auto"
+                  // The four do not fit in a phone's row: two and two.
+                  className="w-full max-sm:grid max-sm:grid-cols-2 max-sm:gap-1 sm:w-auto"
+                  classNames={{ control: 'max-sm:before:hidden' }}
                   data={FILTERS.map(option => ({
                     value: option.value,
                     label: (
@@ -478,7 +480,7 @@ export function CobranzasView() {
                           size="sm"
                           radius="sm"
                           tt="none"
-                          className="font-mono tabular-nums"
+                          className="shrink-0 font-mono tabular-nums"
                         >
                           {filterCount(stats, option.value)}
                         </Badge>
