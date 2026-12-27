@@ -115,6 +115,7 @@ export function InboxView() {
     isLoading,
     isError,
     isFetching,
+    isPlaceholderData,
     refetch,
   } = useInboxConversations(undefined, search, scope, tenantEnabled)
   const conversations = loaded ?? []
@@ -261,7 +262,7 @@ export function InboxView() {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className={cn('min-h-0 flex-1 overflow-y-auto transition-opacity', isPlaceholderData && 'opacity-60')}>
           {isError && (
             <InboxLoadError
               subject="los chats"
