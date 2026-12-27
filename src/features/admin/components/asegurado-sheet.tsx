@@ -42,7 +42,7 @@ import type { CobranzaNextInstallment } from '@/types/api/cobranzas'
 import { useAdminClient } from '../hooks/use-admin-client'
 import { useLastPresent } from '../hooks/use-last-present'
 import { usePanelBrand } from '../hooks/use-panel-brand'
-import { RECORD_TOP, sharedTransition, useSharedDialog } from '../hooks/use-shared-dialog'
+import { useRecordDialog } from '../hooks/use-record-dialog'
 import { useWhileOpen } from '../hooks/use-while-open'
 import {
   buildCobranzaWhatsappUrl,
@@ -861,19 +861,11 @@ export function AseguradoSheet({ clientId, known, onClose, defaultTab = 'polizas
   // Closing takes a moment: the record stays until the dialog is gone.
   const shownId = useLastPresent(clientId)
   const shownKnown = useWhileOpen(known, clientId !== null)
-  const { shared, surfaceRef, close } = useSharedDialog(clientId !== null, onClose)
+  const { root, surfaceRef } = useRecordDialog(clientId !== null, onClose)
   useAssistantRecord(clientId !== null ? { kind: 'asegurado', id: clientId } : null)
 
   return (
-    <Modal.Root
-      opened={clientId !== null}
-      onClose={close}
-      transitionProps={sharedTransition(shared)}
-      yOffset={RECORD_TOP}
-      size={768}
-      // Same layer as the panel's dialogs, so the assistant's button and panel can sit above it.
-      zIndex={50}
-    >
+    <Modal.Root {...root} size={768}>
       <Modal.Overlay />
       <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
         {/* The layout goes in a div of its own: Mantine also puts Content's className on the modal's outer box. */}

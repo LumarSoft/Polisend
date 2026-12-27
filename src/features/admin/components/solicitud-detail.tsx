@@ -235,7 +235,8 @@ function SolicitudEditor({
         size="sm"
       />
 
-      <Group justify="flex-end">
+      {/* On a phone, clear of the assistant's round button, which floats over the record. */}
+      <Group justify="flex-end" className="max-sm:pb-6">
         <Button type="button" data-help="solicitud-guardar" onClick={handleSave} loading={update.isPending}>
           Guardar cambios
         </Button>

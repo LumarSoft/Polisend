@@ -3,7 +3,8 @@ import { closeShared, landShared, sharedOrigin, type SharedOrigin } from '../lib
 
 /**
  * A dialog that can open out of what was touched (`openShared`). When it does, `shared` is true until it closes and the
- * browser draws its way in and out, so its own animation has to be off; opened on its own it animates as always.
+ * browser draws its way in and out, so its own animation has to be off; opened on its own it animates as always. For a
+ * record's dialog, `useRecordDialog`.
  *
  * `backTo` is for an origin that is not on screen while the dialog is open (the assistant's button).
  */
@@ -25,12 +26,3 @@ export function useSharedDialog(opened: boolean, onClose: () => void, backTo?: (
 
   return { shared: from !== null, surfaceRef, close }
 }
-
-/**
- * Where a record's dialog starts (`yOffset`): what a centered one as tall as they can be (88vh) leaves above. Fixed, so
- * its header is where the name and the initials arrive also when the rest loads or another tab is longer.
- */
-export const RECORD_TOP = '6vh'
-
-/** Mantine's `transitionProps` for a dialog of `useSharedDialog`. */
-export const sharedTransition = (shared: boolean) => (shared ? { duration: 0 } : undefined)
