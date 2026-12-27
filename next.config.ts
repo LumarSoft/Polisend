@@ -11,7 +11,7 @@ const nextConfig: NextConfig = {
   experimental: {
     // Every production build starts from scratch. From the previous build's cache, three deploys went out with the new
     // code and the old panel.css: Tailwind's loader keeps the first text it gets for a stylesheet, and the cache seems to
-    // hand it the one it remembers before the one on disk. It costs about 40 seconds per deploy.
+    // hand it the one it remembers before the one on disk. It costs a few seconds per deploy.
     turbopackFileSystemCacheForBuild: false,
   },
   turbopack: {
