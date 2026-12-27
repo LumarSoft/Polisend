@@ -16,6 +16,7 @@ import { MIN_PASSWORD_LENGTH } from '../lib/network-users'
 import { CODE_HINT, isValidCode } from '../lib/producer-code'
 import { ROLES } from '../lib/roles'
 import { ConectarWhatsapp } from './conectar-whatsapp'
+import { Crossfade } from './crossfade'
 import { NumberAssistantSheet } from './number-assistant-sheet'
 import { UserDataFields } from './user-data-fields'
 
@@ -429,100 +430,106 @@ export function BranchOnboardingDialog({
       closeOnClickOutside={!sheetOpen}
       centered
       size={560}
-      title={<Text fw={600}>{titles[step]}</Text>}
+      title={
+        <Crossfade swapKey={step}>
+          <Text fw={600}>{titles[step]}</Text>
+        </Crossfade>
+      }
     >
       <div className="mb-4">
         <Stepper current={step} />
       </div>
 
-      {open && principal && step === 'code' && (
-        <CodeStep
-          principal={principal}
-          onCreated={code => {
-            setSummary(s => ({ ...s, code }))
-            setStep('user')
-          }}
-        />
-      )}
-      {open && principal && step === 'user' && summary.code && (
-        <UserStep
-          principal={principal}
-          code={summary.code}
-          onCreated={user => {
-            setSummary(s => ({ ...s, user }))
-            setStep('number')
-          }}
-        />
-      )}
-      {open && step === 'number' && summary.code && (
-        <NumberStep
-          code={summary.code}
-          onConnected={number => {
-            setSummary(s => ({ ...s, number }))
-            setStep('assistant')
-          }}
-          onLater={() => setStep('done')}
-        />
-      )}
-      {open && step === 'assistant' && summary.number && (
-        <AssistantStep
-          numberId={summary.number.phoneNumberId}
-          onNext={() => setStep('plan')}
-          onSheetChange={setSheetOpen}
-        />
-      )}
-      {open && step === 'plan' && summary.number && (
-        <PlanStep
-          numberId={summary.number.phoneNumberId}
-          onDone={plan => {
-            setSummary(s => ({ ...s, plan }))
-            setStep('done')
-          }}
-        />
-      )}
-      {open && step === 'done' && (
-        <div className="flex flex-col gap-4">
-          <ul className="flex flex-col gap-2 text-[13px]">
-            <li className="flex items-center gap-2">
-              <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-              <span>
-                Productor <span className="font-medium">{summary.code?.holderName ?? summary.code?.code}</span> (código{' '}
-                <span className="font-mono tabular-nums">{summary.code?.code}</span>) en {principal?.name}
-              </span>
-            </li>
-            <li className="flex items-center gap-2">
-              <UserPlus className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
-              <span>
-                Admin <span className="font-medium">{summary.user?.email}</span>
-                {summary.user?.invited && <span className="text-muted-foreground"> (le llegó el enlace)</span>}
-              </span>
-            </li>
-            <li className="flex items-center gap-2">
-              <MessageSquare
-                className={cn(
-                  'size-4 shrink-0',
-                  summary.number ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
-                )}
-              />
-              {summary.number ? 'Número de WhatsApp conectado' : 'Número de WhatsApp: pendiente (Números → Conectar)'}
-            </li>
-            {summary.number && (
+      <Crossfade swapKey={step}>
+        {principal && step === 'code' && (
+          <CodeStep
+            principal={principal}
+            onCreated={code => {
+              setSummary(s => ({ ...s, code }))
+              setStep('user')
+            }}
+          />
+        )}
+        {principal && step === 'user' && summary.code && (
+          <UserStep
+            principal={principal}
+            code={summary.code}
+            onCreated={user => {
+              setSummary(s => ({ ...s, user }))
+              setStep('number')
+            }}
+          />
+        )}
+        {step === 'number' && summary.code && (
+          <NumberStep
+            code={summary.code}
+            onConnected={number => {
+              setSummary(s => ({ ...s, number }))
+              setStep('assistant')
+            }}
+            onLater={() => setStep('done')}
+          />
+        )}
+        {step === 'assistant' && summary.number && (
+          <AssistantStep
+            numberId={summary.number.phoneNumberId}
+            onNext={() => setStep('plan')}
+            onSheetChange={setSheetOpen}
+          />
+        )}
+        {step === 'plan' && summary.number && (
+          <PlanStep
+            numberId={summary.number.phoneNumberId}
+            onDone={plan => {
+              setSummary(s => ({ ...s, plan }))
+              setStep('done')
+            }}
+          />
+        )}
+        {step === 'done' && (
+          <div className="flex flex-col gap-4">
+            <ul className="flex flex-col gap-2 text-[13px]">
               <li className="flex items-center gap-2">
-                <CreditCard className="size-4 shrink-0 text-muted-foreground" />
-                {summary.plan ? `Plan ${summary.plan}` : 'Plan: el más chico (se cambia en Facturación)'}
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <span>
+                  Productor <span className="font-medium">{summary.code?.holderName ?? summary.code?.code}</span>{' '}
+                  (código <span className="font-mono tabular-nums">{summary.code?.code}</span>) en {principal?.name}
+                </span>
               </li>
-            )}
-          </ul>
-          <Text size="xs" c="dimmed">
-            Todo se puede ajustar después desde Usuarios, Números y Facturación.
-          </Text>
-          <Group justify="flex-end">
-            <Button type="button" onClick={close}>
-              Listo
-            </Button>
-          </Group>
-        </div>
-      )}
+              <li className="flex items-center gap-2">
+                <UserPlus className="size-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <span>
+                  Admin <span className="font-medium">{summary.user?.email}</span>
+                  {summary.user?.invited && <span className="text-muted-foreground"> (le llegó el enlace)</span>}
+                </span>
+              </li>
+              <li className="flex items-center gap-2">
+                <MessageSquare
+                  className={cn(
+                    'size-4 shrink-0',
+                    summary.number ? 'text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground',
+                  )}
+                />
+                {summary.number ? 'Número de WhatsApp conectado' : 'Número de WhatsApp: pendiente (Números → Conectar)'}
+              </li>
+              {summary.number && (
+                <li className="flex items-center gap-2">
+                  <CreditCard className="size-4 shrink-0 text-muted-foreground" />
+                  {summary.plan ? `Plan ${summary.plan}` : 'Plan: el más chico (se cambia en Facturación)'}
+                </li>
+              )}
+            </ul>
+            <Text size="xs" c="dimmed">
+              Todo se puede ajustar después desde Usuarios, Números y Facturación.
+            </Text>
+            <Group justify="flex-end">
+              <Button type="button" onClick={close}>
+                Listo
+              </Button>
+            </Group>
+          </div>
+        )}
+      </Crossfade>
     </Modal>
   )
 }

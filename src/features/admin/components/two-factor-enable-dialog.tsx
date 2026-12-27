@@ -9,6 +9,7 @@ import type { TwoFactorSetupResponse } from '@/types/api/two-factor'
 import type { TwoFactorEnrollment } from '../hooks/use-two-factor-enrollment'
 import { copyToClipboard } from '../lib/clipboard'
 import { AUTHENTICATOR_APPS, appCodeInput, formatSecret, isAppCode } from '../lib/two-factor'
+import { Crossfade } from './crossfade'
 import { TwoFactorRecoveryCodes } from './two-factor-recovery-codes'
 
 interface TwoFactorEnableDialogProps {
@@ -23,13 +24,18 @@ interface TwoFactorEnableDialogProps {
 export function TwoFactorEnableDialog({ email, enrollment, open, onOpenChange }: TwoFactorEnableDialogProps) {
   const showingCodes = enrollment.phase === 'codes'
 
-  const handleOpenChange = (next: boolean) => {
-    if (!next) enrollment.close()
-    onOpenChange(next)
-  }
+  const failed = enrollment.error !== null && !enrollment.isPreparing
+  const stage = showingCodes
+    ? 'codes'
+    : enrollment.alreadyEnabled
+      ? 'already-enabled'
+      : enrollment.secret
+        ? 'scan'
+        : failed
+          ? 'error'
+          : 'loading'
 
   const finish = () => {
-    enrollment.close()
     onOpenChange(false)
     toast.success('Activaste la verificación en dos pasos')
   }
@@ -37,7 +43,9 @@ export function TwoFactorEnableDialog({ email, enrollment, open, onOpenChange }:
   return (
     <Modal
       opened={open}
-      onClose={() => handleOpenChange(false)}
+      onClose={() => onOpenChange(false)}
+      // Forgets the key and the codes once it is gone: before that, the dialog would change while it fades out.
+      onExitTransitionEnd={enrollment.close}
       // The recovery codes are never shown again: only "Listo" closes that step.
       withCloseButton={!showingCodes}
       closeOnEscape={!showingCodes}
@@ -45,52 +53,56 @@ export function TwoFactorEnableDialog({ email, enrollment, open, onOpenChange }:
       centered
       size={448}
       title={
-        <Text fw={600}>
-          {showingCodes ? 'Guardá tus códigos de recuperación' : 'Activar la verificación en dos pasos'}
-        </Text>
+        <Crossfade swapKey={showingCodes ? 'codes' : 'scan'}>
+          <Text fw={600}>
+            {showingCodes ? 'Guardá tus códigos de recuperación' : 'Activar la verificación en dos pasos'}
+          </Text>
+        </Crossfade>
       }
     >
-      <Text size="sm" c="dimmed" mb="md">
-        {showingCodes
-          ? 'La verificación en dos pasos ya está activa. Desde ahora el panel te pide un código de tu app cada vez que entrás.'
-          : `Usá una app de autenticación en tu teléfono: ${AUTHENTICATOR_APPS.join(', ')} u otra que lea códigos QR.`}
-      </Text>
+      <Crossfade swapKey={stage}>
+        <Text size="sm" c="dimmed" mb="md">
+          {showingCodes
+            ? 'La verificación en dos pasos ya está activa. Desde ahora el panel te pide un código de tu app cada vez que entrás.'
+            : `Usá una app de autenticación en tu teléfono: ${AUTHENTICATOR_APPS.join(', ')} u otra que lea códigos QR.`}
+        </Text>
 
-      {showingCodes ? (
-        <TwoFactorRecoveryCodes email={email} codes={enrollment.recoveryCodes} onDone={finish} />
-      ) : enrollment.alreadyEnabled ? (
-        <div className="flex flex-col gap-4">
-          <Text size="sm">{enrollment.error}</Text>
-          <Button type="button" variant="default" onClick={() => handleOpenChange(false)}>
-            Cerrar
-          </Button>
-        </div>
-      ) : enrollment.secret ? (
-        <ScanStep
-          setup={enrollment.secret}
-          error={enrollment.error}
-          isConfirming={enrollment.isConfirming}
-          onConfirm={enrollment.confirm}
-          onClearError={enrollment.clearError}
-        />
-      ) : enrollment.error && !enrollment.isPreparing ? (
-        <div className="flex flex-col gap-4">
-          <ErrorNote message={enrollment.error} />
-          <Button
-            type="button"
-            variant="default"
-            leftSection={<RotateCw className="size-4" />}
-            onClick={enrollment.start}
-          >
-            Probar de nuevo
-          </Button>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center gap-3 py-2">
-          <Skeleton h={184} w={184} radius="md" />
-          <Skeleton h={16} w={224} radius="sm" />
-        </div>
-      )}
+        {showingCodes ? (
+          <TwoFactorRecoveryCodes email={email} codes={enrollment.recoveryCodes} onDone={finish} />
+        ) : enrollment.alreadyEnabled ? (
+          <div className="flex flex-col gap-4">
+            <Text size="sm">{enrollment.error}</Text>
+            <Button type="button" variant="default" onClick={() => onOpenChange(false)}>
+              Cerrar
+            </Button>
+          </div>
+        ) : enrollment.secret ? (
+          <ScanStep
+            setup={enrollment.secret}
+            error={enrollment.error}
+            isConfirming={enrollment.isConfirming}
+            onConfirm={enrollment.confirm}
+            onClearError={enrollment.clearError}
+          />
+        ) : enrollment.error && failed ? (
+          <div className="flex flex-col gap-4">
+            <ErrorNote message={enrollment.error} />
+            <Button
+              type="button"
+              variant="default"
+              leftSection={<RotateCw className="size-4" />}
+              onClick={enrollment.start}
+            >
+              Probar de nuevo
+            </Button>
+          </div>
+        ) : (
+          <div className="flex flex-col items-center gap-3 py-2">
+            <Skeleton h={184} w={184} radius="md" />
+            <Skeleton h={16} w={224} radius="sm" />
+          </div>
+        )}
+      </Crossfade>
     </Modal>
   )
 }
