@@ -182,7 +182,7 @@ export function InboxMessageBubble({
                         ? 'Imagen enviada al cliente'
                         : 'Imagen enviada por el cliente'
                   }
-                  className="max-h-[338px] w-auto max-w-[330px] rounded-[6px] object-cover"
+                  className="max-h-[338px] w-auto max-w-[min(330px,100%)] rounded-[6px] object-cover"
                   loadingClassName="h-40 w-56"
                 />
                 {!caption && (
