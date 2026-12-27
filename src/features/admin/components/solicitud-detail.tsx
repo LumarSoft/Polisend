@@ -10,6 +10,7 @@ import type {
   LeadDetail,
   SolicitudDetail,
   SolicitudKind,
+  SolicitudListItem,
   SolicitudStatus,
 } from '@/types/api/solicitudes'
 import { adjuntoUrl, type Adjunto } from '@/services/siniestros.service'
@@ -17,6 +18,7 @@ import { useSolicitud } from '../hooks/use-solicitudes'
 import { useSolicitudActions } from '../hooks/use-solicitud-actions'
 import { usePanelBrand } from '../hooks/use-panel-brand'
 import { buildSolicitudWhatsappUrl, productLabel, STATUS_LABELS, STATUS_ORDER, timeAgo } from '../lib/solicitudes-ui'
+import { SolicitudIcon } from './solicitud-icon'
 import { StatusPill } from './solicitud-status-pill'
 import { SolicitudChat } from './solicitud-chat'
 import { Crossfade } from './crossfade'
@@ -24,6 +26,7 @@ import { FadeImage } from './fade-image'
 
 interface SolicitudDetailViewProps {
   target: { kind: SolicitudKind; id: number }
+  known?: SolicitudListItem
   onClose: () => void
 }
 
@@ -39,9 +42,12 @@ const TABS: { value: DetailTab; label: string; icon: typeof ClipboardList }[] = 
  * grid with status selector and internal notes, and the WhatsApp chat the
  * request came from. Rendered inside the dialog modal.
  */
-export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetailViewProps>) {
+export function SolicitudDetailView({ target, known, onClose }: Readonly<SolicitudDetailViewProps>) {
   const { data, isLoading } = useSolicitud(target.kind, target.id)
   const [tab, setTab] = useState<DetailTab>('datos')
+  const productType = data ? detailProductType(data) : known?.productType
+  const createdAt = data?.createdAt ?? known?.createdAt
+  const status = data?.status ?? known?.status
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -55,17 +61,18 @@ export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetai
         pr={48}
         className="border-b border-line-2"
       >
+        <SolicitudIcon kind={target.kind} size={40} />
         <div className="min-w-0 flex-1">
           <Text component="h2" fz={16} fw={600} lts="-0.01em">
-            {data ? productLabel(detailProductType(data)) : 'Solicitud de cotización'}
+            {productType ? productLabel(productType) : 'Solicitud de cotización'}
           </Text>
           <Text size="xs" c="dimmed" mt={2}>
-            {data
-              ? `${data.kind === 'lead' ? 'Lead / asesor' : 'Cotización online'} · ${timeAgo(data.createdAt)}`
+            {createdAt
+              ? `${target.kind === 'lead' ? 'Lead / asesor' : 'Cotización online'} · ${timeAgo(createdAt)}`
               : '…'}
           </Text>
         </div>
-        {data && <StatusPill status={data.status} className="mt-0.5" />}
+        {status && <StatusPill status={status} className="mt-0.5" />}
       </Group>
 
       <Tabs value={tab} onChange={value => value && setTab(value as DetailTab)} className="shrink-0">

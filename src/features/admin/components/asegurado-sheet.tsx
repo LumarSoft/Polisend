@@ -36,11 +36,14 @@ import {
   Tooltip,
 } from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
-import type { AdminClientDetail, AdminCuota, AdminPolizaDetail } from '@/types/api/clients'
+import { cn } from '@/lib/utils'
+import type { AdminClientDetail, AdminClientSummary, AdminCuota, AdminPolizaDetail } from '@/types/api/clients'
 import type { CobranzaNextInstallment } from '@/types/api/cobranzas'
 import { useAdminClient } from '../hooks/use-admin-client'
 import { useLastPresent } from '../hooks/use-last-present'
 import { usePanelBrand } from '../hooks/use-panel-brand'
+import { RECORD_TOP, sharedTransition, useSharedDialog } from '../hooks/use-shared-dialog'
+import { useWhileOpen } from '../hooks/use-while-open'
 import {
   buildCobranzaWhatsappUrl,
   clientProducers,
@@ -58,14 +61,19 @@ import { AseguradoDocumentosTab } from './asegurado-documentos'
 import { PolizaStatusBadge } from './poliza-status-badge'
 import { useAssistantRecord } from '../context/assistant-context'
 import { AskAssistantButton } from './assistant-launcher'
-import { Crossfade, listState } from './crossfade'
+import { Crossfade } from './crossfade'
 import { PanelState, StatStrip } from './panel-ui'
 import { TabPanels } from './tab-panels'
 
 type SheetTab = 'polizas' | 'pagos' | 'documentos'
 
+/** Who a list already says its client is. */
+export type KnownClient = Pick<AdminClientSummary, 'id' | 'firstName' | 'lastName' | 'dni'>
+
 interface AseguradoSheetProps {
   clientId: number | null
+  /** The client as the list it opens from has them: the file's header shows it while the rest loads. */
+  known?: KnownClient
   onClose: () => void
   defaultTab?: SheetTab
 }
@@ -582,7 +590,8 @@ function PagosTab({ client }: { client: AdminClientDetail }) {
 interface InfoCellProps {
   icon: LucideIcon
   label: string
-  value: string
+  /** Undefined while it loads. */
+  value: string | undefined
   className?: string
 }
 
@@ -596,145 +605,207 @@ function InfoCell({ icon: Icon, label, value, className }: InfoCellProps) {
         <Text fz={11} c="dimmed" tt="uppercase" lts="0.06em" fw={500}>
           {label}
         </Text>
-        <Text size="sm" truncate className="text-ink-3" title={value}>
-          {value}
-        </Text>
+        {value === undefined ? (
+          <Skeleton h={14} w={128} my={4} />
+        ) : (
+          <Text size="sm" truncate className={cn('text-ink-3', ARRIVES)} title={value}>
+            {value}
+          </Text>
+        )}
       </div>
     </Group>
   )
 }
 
-/** The record itself: loading or with its data. Lives as long as the dialog is on screen. */
-function AseguradoRecord({ clientId, defaultTab }: { clientId: number; defaultTab: SheetTab }) {
-  const { data: client, isLoading } = useAdminClient(clientId)
+/** A value that arrived after the rest of the record: it fades in, so the header it joins does not blink. */
+const ARRIVES = 'animate-in fade-in-0 duration-200 motion-reduce:animate-none'
+
+/** Keeps the room of the contact buttons, so the name does not break in two when they arrive. */
+const CONTACT_PLACES = ['whatsapp', 'phone', 'email']
+
+/** What the record's top says of the client: who they are at once, the rest when it loads. */
+function RecordHeader({
+  known,
+  client,
+  onOpenPayments,
+}: {
+  known: KnownClient
+  client: AdminClientDetail | undefined
+  onOpenPayments: () => void
+}) {
   const { signature } = usePanelBrand()
-  const [tab, setTab] = useState<SheetTab>(defaultTab)
   const vigentesCount = client?.policies.filter(p => p.validTo && new Date(p.validTo) >= new Date()).length
   const debt = client ? computeDebt(client.policies) : null
   const producers = client ? clientProducers(client) : []
 
   return (
+    <div className="shrink-0 border-b border-line-2 px-5 pt-5 pb-4">
+      <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
+        {/* On a phone what arrives makes this taller: from the top, the initials stay where they landed. */}
+        <Group gap="md" wrap="nowrap" className="min-w-0 max-sm:items-start!">
+          <Avatar size={56} radius="xl" color="violet" variant="light" data-shared="mark" className="shrink-0">
+            <span className="text-[20px] font-semibold">{initials(known.firstName, known.lastName)}</span>
+          </Avatar>
+          <div className="min-w-0">
+            <Text component="h2" fz={20} fw={600} lh={1.2} lts="-0.02em" data-shared="name" className="w-fit">
+              {known.firstName} {known.lastName}
+            </Text>
+            <Group gap={8} mt={6}>
+              <Text size="sm" c="dimmed">
+                DNI <span className="font-mono tabular-nums">{known.dni}</span>
+              </Text>
+              {vigentesCount !== undefined && vigentesCount > 0 && (
+                <Badge variant="light" color="green" size="sm" radius="sm" tt="none" className={ARRIVES}>
+                  <span className="font-mono tabular-nums">{vigentesCount}</span>{' '}
+                  {vigentesCount === 1 ? 'vigente' : 'vigentes'}
+                </Badge>
+              )}
+              {debt && debt.totalDeuda > 0 && (
+                <Badge
+                  variant="light"
+                  color="red"
+                  size="sm"
+                  radius="sm"
+                  tt="none"
+                  leftSection={<CreditCard className="size-3" />}
+                  className={ARRIVES}
+                >
+                  Debe <span className="font-mono tabular-nums">{formatCurrency(debt.totalDeuda.toFixed(2))}</span>
+                </Badge>
+              )}
+              {debt && debt.overdueCount + debt.rejectedCount > 0 && (
+                <Button
+                  type="button"
+                  data-help="asegurado-cuotas-vencidas"
+                  onClick={onOpenPayments}
+                  title="Ver las cuotas en Pagos"
+                  size="compact-xs"
+                  variant="light"
+                  color="red"
+                  leftSection={<AlertTriangle className="size-3" />}
+                  className={ARRIVES}
+                >
+                  {dueCountLabel(debt.overdueCount, debt.rejectedCount)}
+                </Button>
+              )}
+            </Group>
+            <AskAssistantButton
+              question="Resumime este asegurado: pólizas, lo que debe y sus siniestros."
+              label="Resumir con el asistente"
+              className="mt-2.5"
+            />
+          </div>
+        </Group>
+
+        <Group gap="xs" wrap="nowrap" className="shrink-0">
+          {!client && CONTACT_PLACES.map(place => <Skeleton key={place} circle height={34} />)}
+          {client?.phone && (
+            <ContactButton
+              label={debt && debt.totalDeuda > 0 ? 'Recordar pago por WhatsApp' : 'WhatsApp'}
+              href={debtorWhatsappUrl(client, signature)}
+              accent
+              external
+            >
+              <WhatsAppIcon className="size-[18px]" />
+            </ContactButton>
+          )}
+          {client?.phone && (
+            <ContactButton label="Llamar" href={`tel:${client.phone}`}>
+              <Phone className="size-4" />
+            </ContactButton>
+          )}
+          {client?.email && (
+            <ContactButton label="Enviar email" href={`mailto:${client.email}`}>
+              <Mail className="size-4" />
+            </ContactButton>
+          )}
+          <Modal.CloseButton ml={4} />
+        </Group>
+      </Group>
+
+      <Paper withBorder radius="md" px="md" py="sm" mt="md" className="bg-secondary/30">
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="sm">
+          <InfoCell icon={Mail} label="Email" value={client && (client.email ?? '—')} />
+          <InfoCell icon={Phone} label="Teléfono" value={client && (client.phone ?? '—')} />
+          <InfoCell icon={MapPin} label="Ciudad" value={client && (client.city ?? '—')} />
+          <InfoCell icon={User} label="Cliente desde" value={client && formatDate(client.createdAt)} />
+          {producers.length > 0 && (
+            <InfoCell
+              icon={Briefcase}
+              label={producers.length === 1 ? 'Productor' : 'Productores'}
+              value={producers.map(producerCodeLabel).join(', ')}
+              className="sm:col-span-2"
+            />
+          )}
+        </SimpleGrid>
+      </Paper>
+    </div>
+  )
+}
+
+function PoliciesSkeleton() {
+  return (
+    <Stack gap="sm">
+      {Array.from({ length: 3 }).map((_, i) => (
+        <Skeleton key={i} h={112} radius="md" />
+      ))}
+    </Stack>
+  )
+}
+
+/** The open tab's content. Only that one is mounted: Documentos asks Triunfo for each policy's files. */
+function RecordTabs({ client }: { client: AdminClientDetail }) {
+  const manyProducers = clientProducers(client).length > 1
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto">
+      <TabPanels
+        px="lg"
+        pt="md"
+        panels={{
+          polizas:
+            client.policies.length === 0 ? (
+              <PanelState kind="empty" icon={Shield} title="Este asegurado no tiene pólizas registradas." bare />
+            ) : (
+              <Stack gap="sm" pb="lg">
+                {policiesDueFirst(client.policies).map(p => (
+                  <PolizaCard key={p.id} poliza={p} showProducer={manyProducers} />
+                ))}
+              </Stack>
+            ),
+          pagos: <PagosTab client={client} />,
+          documentos: <AseguradoDocumentosTab client={client} />,
+        }}
+      />
+    </div>
+  )
+}
+
+/** The record itself: loading or with its data. Lives as long as the dialog is on screen. */
+function AseguradoRecord({
+  clientId,
+  known,
+  defaultTab,
+}: {
+  clientId: number
+  known: KnownClient | undefined
+  defaultTab: SheetTab
+}) {
+  const { data: client, isLoading } = useAdminClient(clientId)
+  const [tab, setTab] = useState<SheetTab>(defaultTab)
+  // Who it is: from the list it was opened from until the record itself loads.
+  const person = client ?? (isLoading ? known : undefined)
+
+  return (
     <>
       {/* The dialog's name: only one, outside what fades (Mantine drops it when a second title unmounts). */}
       <Modal.Title className="sr-only">
-        {client ? `${client.firstName} ${client.lastName}` : isLoading ? 'Cargando asegurado' : 'Detalle de asegurado'}
+        {person ? `${person.firstName} ${person.lastName}` : isLoading ? 'Cargando asegurado' : 'Detalle de asegurado'}
       </Modal.Title>
-      <Crossfade swapKey={listState({ isLoading, isError: false, isEmpty: !client })} fill>
-        {isLoading ? (
-          <Stack gap="lg" p="lg">
-            <Group gap="md">
-              <Skeleton circle height={56} />
-              <Stack gap={8}>
-                <Skeleton h={20} w={192} />
-                <Skeleton h={16} w={112} />
-              </Stack>
-            </Group>
-            <Skeleton h={1} />
-            {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} h={112} radius="md" />
-            ))}
-          </Stack>
-        ) : client ? (
+      <Crossfade swapKey={person ? 'record' : isLoading ? 'loading' : 'missing'} fill>
+        {person ? (
           <>
             {/* ── Header (fixed) ──────────────────────────────────────────── */}
-            <div className="shrink-0 border-b border-line-2 px-5 pt-5 pb-4">
-              <Group justify="space-between" align="flex-start" gap="md" wrap="nowrap">
-                <Group gap="md" wrap="nowrap" className="min-w-0">
-                  <Avatar size={56} radius="xl" color="violet" variant="light" className="shrink-0">
-                    <span className="text-[20px] font-semibold">{initials(client.firstName, client.lastName)}</span>
-                  </Avatar>
-                  <div className="min-w-0">
-                    <Text component="h2" fz={20} fw={600} lh={1.2} lts="-0.02em">
-                      {client.firstName} {client.lastName}
-                    </Text>
-                    <Group gap={8} mt={6}>
-                      <Text size="sm" c="dimmed">
-                        DNI <span className="font-mono tabular-nums">{client.dni}</span>
-                      </Text>
-                      {vigentesCount !== undefined && vigentesCount > 0 && (
-                        <Badge variant="light" color="green" size="sm" radius="sm" tt="none">
-                          <span className="font-mono tabular-nums">{vigentesCount}</span>{' '}
-                          {vigentesCount === 1 ? 'vigente' : 'vigentes'}
-                        </Badge>
-                      )}
-                      {debt && debt.totalDeuda > 0 && (
-                        <Badge
-                          variant="light"
-                          color="red"
-                          size="sm"
-                          radius="sm"
-                          tt="none"
-                          leftSection={<CreditCard className="size-3" />}
-                        >
-                          Debe{' '}
-                          <span className="font-mono tabular-nums">{formatCurrency(debt.totalDeuda.toFixed(2))}</span>
-                        </Badge>
-                      )}
-                      {debt && debt.overdueCount + debt.rejectedCount > 0 && (
-                        <Button
-                          type="button"
-                          data-help="asegurado-cuotas-vencidas"
-                          onClick={() => setTab('pagos')}
-                          title="Ver las cuotas en Pagos"
-                          size="compact-xs"
-                          variant="light"
-                          color="red"
-                          leftSection={<AlertTriangle className="size-3" />}
-                        >
-                          {dueCountLabel(debt.overdueCount, debt.rejectedCount)}
-                        </Button>
-                      )}
-                    </Group>
-                    <AskAssistantButton
-                      question="Resumime este asegurado: pólizas, lo que debe y sus siniestros."
-                      label="Resumir con el asistente"
-                      className="mt-2.5"
-                    />
-                  </div>
-                </Group>
-
-                <Group gap="xs" wrap="nowrap" className="shrink-0">
-                  {client.phone && (
-                    <ContactButton
-                      label={debt && debt.totalDeuda > 0 ? 'Recordar pago por WhatsApp' : 'WhatsApp'}
-                      href={debtorWhatsappUrl(client, signature)}
-                      accent
-                      external
-                    >
-                      <WhatsAppIcon className="size-[18px]" />
-                    </ContactButton>
-                  )}
-                  {client.phone && (
-                    <ContactButton label="Llamar" href={`tel:${client.phone}`}>
-                      <Phone className="size-4" />
-                    </ContactButton>
-                  )}
-                  {client.email && (
-                    <ContactButton label="Enviar email" href={`mailto:${client.email}`}>
-                      <Mail className="size-4" />
-                    </ContactButton>
-                  )}
-                  <Modal.CloseButton ml={4} />
-                </Group>
-              </Group>
-
-              <Paper withBorder radius="md" px="md" py="sm" mt="md" className="bg-secondary/30">
-                <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl" verticalSpacing="sm">
-                  <InfoCell icon={Mail} label="Email" value={client.email ?? '—'} />
-                  <InfoCell icon={Phone} label="Teléfono" value={client.phone ?? '—'} />
-                  <InfoCell icon={MapPin} label="Ciudad" value={client.city ?? '—'} />
-                  <InfoCell icon={User} label="Cliente desde" value={formatDate(client.createdAt)} />
-                  {producers.length > 0 && (
-                    <InfoCell
-                      icon={Briefcase}
-                      label={producers.length === 1 ? 'Productor' : 'Productores'}
-                      value={producers.map(producerCodeLabel).join(', ')}
-                      className="sm:col-span-2"
-                    />
-                  )}
-                </SimpleGrid>
-              </Paper>
-            </div>
+            <RecordHeader known={person} client={client} onOpenPayments={() => setTab('pagos')} />
 
             {/* ── Tabs + scrollable body ──────────────────────────────────── */}
             <Tabs value={tab} onChange={v => v && setTab(v as SheetTab)} className="flex min-h-0 flex-1 flex-col">
@@ -754,34 +825,29 @@ function AseguradoRecord({ clientId, defaultTab }: { clientId: number; defaultTa
                 </Tabs.Tab>
               </Tabs.List>
 
-              <div className="min-h-0 flex-1 overflow-y-auto">
-                {/* Only the open tab is mounted: Documentos asks Triunfo for each policy's files. */}
-                <TabPanels
-                  px="lg"
-                  pt="md"
-                  panels={{
-                    polizas:
-                      client.policies.length === 0 ? (
-                        <PanelState
-                          kind="empty"
-                          icon={Shield}
-                          title="Este asegurado no tiene pólizas registradas."
-                          bare
-                        />
-                      ) : (
-                        <Stack gap="sm" pb="lg">
-                          {policiesDueFirst(client.policies).map(p => (
-                            <PolizaCard key={p.id} poliza={p} showProducer={producers.length > 1} />
-                          ))}
-                        </Stack>
-                      ),
-                    pagos: <PagosTab client={client} />,
-                    documentos: <AseguradoDocumentosTab client={client} />,
-                  }}
-                />
-              </div>
+              <Crossfade swapKey={client ? 'ready' : 'loading'} fill>
+                {client ? (
+                  <RecordTabs client={client} />
+                ) : (
+                  <div className="px-5 pt-4 pb-5">
+                    <PoliciesSkeleton />
+                  </div>
+                )}
+              </Crossfade>
             </Tabs>
           </>
+        ) : isLoading ? (
+          <Stack gap="lg" p="lg">
+            <Group gap="md">
+              <Skeleton circle height={56} />
+              <Stack gap={8}>
+                <Skeleton h={20} w={192} />
+                <Skeleton h={16} w={112} />
+              </Stack>
+            </Group>
+            <Skeleton h={1} />
+            <PoliciesSkeleton />
+          </Stack>
         ) : (
           <div className="h-40" />
         )}
@@ -790,26 +856,30 @@ function AseguradoRecord({ clientId, defaultTab }: { clientId: number; defaultTa
   )
 }
 
-export function AseguradoSheet({ clientId, onClose, defaultTab = 'polizas' }: AseguradoSheetProps) {
+export function AseguradoSheet({ clientId, known, onClose, defaultTab = 'polizas' }: AseguradoSheetProps) {
   // Closing takes a moment: the record stays until the dialog is gone.
   const shownId = useLastPresent(clientId)
+  const shownKnown = useWhileOpen(known, clientId !== null)
+  const { shared, surfaceRef, close } = useSharedDialog(clientId !== null, onClose)
   useAssistantRecord(clientId !== null ? { kind: 'asegurado', id: clientId } : null)
 
   return (
     <Modal.Root
       opened={clientId !== null}
-      onClose={onClose}
-      // A centered dialog, as the record always was (not a side sheet).
-      centered
+      onClose={close}
+      transitionProps={sharedTransition(shared)}
+      yOffset={RECORD_TOP}
       size={768}
       // Same layer as the panel's dialogs, so the assistant's button and panel can sit above it.
       zIndex={50}
     >
       <Modal.Overlay />
-      <Modal.Content>
+      <Modal.Content ref={surfaceRef} data-shared-surface="dialog">
         {/* The layout goes in a div of its own: Mantine also puts Content's className on the modal's outer box. */}
         <div className="flex max-h-[88vh] flex-col overflow-hidden">
-          {shownId !== null && <AseguradoRecord key={shownId} clientId={shownId} defaultTab={defaultTab} />}
+          {shownId !== null && (
+            <AseguradoRecord key={shownId} clientId={shownId} known={shownKnown} defaultTab={defaultTab} />
+          )}
         </div>
       </Modal.Content>
     </Modal.Root>

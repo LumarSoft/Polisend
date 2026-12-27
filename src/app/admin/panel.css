@@ -892,7 +892,7 @@ html[data-palette] {
 }
 
 /* With a dialog, a side panel or a guide on screen the pictures would cover it: the screen changes at once. */
-:root:not([data-theme-fade]):has([role='dialog'], [role='alertdialog'])::view-transition {
+:root:not([data-theme-fade], [data-shared-move]):has([role='dialog'], [role='alertdialog'])::view-transition {
   display: none;
 }
 
@@ -908,6 +908,85 @@ html[data-palette] {
 :root[data-theme-fade]::view-transition-old(*),
 :root[data-theme-fade]::view-transition-new(*) {
   animation-duration: 260ms;
+}
+
+/* ── Shared element ──────────────────────────────────────────────────── */
+/*
+ * What was touched travels to what it opens and back (lib/shared-element.ts): the initials and name of a row to the
+ * file's header. Everything else fades under it.
+ * Nothing but what travels has a name meanwhile, so all the rest stays in its layer in the picture of the page.
+ */
+:root[data-shared-move] * {
+  view-transition-name: none !important;
+}
+
+:root[data-shared-move] [data-shared-moving='mark'] {
+  view-transition-name: shared-mark !important;
+}
+
+:root[data-shared-move] [data-shared-moving='name'] {
+  view-transition-name: shared-name !important;
+}
+
+:root[data-shared-move] [data-shared-moving='dialog'] {
+  view-transition-name: shared-dialog !important;
+}
+
+:root[data-shared-move]::view-transition-group(*),
+:root[data-shared-move]::view-transition-old(*),
+:root[data-shared-move]::view-transition-new(*) {
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* What travels goes over the dialog, whichever of the two came first. */
+:root[data-shared-move]::view-transition-group(shared-dialog) {
+  z-index: 1;
+}
+
+:root[data-shared-move]::view-transition-group(shared-mark),
+:root[data-shared-move]::view-transition-group(shared-name) {
+  z-index: 2;
+}
+
+/* Both sides fill the box that travels, whatever their size, and keep their shape. */
+:root[data-shared-move]::view-transition-old(shared-name),
+:root[data-shared-move]::view-transition-new(shared-name) {
+  height: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+
+/* «Pérez, Juan» in a list is «Juan Pérez» in the file: one is gone before the other shows, or they read as a smudge. */
+:root[data-shared-move]::view-transition-old(shared-name) {
+  animation-duration: 80ms;
+}
+
+:root[data-shared-move]::view-transition-new(shared-name) {
+  animation-duration: 140ms;
+  animation-delay: 60ms;
+}
+
+:root[data-shared-move]::view-transition-new(shared-dialog):only-child {
+  animation-name: shared-dialog-in;
+}
+
+:root[data-shared-move]::view-transition-old(shared-dialog):only-child {
+  animation-name: shared-dialog-out;
+}
+
+@keyframes shared-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes shared-dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

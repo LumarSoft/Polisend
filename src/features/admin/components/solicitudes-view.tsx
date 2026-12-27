@@ -2,19 +2,8 @@
 
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ChevronRight, ClipboardList, Globe, Phone, Search, Zap } from 'lucide-react'
-import {
-  Badge,
-  Group,
-  Paper,
-  SegmentedControl,
-  Select,
-  Skeleton,
-  Table,
-  Text,
-  TextInput,
-  ThemeIcon,
-} from '@mantine/core'
+import { ChevronRight, ClipboardList, Globe, Phone, Search } from 'lucide-react'
+import { Badge, Group, Paper, SegmentedControl, Select, Skeleton, Table, Text, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { SolicitudListItem, SolicitudKind, SolicitudStatus } from '@/types/api/solicitudes'
 import { useSolicitudes } from '../hooks/use-solicitudes'
@@ -24,7 +13,9 @@ import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useRole } from '../hooks/use-role'
+import { openShared } from '../lib/shared-element'
 import { SolicitudDialog } from './solicitud-dialog'
+import { SolicitudIcon } from './solicitud-icon'
 import { StatusPill } from './solicitud-status-pill'
 import { PRODUCT_LABELS, productLabel, timeAgo } from '../lib/solicitudes-ui'
 import { Crossfade, listState } from './crossfade'
@@ -61,11 +52,11 @@ function SolicitudTableRow({ item, onOpen }: { item: SolicitudListItem; onOpen: 
       role="button"
       tabIndex={0}
       data-help="solicitud-fila"
-      onClick={() => onOpen(item)}
+      onClick={e => openShared(e.currentTarget, () => onOpen(item))}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          onOpen(item)
+          openShared(e.currentTarget, () => onOpen(item))
         }
       }}
       className="group cursor-pointer focus-visible:bg-secondary/40 focus-visible:outline-none"
@@ -73,9 +64,7 @@ function SolicitudTableRow({ item, onOpen }: { item: SolicitudListItem; onOpen: 
       {/* Solicitante */}
       <Table.Td pl="md">
         <Group gap="sm" wrap="nowrap">
-          <ThemeIcon variant="light" color={online ? 'blue' : 'violet'} size={30} radius="sm">
-            {online ? <Zap className="size-4" /> : <ClipboardList className="size-4" />}
-          </ThemeIcon>
+          <SolicitudIcon kind={item.kind} />
           <div className="min-w-0">
             <Text size="sm" fw={600} truncate>
               {item.contactName}
@@ -301,7 +290,11 @@ export function SolicitudesView() {
         </Paper>
       </RequirePrincipal>
 
-      <SolicitudDialog target={target} onClose={() => setTarget(null)} />
+      <SolicitudDialog
+        target={target}
+        known={items.find(item => item.kind === target?.kind && item.id === target.id)}
+        onClose={() => setTarget(null)}
+      />
     </PageContainer>
   )
 }

@@ -35,6 +35,7 @@ import { InboxMessageText } from './inbox-message-text'
 import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
 import { useShownView } from '../hooks/use-shown-view'
+import { openShared } from '../lib/shared-element'
 import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -187,11 +188,11 @@ function ExpiredPolicyRow({
       aria-label={`Ver detalle de ${fullName}`}
       bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
       className="group cursor-pointer focus-visible:bg-(--mantine-primary-color-light) focus-visible:outline-none"
-      onClick={onSelect}
+      onClick={e => openShared(e.currentTarget, onSelect)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()
-          onSelect()
+          openShared(e.currentTarget, onSelect)
         }
       }}
     >
@@ -209,13 +210,13 @@ function ExpiredPolicyRow({
 
       <Table.Td pl={showingHidden ? 'md' : 'xs'}>
         <Group gap="sm" wrap="nowrap">
-          <Avatar size={30} radius="xl" color="violet" variant="light" className="shrink-0">
+          <Avatar size={30} radius="xl" color="violet" variant="light" data-shared="mark" className="shrink-0">
             <span className="text-[11px] font-semibold">
               {initials(policy.client.firstName, policy.client.lastName)}
             </span>
           </Avatar>
           <div className="min-w-0">
-            <Text size="sm" fw={500} truncate>
+            <Text size="sm" fw={500} truncate data-shared="name" className="w-fit max-w-full">
               {fullName}
             </Text>
             <Text size="xs" c="dimmed">
@@ -468,7 +469,7 @@ export function ExpiredPoliciesTab({
 }: {
   scope: CobranzasScopeQuery
   search: string
-  onSelectClient: (clientId: number) => void
+  onSelectClient: (client: ExpiredPolicy['client']) => void
 }) {
   const [showHidden, setShowHidden] = useState(false)
   const [sort, setSort] = useState<ExpiredPolicySort>(DEFAULT_COBRANZA_SORT)
@@ -688,7 +689,7 @@ export function ExpiredPoliciesTab({
                         selected={selectedIds.has(policy.id)}
                         busy={busyId === policy.id}
                         onToggle={() => toggle(policy.id)}
-                        onSelect={() => onSelectClient(policy.client.id)}
+                        onSelect={() => onSelectClient(policy.client)}
                         onHide={() => setToHide(policy)}
                         onUnhide={() => restore(policy)}
                       />
