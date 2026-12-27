@@ -13,6 +13,7 @@ import type {
   NoticeTextSending,
   NoticeTextStatus,
 } from '@/types/api/notice-texts'
+import { useLastPresent } from '../hooks/use-last-present'
 import { useNoticeText, useNoticeTextActions } from '../hooks/use-notice-text'
 import { renderMessage } from '../lib/campaigns-format'
 import { InboxMessageText } from './inbox-message-text'
@@ -175,6 +176,7 @@ function NoticeTextEditor({
   const [title, setTitle] = useState(savedTitle)
   const [body, setBody] = useState(savedBody)
   const [confirm, setConfirm] = useState<'save' | 'reset' | null>(null)
+  const shownConfirm = useLastPresent(confirm)
 
   const dirty = title.trim() !== savedTitle || body.trim() !== savedBody
   const error = !body.trim()
@@ -379,7 +381,7 @@ function NoticeTextEditor({
         size="md"
         title={
           <Text fw={600}>
-            {confirm === 'reset'
+            {shownConfirm === 'reset'
               ? ofNumber
                 ? 'Volver al texto general'
                 : 'Volver al texto de la plataforma'
@@ -388,7 +390,7 @@ function NoticeTextEditor({
         }
       >
         <Text size="sm" c="dimmed">
-          {confirm === 'reset'
+          {shownConfirm === 'reset'
             ? ofNumber
               ? 'Desde ahora este número manda el texto general de la organización y el suyo deja de usarse.'
               : 'Desde ahora los avisos salen con el texto de la plataforma (salvo los números con texto propio) y el general deja de usarse.'
@@ -398,8 +400,12 @@ function NoticeTextEditor({
           <Button type="button" variant="default" onClick={() => setConfirm(null)}>
             Cancelar
           </Button>
-          <Button type="button" onClick={confirm === 'reset' ? doReset : doSave}>
-            {confirm === 'reset' ? (ofNumber ? 'Volver al general' : 'Volver al original') : 'Guardar y mandar a Meta'}
+          <Button type="button" onClick={shownConfirm === 'reset' ? doReset : doSave}>
+            {shownConfirm === 'reset'
+              ? ofNumber
+                ? 'Volver al general'
+                : 'Volver al original'
+              : 'Guardar y mandar a Meta'}
           </Button>
         </Group>
       </Modal>

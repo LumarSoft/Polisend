@@ -20,6 +20,7 @@ import {
 import { pricingPlansService } from '@/services/pricing-plans.service'
 import type { CreatePlanRequest, FixedProductType, ProductPlan } from '@/types/api/pricing'
 import { useAuth } from '../context/auth-context'
+import { useLastPresent } from '../hooks/use-last-present'
 import { usePricingPlans } from '../hooks/use-pricing-plans'
 import { usePricingPlansActions } from '../hooks/use-pricing-plans-actions'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
@@ -111,6 +112,7 @@ export function PricingPlansSection({ canEdit }: { canEdit: boolean }) {
   const [form, setForm] = useState<FormState>(emptyForm('bolso'))
   // The plan whose delete is being confirmed.
   const [deleting, setDeleting] = useState<ProductPlan | null>(null)
+  const shownDeleting = useLastPresent(deleting)
 
   // Coverage type editing per product
   const [coverageDraft, setCoverageDraft] = useState<Record<string, CoverageType[]>>({})
@@ -457,7 +459,7 @@ export function PricingPlansSection({ canEdit }: { canEdit: boolean }) {
         onClose={() => setDeleting(null)}
         centered
         size="md"
-        title={<Text fw={600}>¿Eliminar el plan &quot;{deleting?.name}&quot;?</Text>}
+        title={<Text fw={600}>¿Eliminar el plan &quot;{shownDeleting?.name}&quot;?</Text>}
       >
         <Text size="sm" c="dimmed">
           Dejará de aparecer en el cotizador. Esta acción no se puede deshacer.

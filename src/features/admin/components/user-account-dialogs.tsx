@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { Button, Group, Loader, Modal, Text } from '@mantine/core'
 import type { NetworkUser } from '@/types/api/hierarchy'
 import { useNetworkUserActions } from '../hooks/use-hierarchy'
+import { useLastPresent } from '../hooks/use-last-present'
 import { useRole } from '../hooks/use-role'
 import { apiErrorMessage } from '../lib/api-error-message'
 import { roleLabel } from '../lib/roles'
@@ -23,6 +24,7 @@ export function DeleteUserDialog({ user, onClose }: TargetDialogProps) {
   const { removeUser } = useNetworkUserActions()
   const { isDeveloper } = useRole()
   const deleting = removeUser.isPending
+  const shown = useLastPresent(user)
   const deleteUser = (target: NetworkUser) =>
     removeUser.mutate(target.id, {
       onSuccess: () => {
@@ -42,8 +44,8 @@ export function DeleteUserDialog({ user, onClose }: TargetDialogProps) {
       title={<Text fw={600}>¿Eliminar usuario?</Text>}
     >
       <Text size="sm" c="dimmed">
-        {who(user)} ({user ? `${roleLabel(shownRole(user))} de ${user.principal.name}` : ''}) deja de entrar al panel en
-        el acto. Si después lo volvés a dar de alta con el mismo correo, te vamos a ofrecer restaurarlo.
+        {who(shown)} ({shown ? `${roleLabel(shownRole(shown))} de ${shown.principal.name}` : ''}) deja de entrar al
+        panel en el acto. Si después lo volvés a dar de alta con el mismo correo, te vamos a ofrecer restaurarlo.
         {isDeveloper && ' Los SuperAdmin y los Owners de su principal reciben un aviso.'}
       </Text>
       <Group justify="flex-end" gap="xs" mt="lg">

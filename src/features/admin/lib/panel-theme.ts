@@ -76,6 +76,32 @@ export function applyPanelTheme(palette: PanelPaletteId, dark: boolean): void {
   root.style.colorScheme = dark ? 'dark' : 'light'
 }
 
+// Set on <html> while the theme fades; its rules are in «Crossfade between screens» (panel.css).
+const THEME_FADE_ATTRIBUTE = 'data-theme-fade'
+
+let currentFade: ViewTransition | null = null
+
+// The whole page fades from the old colours to the new ones instead of repainting piece by piece. `update` has to leave
+// the new theme on screen before it returns. A browser without view transitions changes at once.
+export function fadePanelTheme(update: () => void): void {
+  if (typeof document.startViewTransition !== 'function') {
+    update()
+    return
+  }
+  const root = document.documentElement
+  root.setAttribute(THEME_FADE_ATTRIBUTE, '')
+  const fade = document.startViewTransition(update)
+  currentFade = fade
+  // Rejects when another change cuts this one short, which is fine: the last theme is the one that stays.
+  fade.ready.catch(() => {})
+  const end = () => {
+    if (currentFade !== fade) return
+    currentFade = null
+    root.removeAttribute(THEME_FADE_ATTRIBUTE)
+  }
+  fade.finished.then(end, end)
+}
+
 // Leaving the panel (e.g. to the public site) must not carry its theme along.
 export function clearPanelTheme(): void {
   const root = document.documentElement

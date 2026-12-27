@@ -4,12 +4,14 @@ import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNo
 import Link from 'next/link'
 import { AlertCircle, CheckCircle2, Eye, EyeOff, Link2Off, Loader2, Lock, Mail, RotateCw } from 'lucide-react'
 import { toast } from 'sonner'
-import { Alert, Button, Group, Loader, Paper, PasswordInput, Text, TextInput, ThemeIcon, Title } from '@mantine/core'
+import { Alert, Button, Center, Loader, Paper, PasswordInput, Text, TextInput, ThemeIcon, Title } from '@mantine/core'
 import { BrandMark } from '@/components/brand-mark'
 import type { PasswordSetupInfo } from '@/types/api/password-setup'
 import { SESSION_ENDED_TOAST_ID, useAuth } from '../context/auth-context'
 import { useAccountActivation } from '../hooks/use-account-activation'
 import { dropLinkTokenFromUrl, readLinkToken } from '../lib/link-token'
+import { CenteredColumn } from './centered-column'
+import { Crossfade } from './crossfade'
 
 const MIN_PASSWORD_LENGTH = 6
 const INVALID_LINK_MESSAGE = 'El enlace no es válido o ya venció. Pedí uno nuevo a quien administra tu cuenta.'
@@ -58,13 +60,15 @@ export function ActivateAccountView() {
   }, [sessionCleared])
 
   const { state } = activation
+  const loading = token === undefined || !sessionCleared || state.kind === 'loading'
   return (
-    <div className="flex min-h-svh items-center justify-center bg-canvas px-5 py-16">
-      <div className="w-full max-w-[420px]">
-        {token === undefined || !sessionCleared || state.kind === 'loading' ? (
-          <Group justify="center">
+    <CenteredColumn className="max-w-[420px]">
+      <Crossfade swapKey={loading ? 'loading' : state.kind}>
+        {loading ? (
+          // About as tall as the form, so the page stays put when it shows.
+          <Center mih={480}>
             <Loader size="sm" />
-          </Group>
+          </Center>
         ) : state.kind === 'missing' || state.kind === 'invalid' ? (
           <Notice icon={<Link2Off className="size-5" />} title="Este enlace ya no sirve">
             <p>{INVALID_LINK_MESSAGE}</p>
@@ -108,8 +112,8 @@ export function ActivateAccountView() {
             onSubmit={activation.submit}
           />
         )}
-      </div>
-    </div>
+      </Crossfade>
+    </CenteredColumn>
   )
 }
 

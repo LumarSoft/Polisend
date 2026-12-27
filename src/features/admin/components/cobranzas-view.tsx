@@ -43,6 +43,7 @@ import { ExpiredPoliciesTab } from './expired-policies-tab'
 import { useUrlTab } from '../hooks/use-panel-link'
 import { AskAssistantButton } from './assistant-launcher'
 import { Crossfade, listState } from './crossfade'
+import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -375,11 +376,12 @@ export function CobranzasView() {
 
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const tenantEnabled = useTenantQueriesEnabled()
-  const { data, isLoading, isError, isFetching } = useCobranzas(
+  const { data, isLoading, isError, isFetching, isPlaceholderData } = useCobranzas(
     { search, status: filter, sort, ...scope, paymentMethod: paymentMethod || undefined, page, pageSize: PAGE_SIZE },
     tenantEnabled,
   )
   const { data: stats } = useCobranzasStats({ ...scope, paymentMethod: paymentMethod || undefined }, tenantEnabled)
+  const shown = useShownView({ filter, sort, scope, paymentMethod, page }, isPlaceholderData)
 
   const rows = data?.data ?? []
   const total = data?.total ?? 0
@@ -503,28 +505,32 @@ export function CobranzasView() {
                     }
                   />
                 ) : (
-                  <Paper withBorder radius="md" className="overflow-hidden">
-                    <Table.ScrollContainer minWidth={640}>
-                      <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-                        <Table.Thead className="bg-secondary/40">
-                          <Table.Tr className={COBRANZAS_HEAD_ROW}>
-                            <Table.Th pl="md">Asegurado</Table.Th>
-                            <Table.Th className="hidden lg:table-cell">Pólizas</Table.Th>
-                            <Table.Th>Estado de deuda</Table.Th>
-                            <Table.Th ta="right">Monto</Table.Th>
-                            <Table.Th pr="md" ta="right">
-                              Contacto
-                            </Table.Th>
-                          </Table.Tr>
-                        </Table.Thead>
-                        <Table.Tbody className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-                          {rows.map(client => (
-                            <CobranzaRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
-                          ))}
-                        </Table.Tbody>
-                      </Table>
-                    </Table.ScrollContainer>
-                  </Paper>
+                  <Crossfade swapKey={shown.key}>
+                    <Paper withBorder radius="md" className="overflow-hidden">
+                      <Table.ScrollContainer minWidth={640}>
+                        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                          <Table.Thead className="bg-secondary/40">
+                            <Table.Tr className={COBRANZAS_HEAD_ROW}>
+                              <Table.Th pl="md">Asegurado</Table.Th>
+                              <Table.Th className="hidden lg:table-cell">Pólizas</Table.Th>
+                              <Table.Th>Estado de deuda</Table.Th>
+                              <Table.Th ta="right">Monto</Table.Th>
+                              <Table.Th pr="md" ta="right">
+                                Contacto
+                              </Table.Th>
+                            </Table.Tr>
+                          </Table.Thead>
+                          <Table.Tbody
+                            className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+                          >
+                            {rows.map(client => (
+                              <CobranzaRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
+                            ))}
+                          </Table.Tbody>
+                        </Table>
+                      </Table.ScrollContainer>
+                    </Paper>
+                  </Crossfade>
                 )}
 
                 {!isLoading && !isError && total > 0 && (

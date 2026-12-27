@@ -13,6 +13,7 @@ import { useHierarchyPrincipals, useNetworkTree, useNetworkUsers } from '../hook
 import { setUrlParams, useLinkedId, useUrlTab } from '../hooks/use-panel-link'
 import { useProfile } from '../hooks/use-profile'
 import { useRole } from '../hooks/use-role'
+import { useShownView } from '../hooks/use-shown-view'
 import { useSupport } from '../context/support-context'
 import { NO_ZONE, zoneKeyOf } from '../lib/network'
 import { USERS_GROUP_PARAM, USERS_NEW_PARAM, USERS_NEW_SUPERADMIN, USERS_PRINCIPAL_PARAM } from '../lib/network-links'
@@ -215,16 +216,19 @@ function UsersScreen() {
     ...(withReadOnly ? { includeReadOnly: true } : {}),
   }
   const usersQuery = useNetworkUsers(query)
+  // The answer comes narrowed by the API and is narrowed again here: the rows on screen keep the filters they came with.
+  const shown = useShownView({ filter, role, twoFactor, withReadOnly }, usersQuery.isPlaceholderData)
   const headingOf = (user: NetworkUser) =>
     userHeading(
       user,
       principals.find(p => p.id === user.principal.id),
     )
   const users = sortByPrincipal(
-    narrowUsers(usersQuery.data?.filter(isManagedUser), filter, principals)?.filter(
+    narrowUsers(usersQuery.data?.filter(isManagedUser), shown.view.filter, principals)?.filter(
       user =>
         // By the role shown: a zone's SuperAdmin of groups is an Admin for the API, so the role is filtered here.
-        (!role || shownRole(user) === role) && (twoFactor === ALL || user.twoFactorEnabled === (twoFactor === 'con')),
+        (!shown.view.role || shownRole(user) === shown.view.role) &&
+        (shown.view.twoFactor === ALL || user.twoFactorEnabled === (shown.view.twoFactor === 'con')),
     ),
     headingOf,
   )
@@ -240,7 +244,7 @@ function UsersScreen() {
     filtered || role || search || twoFactor !== ALL
       ? 'Ningún usuario coincide con los filtros.'
       : 'Todavía no hay usuarios.'
-  const readOnlyUsers = withReadOnly
+  const readOnlyUsers = shown.view.withReadOnly
     ? (usersQuery.data ?? []).filter(isReadOnlyUser).filter(user => matchesSearch(user, search))
     : []
 
@@ -398,6 +402,8 @@ function UsersScreen() {
 
             <NetworkUsersTable
               users={users}
+              viewKey={shown.key}
+              isStale={usersQuery.isPlaceholderData}
               isLoading={usersQuery.isLoading}
               isError={usersQuery.isError}
               selfId={profile?.id ?? null}

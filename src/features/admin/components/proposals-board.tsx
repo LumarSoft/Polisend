@@ -7,6 +7,8 @@ import { Button, Group, Paper, Text, TextInput, Textarea } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { useListPage } from '../hooks/use-list-page'
 import { useCreateProposal, useProposals } from '../hooks/use-proposals'
+import { useShownView } from '../hooks/use-shown-view'
+import { Crossfade, listState } from './crossfade'
 import { ListPagination } from './list-pagination'
 import { ProposalCard } from './proposal-card'
 import { PanelState } from './panel-ui'
@@ -108,8 +110,9 @@ export function ProposalForm({ onCreated, screen, bare = false, toastAction }: P
 /** The organization's shared board: propose, and see every proposal with its status and Lumar's answer. */
 export function ProposalsBoard() {
   const { page, goTo, reset, keepWithin, topRef } = useListPage()
-  const { data: result, isLoading, isError, isFetching } = useProposals({ page, pageSize: PAGE_SIZE })
+  const { data: result, isLoading, isError, isPlaceholderData } = useProposals({ page, pageSize: PAGE_SIZE })
   keepWithin(result?.totalPages)
+  const shown = useShownView({ page }, isPlaceholderData)
 
   return (
     <div className="flex flex-col gap-4">
@@ -120,28 +123,34 @@ export function ProposalsBoard() {
       {/* A new proposal goes first, so show the first page where it landed. */}
       <ProposalForm onCreated={reset} />
 
-      {isLoading && <PanelState kind="loading" skeleton="rows" />}
-      {isError && <PanelState kind="error" title="No se pudieron cargar las propuestas." />}
-      {result && result.total === 0 && <PanelState kind="empty" title="Todavía no hay propuestas. ¡Sé el primero!" />}
-      <div
-        ref={topRef}
-        className={cn('flex scroll-mt-20 flex-col gap-3 transition-opacity', isFetching && !isLoading && 'opacity-60')}
-      >
-        {result?.data.map(proposal => (
-          <ProposalCard key={proposal.id} proposal={proposal} />
-        ))}
+      <div ref={topRef} className="scroll-mt-20">
+        <Crossfade swapKey={listState({ isLoading, isError, isEmpty: result?.total === 0 })}>
+          {isLoading && <PanelState kind="loading" skeleton="rows" />}
+          {isError && <PanelState kind="error" title="No se pudieron cargar las propuestas." />}
+          {result && result.total === 0 && (
+            <PanelState kind="empty" title="Todavía no hay propuestas. ¡Sé el primero!" />
+          )}
+          <Crossfade swapKey={shown.key}>
+            <div className={cn('flex flex-col gap-3 transition-opacity', isPlaceholderData && 'opacity-60')}>
+              {result?.data.map(proposal => (
+                <ProposalCard key={proposal.id} proposal={proposal} />
+              ))}
+            </div>
+          </Crossfade>
+          {result && (
+            <ListPagination
+              page={result.page}
+              pageSize={result.pageSize}
+              total={result.total}
+              totalPages={result.totalPages}
+              noun={['propuesta', 'propuestas']}
+              onPageChange={goTo}
+              disabled={isPlaceholderData}
+              className="mt-4"
+            />
+          )}
+        </Crossfade>
       </div>
-      {result && (
-        <ListPagination
-          page={result.page}
-          pageSize={result.pageSize}
-          total={result.total}
-          totalPages={result.totalPages}
-          noun={['propuesta', 'propuestas']}
-          onPageChange={goTo}
-          disabled={isFetching}
-        />
-      )}
     </div>
   )
 }

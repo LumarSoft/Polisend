@@ -18,6 +18,8 @@ import { Alert, Anchor, Button, Paper, PasswordInput, Text, TextInput, ThemeIcon
 import { BrandMark } from '@/components/brand-mark'
 import { readRememberedLoginEmail } from '../hooks/use-login'
 import { usePasswordReset } from '../hooks/use-password-reset'
+import { CenteredColumn } from './centered-column'
+import { Crossfade } from './crossfade'
 
 const MIN_PASSWORD_LENGTH = 6
 const CODE_LENGTH = 6
@@ -38,28 +40,26 @@ export function PasswordResetView() {
   const { step } = reset
 
   return (
-    <div className="flex min-h-svh items-center justify-center bg-canvas px-5 py-16">
-      <div className="w-full max-w-[420px]">
+    <CenteredColumn className="max-w-[420px]">
+      <BrandMark size={44} className="mx-auto mb-4 rounded-xl" />
+      <Crossfade swapKey={step.kind}>
         {step.kind === 'done' ? (
-          <div className="text-center">
-            <BrandMark size={44} className="mx-auto mb-4 rounded-xl" />
-            <Paper withBorder radius="md" p="lg" shadow="md">
-              <ThemeIcon variant="light" color="green" size={40} radius="xl" mx="auto" mb="sm">
-                <CheckCircle2 className="size-5" />
-              </ThemeIcon>
-              <Title order={1} fz={18} fw={600} className="leading-tight">
-                Listo, ya podés iniciar sesión
-              </Title>
-              <Text size="sm" c="dimmed" mt="xs" className="leading-relaxed">
-                Ingresá con <span className="font-medium text-foreground">{step.email}</span> y tu contraseña nueva. Las
-                sesiones que tenías abiertas se cerraron. Si tenés la verificación en dos pasos activa, el ingreso te
-                pide el código de tu app como siempre.
-              </Text>
-              <Button component={Link} href="/admin/login" fullWidth size="md" mt="md">
-                Ir a iniciar sesión
-              </Button>
-            </Paper>
-          </div>
+          <Paper withBorder radius="md" p="lg" shadow="md" ta="center">
+            <ThemeIcon variant="light" color="green" size={40} radius="xl" mx="auto" mb="sm">
+              <CheckCircle2 className="size-5" />
+            </ThemeIcon>
+            <Title order={1} fz={18} fw={600} className="leading-tight">
+              Listo, ya podés iniciar sesión
+            </Title>
+            <Text size="sm" c="dimmed" mt="xs" className="leading-relaxed">
+              Ingresá con <span className="font-medium text-foreground">{step.email}</span> y tu contraseña nueva. Las
+              sesiones que tenías abiertas se cerraron. Si tenés la verificación en dos pasos activa, el ingreso te pide
+              el código de tu app como siempre.
+            </Text>
+            <Button component={Link} href="/admin/login" fullWidth size="md" mt="md">
+              Ir a iniciar sesión
+            </Button>
+          </Paper>
         ) : (
           <>
             <Header
@@ -100,15 +100,14 @@ export function PasswordResetView() {
             </Text>
           </>
         )}
-      </div>
-    </div>
+      </Crossfade>
+    </CenteredColumn>
   )
 }
 
 function Header({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <div className="mb-6 text-center">
-      <BrandMark size={44} className="mx-auto mb-4 rounded-xl" />
       <Text size="xs" c="dimmed" mb={6}>
         Polisend · Panel de administración
       </Text>

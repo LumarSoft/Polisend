@@ -33,6 +33,8 @@ import { formatCalendarDay, formatDate, initials, policyName, RISK_LABELS, RiskI
 import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
 import { InboxMessageText } from './inbox-message-text'
 import { Crossfade, listState } from './crossfade'
+import { useLastPresent } from '../hooks/use-last-present'
+import { useShownView } from '../hooks/use-shown-view'
 import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -345,6 +347,7 @@ function HideDialog({
   onClose: () => void
 }) {
   const [reason, setReason] = useState('')
+  const shown = useLastPresent(policy)
   const close = () => {
     setReason('')
     onClose()
@@ -360,8 +363,8 @@ function HideDialog({
       title={<Text fw={600}>Ocultar póliza vencida</Text>}
     >
       <Text size="sm" c="dimmed">
-        {policy
-          ? `La póliza ${policy.certificateNumber} de ${policy.client.firstName} ${policy.client.lastName} sale de la lista. Podés volver a verla en "Ocultas".`
+        {shown
+          ? `La póliza ${shown.certificateNumber} de ${shown.client.firstName} ${shown.client.lastName} sale de la lista. Podés volver a verla en "Ocultas".`
           : ''}
       </Text>
       <Group gap={6} mt="md">
@@ -412,7 +415,8 @@ function SendDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
-  const sample = policies[0]
+  const shown = useLastPresent(policies.length > 0 ? policies : null) ?? policies
+  const sample = shown[0]
   return (
     <Modal
       opened={policies.length > 0}
@@ -423,7 +427,7 @@ function SendDialog({
       size={512}
       title={
         <Text fw={600}>
-          {policies.length === 1 ? 'Enviar 1 aviso por WhatsApp' : `Enviar ${policies.length} avisos por WhatsApp`}
+          {shown.length === 1 ? 'Enviar 1 aviso por WhatsApp' : `Enviar ${shown.length} avisos por WhatsApp`}
         </Text>
       }
     >
@@ -476,7 +480,7 @@ export function ExpiredPoliciesTab({
   const { data: profile } = useProfile()
   const orgName = profile?.organization?.displayName ?? profile?.organization?.name ?? 'tu productor de seguros'
 
-  const { data, isLoading, isError, isFetching } = useExpiredPolicies({
+  const { data, isLoading, isError, isPlaceholderData } = useExpiredPolicies({
     ...scope,
     search,
     hidden: showHidden,
@@ -484,6 +488,9 @@ export function ExpiredPoliciesTab({
     page,
     pageSize: PAGE_SIZE,
   })
+  // «Ocultas» changes the columns and actions of the rows: each list is drawn with its own.
+  const shown = useShownView({ scope, hidden: showHidden, sort, page }, isPlaceholderData)
+  const hiddenRows = shown.view.hidden
   const { hide, unhide, send, mark } = useExpiredPolicyActions()
   const notices = usePlanFeature('expiry_notices')
 
@@ -644,51 +651,53 @@ export function ExpiredPoliciesTab({
             }
           />
         ) : (
-          <Paper withBorder radius="md" className="overflow-hidden">
-            <Table.ScrollContainer minWidth={720}>
-              <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-                <Table.Thead className="bg-secondary/40">
-                  <Table.Tr className={COBRANZAS_HEAD_ROW}>
-                    {!showHidden && (
-                      <Table.Th data-help="vencidas-tildar" w={40} pl="md" pr={0}>
-                        <Checkbox
-                          size="xs"
-                          checked={allSelected}
-                          disabled={selectable.length === 0}
-                          onChange={toggleAll}
-                          aria-label="Elegir todas las pólizas de la página"
-                        />
+          <Crossfade swapKey={shown.key}>
+            <Paper withBorder radius="md" className="overflow-hidden">
+              <Table.ScrollContainer minWidth={720}>
+                <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                  <Table.Thead className="bg-secondary/40">
+                    <Table.Tr className={COBRANZAS_HEAD_ROW}>
+                      {!hiddenRows && (
+                        <Table.Th data-help="vencidas-tildar" w={40} pl="md" pr={0}>
+                          <Checkbox
+                            size="xs"
+                            checked={allSelected}
+                            disabled={selectable.length === 0}
+                            onChange={toggleAll}
+                            aria-label="Elegir todas las pólizas de la página"
+                          />
+                        </Table.Th>
+                      )}
+                      <Table.Th pl={hiddenRows ? 'md' : 'xs'}>Asegurado</Table.Th>
+                      <Table.Th>Póliza</Table.Th>
+                      <Table.Th>Venció</Table.Th>
+                      <Table.Th className="hidden lg:table-cell">Medio de pago</Table.Th>
+                      <Table.Th className="hidden md:table-cell">Aviso</Table.Th>
+                      <Table.Th pr="md" ta="right">
+                        Acciones
                       </Table.Th>
-                    )}
-                    <Table.Th pl={showHidden ? 'md' : 'xs'}>Asegurado</Table.Th>
-                    <Table.Th>Póliza</Table.Th>
-                    <Table.Th>Venció</Table.Th>
-                    <Table.Th className="hidden lg:table-cell">Medio de pago</Table.Th>
-                    <Table.Th className="hidden md:table-cell">Aviso</Table.Th>
-                    <Table.Th pr="md" ta="right">
-                      Acciones
-                    </Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-                  {rows.map(policy => (
-                    <ExpiredPolicyRow
-                      key={policy.id}
-                      policy={policy}
-                      orgName={orgName}
-                      showingHidden={showHidden}
-                      selected={selectedIds.has(policy.id)}
-                      busy={busyId === policy.id}
-                      onToggle={() => toggle(policy.id)}
-                      onSelect={() => onSelectClient(policy.client.id)}
-                      onHide={() => setToHide(policy)}
-                      onUnhide={() => restore(policy)}
-                    />
-                  ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
-          </Paper>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                    {rows.map(policy => (
+                      <ExpiredPolicyRow
+                        key={policy.id}
+                        policy={policy}
+                        orgName={orgName}
+                        showingHidden={hiddenRows}
+                        selected={selectedIds.has(policy.id)}
+                        busy={busyId === policy.id}
+                        onToggle={() => toggle(policy.id)}
+                        onSelect={() => onSelectClient(policy.client.id)}
+                        onHide={() => setToHide(policy)}
+                        onUnhide={() => restore(policy)}
+                      />
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </Table.ScrollContainer>
+            </Paper>
+          </Crossfade>
         )}
 
         {!isLoading && !isError && total > 0 && (

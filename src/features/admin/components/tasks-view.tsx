@@ -18,6 +18,8 @@ import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
 import { useUrlTab } from '../hooks/use-panel-link'
 import { Crossfade, listState } from './crossfade'
+import { useLastPresent } from '../hooks/use-last-present'
+import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** The «everyone» option of the person filter, which the state keeps as ''. */
@@ -46,6 +48,7 @@ export function TasksView() {
   const [personId, setPersonId] = useState<number | ''>('')
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const shownDeleteTarget = useLastPresent(deleteTarget)
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const tenantEnabled = useTenantQueriesEnabled()
   const { data: tasks, isLoading, isError } = useTasks({ view, status }, tenantEnabled)
@@ -53,6 +56,8 @@ export function TasksView() {
   const { data: stats } = useTaskStats(tenantEnabled)
   const { remove } = useTaskActions()
   const newIds = useTaskVisit(tasks, view === 'mine' && status === 'open')
+
+  const shown = useShownView({ view, status, personId })
 
   const visible = (tasks ?? []).filter(task => view === 'mine' || personId === '' || task.assignedTo.id === personId)
   // A new task goes to whoever is being looked at, else to someone else of the office (never to an Owner, who is not
@@ -179,19 +184,21 @@ export function TasksView() {
                 }
               />
             ) : (
-              <ul className="divide-y divide-line-2">
-                {visible.map(task => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    isNew={view === 'mine' && (newIds.has(task.id) || task.seenAt === null)}
-                    unseenByAssignee={view !== 'mine' && task.seenAt === null && task.assignedTo.id !== profile?.id}
-                    canDelete={task.createdBy.id === profile?.id || canManageOrg}
-                    onEdit={() => setEditing(task)}
-                    onDelete={() => setDeleteTarget(task)}
-                  />
-                ))}
-              </ul>
+              <Crossfade swapKey={shown.key}>
+                <ul className="divide-y divide-line-2">
+                  {visible.map(task => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      isNew={view === 'mine' && (newIds.has(task.id) || task.seenAt === null)}
+                      unseenByAssignee={view !== 'mine' && task.seenAt === null && task.assignedTo.id !== profile?.id}
+                      canDelete={task.createdBy.id === profile?.id || canManageOrg}
+                      onEdit={() => setEditing(task)}
+                      onDelete={() => setDeleteTarget(task)}
+                    />
+                  ))}
+                </ul>
+              </Crossfade>
             )}
           </Crossfade>
         </Paper>
@@ -217,7 +224,7 @@ export function TasksView() {
         title={<Text fw={600}>¿Eliminar esta tarea?</Text>}
       >
         <Text size="sm" c="dimmed">
-          Se eliminará «{deleteTarget?.title}» con sus respuestas. Si ya está resuelta, mejor marcala como hecha.
+          Se eliminará «{shownDeleteTarget?.title}» con sus respuestas. Si ya está resuelta, mejor marcala como hecha.
         </Text>
         <Group justify="flex-end" gap="xs" mt="lg">
           <Button variant="default" onClick={() => setDeleteTarget(null)} disabled={remove.isPending}>

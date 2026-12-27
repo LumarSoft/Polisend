@@ -21,6 +21,7 @@ import {
 } from '@mantine/core'
 import type { PlatformOwner, PlatformZone } from '@/types/api/platform'
 import { useNetworkUsers } from '../hooks/use-hierarchy'
+import { useLastPresent } from '../hooks/use-last-present'
 import { useOrganizations } from '../hooks/use-organizations'
 import { usePlatformOwnerActions } from '../hooks/use-platform-structure'
 import { apiErrorMessage } from '../lib/api-error-message'
@@ -331,6 +332,7 @@ export function EditOwnerDialog({
   onOpenChange: (open: boolean) => void
   zones: PlatformZone[]
 }) {
+  const shown = useLastPresent(owner)
   return (
     <Modal
       opened={owner !== null}
@@ -342,7 +344,7 @@ export function EditOwnerDialog({
       <Text size="sm" c="dimmed" mb="md">
         Su nombre y las zonas que maneja.
       </Text>
-      {owner && <EditOwnerForm owner={owner} zones={zones} onDone={() => onOpenChange(false)} />}
+      {shown && <EditOwnerForm owner={shown} zones={zones} onDone={() => onOpenChange(false)} />}
     </Modal>
   )
 }

@@ -43,6 +43,7 @@ import { AseguradoSheet } from './asegurado-sheet'
 import { BlockedClaimBadge } from './blocked-claim-badge'
 import { inboxConversationHref } from './inbox-view'
 import { Crossfade, listState } from './crossfade'
+import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 const categories = Object.keys(MATTER_LABELS) as MatterCategory[]
@@ -82,7 +83,7 @@ export function NovedadesView() {
     data: page,
     isLoading,
     isError,
-    isFetching,
+    isPlaceholderData,
   } = useNovedades(
     {
       category: category || undefined,
@@ -98,6 +99,7 @@ export function NovedadesView() {
     tenantEnabled,
   )
   const { data: stats } = useNovedadesStats(scope, tenantEnabled)
+  const shown = useShownView({ category, paymentProof, status, sinceVisit, scope, page: pageNumber }, isPlaceholderData)
   const { markRead, updateMatter, clearAll } = useNovedadesActions()
 
   useEffect(() => {
@@ -273,99 +275,102 @@ export function NovedadesView() {
             ) : !page?.data.length ? (
               <PanelState kind="empty" bare title="No hay asuntos que coincidan con estos filtros." />
             ) : (
-              <ul className="divide-y divide-line-2">
-                {page.data.map(matter => (
-                  <li
-                    key={matter.id}
-                    className={cn('flex flex-wrap items-start gap-4 px-4 py-3', !matter.readAt && 'bg-ember-soft/25')}
-                  >
-                    <div className="min-w-0 flex-1 basis-64">
-                      <UnstyledButton
-                        onClick={() => handleOpen(matter)}
-                        className="text-left text-[14px] font-semibold text-ink hover:text-ember-2"
-                      >
-                        {!matter.readAt && (
-                          <span className="mr-2 inline-block size-2 rounded-full bg-ember-2" aria-label="No leído" />
+              <Crossfade swapKey={shown.key}>
+                <ul className={cn('divide-y divide-line-2 transition-opacity', isPlaceholderData && 'opacity-60')}>
+                  {page.data.map(matter => (
+                    <li
+                      key={matter.id}
+                      className={cn('flex flex-wrap items-start gap-4 px-4 py-3', !matter.readAt && 'bg-ember-soft/25')}
+                    >
+                      <div className="min-w-0 flex-1 basis-64">
+                        <UnstyledButton
+                          onClick={() => handleOpen(matter)}
+                          className="text-left text-[14px] font-semibold text-ink hover:text-ember-2"
+                        >
+                          {!matter.readAt && (
+                            <span className="mr-2 inline-block size-2 rounded-full bg-ember-2" aria-label="No leído" />
+                          )}
+                          {matter.title}
+                        </UnstyledButton>
+                        {(matter.blockedClaimReason || matter.paymentProofAt) && (
+                          <Group gap={6} mt={6}>
+                            {matter.blockedClaimReason && <BlockedClaimBadge reason={matter.blockedClaimReason} />}
+                            {matter.paymentProofAt && <PaymentProofBadge at={matter.paymentProofAt} />}
+                          </Group>
                         )}
-                        {matter.title}
-                      </UnstyledButton>
-                      {(matter.blockedClaimReason || matter.paymentProofAt) && (
-                        <Group gap={6} mt={6}>
-                          {matter.blockedClaimReason && <BlockedClaimBadge reason={matter.blockedClaimReason} />}
-                          {matter.paymentProofAt && <PaymentProofBadge at={matter.paymentProofAt} />}
-                        </Group>
-                      )}
-                      <Text
-                        size="sm"
-                        c="dimmed"
-                        mt={4}
-                        maw={672}
-                        lineClamp={3}
-                        className="break-words whitespace-pre-wrap"
-                      >
-                        {matter.body || 'Pidió atención de un asesor. Revisar la conversación para precisar el motivo.'}
-                      </Text>
-                      <Group gap="sm" mt={8} className="text-[11.5px] text-muted-foreground">
-                        <span>
-                          Recibido:{' '}
-                          <span className="font-mono tabular-nums">
-                            {formatDate(matter.createdAt)} ·{' '}
-                            {new Date(matter.createdAt).toLocaleTimeString('es-AR', {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
+                        <Text
+                          size="sm"
+                          c="dimmed"
+                          mt={4}
+                          maw={672}
+                          lineClamp={3}
+                          className="break-words whitespace-pre-wrap"
+                        >
+                          {matter.body ||
+                            'Pidió atención de un asesor. Revisar la conversación para precisar el motivo.'}
+                        </Text>
+                        <Group gap="sm" mt={8} className="text-[11.5px] text-muted-foreground">
+                          <span>
+                            Recibido:{' '}
+                            <span className="font-mono tabular-nums">
+                              {formatDate(matter.createdAt)} ·{' '}
+                              {new Date(matter.createdAt).toLocaleTimeString('es-AR', {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </span>
                           </span>
-                        </span>
-                        {matter.client && (
-                          <UnstyledButton
-                            onClick={() => setSelectedClientId(matter.client!.id)}
-                            className="text-[11.5px] text-muted-foreground hover:text-ember-2"
-                          >
-                            DNI <span className="font-mono tabular-nums">{matter.client.dni}</span>
-                          </UnstyledButton>
-                        )}
-                        {matter.status === 'resolved' && (
-                          <Text span size="xs" c="green" fw={500}>
-                            Resuelto
-                          </Text>
+                          {matter.client && (
+                            <UnstyledButton
+                              onClick={() => setSelectedClientId(matter.client!.id)}
+                              className="text-[11.5px] text-muted-foreground hover:text-ember-2"
+                            >
+                              DNI <span className="font-mono tabular-nums">{matter.client.dni}</span>
+                            </UnstyledButton>
+                          )}
+                          {matter.status === 'resolved' && (
+                            <Text span size="xs" c="green" fw={500}>
+                              Resuelto
+                            </Text>
+                          )}
+                        </Group>
+                      </div>
+                      <Group gap="xs">
+                        <Select
+                          aria-label={`Categoría de ${matter.title}`}
+                          size="xs"
+                          w={150}
+                          data={CATEGORY_OPTIONS}
+                          allowDeselect={false}
+                          value={matter.category}
+                          disabled={updateMatter.isPending}
+                          onChange={value => value && changeMatter(matter.id, { category: value as MatterCategory })}
+                        />
+                        <Select
+                          data-help="asunto-estado"
+                          aria-label={`Estado de ${matter.title}`}
+                          size="xs"
+                          w={130}
+                          data={STATUS_OPTIONS}
+                          allowDeselect={false}
+                          value={matter.status}
+                          disabled={updateMatter.isPending}
+                          onChange={value => value && changeMatter(matter.id, { status: value as MatterStatus })}
+                        />
+                        {matter.type !== 'triunfo' && (
+                          <Button size="xs" variant="default" onClick={() => handleOpen(matter)}>
+                            {matter.type === 'handoff' || matter.type === 'baja_poliza'
+                              ? 'Ver chat'
+                              : matter.type === 'plan'
+                                ? 'Ver facturación'
+                                : 'Ver detalle'}
+                          </Button>
                         )}
                       </Group>
-                    </div>
-                    <Group gap="xs">
-                      <Select
-                        aria-label={`Categoría de ${matter.title}`}
-                        size="xs"
-                        w={150}
-                        data={CATEGORY_OPTIONS}
-                        allowDeselect={false}
-                        value={matter.category}
-                        disabled={updateMatter.isPending}
-                        onChange={value => value && changeMatter(matter.id, { category: value as MatterCategory })}
-                      />
-                      <Select
-                        data-help="asunto-estado"
-                        aria-label={`Estado de ${matter.title}`}
-                        size="xs"
-                        w={130}
-                        data={STATUS_OPTIONS}
-                        allowDeselect={false}
-                        value={matter.status}
-                        disabled={updateMatter.isPending}
-                        onChange={value => value && changeMatter(matter.id, { status: value as MatterStatus })}
-                      />
-                      {matter.type !== 'triunfo' && (
-                        <Button size="xs" variant="default" onClick={() => handleOpen(matter)}>
-                          {matter.type === 'handoff' || matter.type === 'baja_poliza'
-                            ? 'Ver chat'
-                            : matter.type === 'plan'
-                              ? 'Ver facturación'
-                              : 'Ver detalle'}
-                        </Button>
-                      )}
-                    </Group>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+              </Crossfade>
             )}
           </Crossfade>
           <Group justify="space-between" gap="xs" p="sm" className="border-t border-line-2">
@@ -378,7 +383,7 @@ export function NovedadesView() {
               <Button
                 size="xs"
                 variant="default"
-                disabled={pageNumber === 1 || isFetching}
+                disabled={pageNumber === 1 || isPlaceholderData}
                 onClick={() => setPageNumber(n => n - 1)}
               >
                 Anterior
@@ -386,7 +391,7 @@ export function NovedadesView() {
               <Button
                 size="xs"
                 variant="default"
-                disabled={!page || pageNumber >= page.totalPages || isFetching}
+                disabled={!page || pageNumber >= page.totalPages || isPlaceholderData}
                 onClick={() => setPageNumber(n => n + 1)}
               >
                 Siguiente

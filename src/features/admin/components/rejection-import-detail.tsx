@@ -9,8 +9,10 @@ import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { Rejection } from '@/types/api/rejections'
 import { usePlanFeature } from '../hooks/use-billing'
+import { useLastPresent } from '../hooks/use-last-present'
 import { useRejectionActions, useRejectionImport } from '../hooks/use-rejections'
 import { useRejectionSelection } from '../hooks/use-rejection-selection'
+import { useWhileOpen } from '../hooks/use-while-open'
 import {
   deliveryNote,
   formatDay,
@@ -24,6 +26,7 @@ import {
   summarize,
 } from '../lib/rejections-format'
 import { personName } from '../lib/tasks-format'
+import { Crossfade } from './crossfade'
 import { InboxMessageText } from './inbox-message-text'
 
 type Confirm = 'send' | 'mark' | 'delete' | null
@@ -42,6 +45,13 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
   const [preview, setPreview] = useState<Rejection | null>(null)
   const [replyFilter, setReplyFilter] = useState<ReplyFilter>('all')
   const busy = send.isPending || mark.isPending || remove.isPending
+  const shownPreview = useLastPresent(preview)
+  // Sending or marking empties the selection, and that is also what closes the dialog that counts it.
+  const confirming = confirm !== null
+  const shownConfirm = useWhileOpen(confirm, confirming)
+  const sendCount = useWhileOpen(selection.toSend.length, confirming)
+  const markCount = useWhileOpen(selection.toMark.length, confirming)
+  const example = useWhileOpen(selection.toSend[0]?.message, confirming)
 
   if (isError) {
     return (
@@ -66,7 +76,6 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
     replyFilter === 'replied' ? row.reply != null : replyFilter === 'unanswered' ? isUnanswered(row) : true,
   )
   const toggleReplyFilter = (filter: ReplyFilter) => setReplyFilter(current => (current === filter ? 'all' : filter))
-  const example = selection.toSend[0]
 
   function runConfirmed() {
     if (confirm === 'send') {
@@ -212,144 +221,146 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
         )}
       </Group>
 
-      <Table.ScrollContainer minWidth={920}>
-        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover className="border-t border-line-2">
-          <Table.Thead className="bg-secondary/40">
-            <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-              <Table.Th w={44} pl="md">
-                <Checkbox
-                  size="xs"
-                  aria-label="Elegir todos"
-                  disabled={replyFilter !== 'all'}
-                  checked={selection.allSelected}
-                  indeterminate={selection.someSelected}
-                  onChange={selection.toggleAll}
-                />
-              </Table.Th>
-              <Table.Th>Asegurado</Table.Th>
-              <Table.Th>Póliza · cuota</Table.Th>
-              <Table.Th>Vencimiento</Table.Th>
-              <Table.Th ta="right">Importe</Table.Th>
-              <Table.Th>Medio · motivo</Table.Th>
-              <Table.Th>WhatsApp</Table.Th>
-              <Table.Th>Estado</Table.Th>
-              <Table.Th>Respuesta</Table.Th>
-              <Table.Th w={44} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {rows.length === 0 && (
-              <Table.Tr>
-                <Table.Td colSpan={10} ta="center" py="xl" c="dimmed">
-                  {replyFilter === 'replied' ? 'Nadie respondió todavía.' : 'Todos los avisados respondieron.'}
-                </Table.Td>
+      <Crossfade swapKey={replyFilter}>
+        <Table.ScrollContainer minWidth={920}>
+          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover className="border-t border-line-2">
+            <Table.Thead className="bg-secondary/40">
+              <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                <Table.Th w={44} pl="md">
+                  <Checkbox
+                    size="xs"
+                    aria-label="Elegir todos"
+                    disabled={replyFilter !== 'all'}
+                    checked={selection.allSelected}
+                    indeterminate={selection.someSelected}
+                    onChange={selection.toggleAll}
+                  />
+                </Table.Th>
+                <Table.Th>Asegurado</Table.Th>
+                <Table.Th>Póliza · cuota</Table.Th>
+                <Table.Th>Vencimiento</Table.Th>
+                <Table.Th ta="right">Importe</Table.Th>
+                <Table.Th>Medio · motivo</Table.Th>
+                <Table.Th>WhatsApp</Table.Th>
+                <Table.Th>Estado</Table.Th>
+                <Table.Th>Respuesta</Table.Th>
+                <Table.Th w={44} />
               </Table.Tr>
-            )}
-            {rows.map(row => {
-              const status = statusLabel(row)
-              const selected = isOpen(row) && selection.isSelected(row.id)
-              return (
-                <Table.Tr
-                  key={row.id}
-                  bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
-                  className={cn('align-top', !isOpen(row) && 'text-ink-3')}
-                >
-                  <Table.Td pl="md">
-                    {isOpen(row) && (
-                      <Checkbox
-                        size="xs"
-                        mt={2}
-                        aria-label={`Elegir ${row.holderName}`}
-                        checked={selection.isSelected(row.id)}
-                        onChange={() => selection.toggle(row.id)}
-                      />
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" fw={500} miw={160} c={isOpen(row) ? undefined : 'dimmed'}>
-                      {row.holderName}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {row.client ? 'En la cartera' : 'No está en la cartera'} · fila {row.rowNumber}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">
-                    {row.certificateNumber} · {row.installmentNumber}
-                  </Table.Td>
-                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">{formatDay(row.dueDate)}</Table.Td>
-                  <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
-                    {formatMoney(row.amount)}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{paymentMeans(row)}</Text>
-                    <Text size="xs" c="dimmed">
-                      {row.reason}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">
-                    {row.waId ? formatWaId(row.waId) : <span className="text-muted-foreground">—</span>}
-                  </Table.Td>
-                  <Table.Td miw={190}>
-                    <Badge variant="light" color={status.color} size="sm" radius="sm">
-                      {status.text}
-                    </Badge>
-                    {row.error && (
-                      <Text size="xs" c="red" mt={4} maw={220}>
-                        {row.error}
-                      </Text>
-                    )}
-                    {row.sentAt && (row.status === 'SENT' || row.status === 'MARKED') && (
-                      <Text size="xs" c="dimmed" mt={4}>
-                        {formatMoment(row.sentAt)}
-                        {row.sentBy ? ` · ${personName(row.sentBy)}` : ''}
-                        {deliveryNote(row) ? ` · ${deliveryNote(row)}` : ''}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <ReplyCell row={row} />
-                  </Table.Td>
-                  <Table.Td>
-                    {row.conversationId ? (
-                      <ActionIcon
-                        component={Link}
-                        href={`/admin/inbox?conversation=${row.conversationId}`}
-                        variant="subtle"
-                        color="gray"
-                        title="Ver el chat"
-                        aria-label={`Ver el chat de ${row.holderName}`}
-                      >
-                        <MessageSquare className="size-4" />
-                      </ActionIcon>
-                    ) : (
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        onClick={() => setPreview(row)}
-                        title="Ver el mensaje"
-                        aria-label={`Ver el mensaje para ${row.holderName}`}
-                      >
-                        <Eye className="size-4" />
-                      </ActionIcon>
-                    )}
+            </Table.Thead>
+            <Table.Tbody>
+              {rows.length === 0 && (
+                <Table.Tr>
+                  <Table.Td colSpan={10} ta="center" py="xl" c="dimmed">
+                    {replyFilter === 'replied' ? 'Nadie respondió todavía.' : 'Todos los avisados respondieron.'}
                   </Table.Td>
                 </Table.Tr>
-              )
-            })}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+              )}
+              {rows.map(row => {
+                const status = statusLabel(row)
+                const selected = isOpen(row) && selection.isSelected(row.id)
+                return (
+                  <Table.Tr
+                    key={row.id}
+                    bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
+                    className={cn('align-top', !isOpen(row) && 'text-ink-3')}
+                  >
+                    <Table.Td pl="md">
+                      {isOpen(row) && (
+                        <Checkbox
+                          size="xs"
+                          mt={2}
+                          aria-label={`Elegir ${row.holderName}`}
+                          checked={selection.isSelected(row.id)}
+                          onChange={() => selection.toggle(row.id)}
+                        />
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" fw={500} miw={160} c={isOpen(row) ? undefined : 'dimmed'}>
+                        {row.holderName}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {row.client ? 'En la cartera' : 'No está en la cartera'} · fila {row.rowNumber}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">
+                      {row.certificateNumber} · {row.installmentNumber}
+                    </Table.Td>
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">{formatDay(row.dueDate)}</Table.Td>
+                    <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
+                      {formatMoney(row.amount)}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{paymentMeans(row)}</Text>
+                      <Text size="xs" c="dimmed">
+                        {row.reason}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">
+                      {row.waId ? formatWaId(row.waId) : <span className="text-muted-foreground">—</span>}
+                    </Table.Td>
+                    <Table.Td miw={190}>
+                      <Badge variant="light" color={status.color} size="sm" radius="sm">
+                        {status.text}
+                      </Badge>
+                      {row.error && (
+                        <Text size="xs" c="red" mt={4} maw={220}>
+                          {row.error}
+                        </Text>
+                      )}
+                      {row.sentAt && (row.status === 'SENT' || row.status === 'MARKED') && (
+                        <Text size="xs" c="dimmed" mt={4}>
+                          {formatMoment(row.sentAt)}
+                          {row.sentBy ? ` · ${personName(row.sentBy)}` : ''}
+                          {deliveryNote(row) ? ` · ${deliveryNote(row)}` : ''}
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <ReplyCell row={row} />
+                    </Table.Td>
+                    <Table.Td>
+                      {row.conversationId ? (
+                        <ActionIcon
+                          component={Link}
+                          href={`/admin/inbox?conversation=${row.conversationId}`}
+                          variant="subtle"
+                          color="gray"
+                          title="Ver el chat"
+                          aria-label={`Ver el chat de ${row.holderName}`}
+                        >
+                          <MessageSquare className="size-4" />
+                        </ActionIcon>
+                      ) : (
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          onClick={() => setPreview(row)}
+                          title="Ver el mensaje"
+                          aria-label={`Ver el mensaje para ${row.holderName}`}
+                        >
+                          <Eye className="size-4" />
+                        </ActionIcon>
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                )
+              })}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </Crossfade>
 
       <Modal
         opened={preview !== null}
         onClose={() => setPreview(null)}
-        title={<Text fw={600}>Mensaje para {preview?.holderName}</Text>}
+        title={<Text fw={600}>Mensaje para {shownPreview?.holderName}</Text>}
         centered
       >
         <Text size="sm" c="dimmed" mb="sm">
-          Lo que le llega por WhatsApp{preview?.waId ? ` al ${formatWaId(preview.waId)}` : ''}.
+          Lo que le llega por WhatsApp{shownPreview?.waId ? ` al ${formatWaId(shownPreview.waId)}` : ''}.
         </Text>
-        <MessageBubble text={preview?.message ?? ''} />
+        <MessageBubble text={shownPreview?.message ?? ''} />
       </Modal>
 
       <Modal
@@ -361,32 +372,32 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
         centered
         title={
           <Text fw={600}>
-            {confirm === 'send'
-              ? `¿Enviar el aviso a ${selection.toSend.length} cliente${selection.toSend.length === 1 ? '' : 's'}?`
-              : confirm === 'mark'
-                ? `¿Marcar ${selection.toMark.length} como avisados a mano?`
+            {shownConfirm === 'send'
+              ? `¿Enviar el aviso a ${sendCount} cliente${sendCount === 1 ? '' : 's'}?`
+              : shownConfirm === 'mark'
+                ? `¿Marcar ${markCount} como avisados a mano?`
                 : '¿Eliminar esta carga?'}
           </Text>
         }
       >
         <Text size="sm" c="dimmed">
-          {confirm === 'send'
+          {shownConfirm === 'send'
             ? 'El bot les escribe por WhatsApp de a uno. Si contestan, el bot sigue la charla sabiendo que es por este rechazo y el chat aparece en Whatsapp. Por ejemplo:'
-            : confirm === 'mark'
+            : shownConfirm === 'mark'
               ? 'No se les manda nada. Quedan como avisados y no se vuelven a ofrecer, tampoco si el mismo rechazo viene en otro Excel.'
               : 'Se borra la lista de este Excel. Los avisos que ya salieron siguen en los chats.'}
         </Text>
-        {confirm === 'send' && example && (
+        {shownConfirm === 'send' && example && (
           <div className="mt-3">
-            <MessageBubble text={example.message} />
+            <MessageBubble text={example} />
           </div>
         )}
         <Group justify="flex-end" gap="xs" mt="lg">
           <Button variant="default" onClick={() => setConfirm(null)} disabled={busy}>
             Cancelar
           </Button>
-          <Button color={confirm === 'delete' ? 'red' : undefined} onClick={runConfirmed} loading={busy}>
-            {confirm === 'send' ? 'Sí, enviar' : confirm === 'mark' ? 'Sí, marcar' : 'Sí, eliminar'}
+          <Button color={shownConfirm === 'delete' ? 'red' : undefined} onClick={runConfirmed} loading={busy}>
+            {shownConfirm === 'send' ? 'Sí, enviar' : shownConfirm === 'mark' ? 'Sí, marcar' : 'Sí, eliminar'}
           </Button>
         </Group>
       </Modal>

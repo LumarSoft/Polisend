@@ -892,8 +892,22 @@ html[data-palette] {
 }
 
 /* With a dialog, a side panel or a guide on screen the pictures would cover it: the screen changes at once. */
-:root:has([role='dialog'], [role='alertdialog'])::view-transition {
+:root:not([data-theme-fade]):has([role='dialog'], [role='alertdialog'])::view-transition {
   display: none;
+}
+
+/*
+ * Changing the theme (lib/panel-theme.ts) fades the whole page, the Apariencia dialog included, so nothing floats above
+ * the picture on its own: with a name, the assistant's button would show over the dialog's backdrop.
+ */
+:root[data-theme-fade] * {
+  view-transition-name: none !important;
+}
+
+:root[data-theme-fade]::view-transition-group(*),
+:root[data-theme-fade]::view-transition-old(*),
+:root[data-theme-fade]::view-transition-new(*) {
+  animation-duration: 260ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
