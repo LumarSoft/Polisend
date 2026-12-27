@@ -14,6 +14,7 @@ import {
   type MessageSender,
   splitReplyButtons,
 } from '../lib/inbox-format'
+import { FadeImage } from './fade-image'
 import { InboxAudio } from './inbox-audio'
 import { InboxMessageText } from './inbox-message-text'
 
@@ -172,9 +173,7 @@ export function InboxMessageBubble({
                 className="relative block"
                 title="Abrir imagen en tamaño completo"
               >
-                {/* Signed API URLs are dynamic and cannot go through Next's image optimizer. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <FadeImage
                   src={mediaUrl(message.media)}
                   alt={
                     message.media.tipo
@@ -184,6 +183,7 @@ export function InboxMessageBubble({
                         : 'Imagen enviada por el cliente'
                   }
                   className="max-h-[338px] w-auto max-w-[330px] rounded-[6px] object-cover"
+                  loadingClassName="h-40 w-56"
                 />
                 {!caption && (
                   <span className="absolute inset-x-0 bottom-0 flex h-7 items-end justify-end rounded-b-[6px] bg-linear-to-t from-black/40 to-transparent px-2 pb-1 text-[11px] text-white">
