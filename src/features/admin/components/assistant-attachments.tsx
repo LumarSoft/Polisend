@@ -5,6 +5,7 @@ import { apiAssetUrl } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { AssistantAttachment } from '@/types/api/assistant'
 import type { PendingAttachment } from '../hooks/use-assistant-attachments'
+import { FadeImage } from './fade-image'
 
 /** "3 págs · 240 KB". */
 function fileDetail(file: Pick<AssistantAttachment, 'pages' | 'size'>): string {
@@ -28,8 +29,7 @@ export function MessageAttachments({ files }: { files: AssistantAttachment[] }) 
             title={file.name}
             className="block size-20 overflow-hidden rounded-xl border border-line-2 bg-secondary shadow-xs transition-transform hover:scale-[1.03]"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- a signed, expiring API file: not for next/image */}
-            <img src={apiAssetUrl(file.url)} alt={file.name} className="size-full object-cover" />
+            <FadeImage src={apiAssetUrl(file.url)} alt={file.name} className="size-full object-cover" />
           </a>
         ) : (
           <a

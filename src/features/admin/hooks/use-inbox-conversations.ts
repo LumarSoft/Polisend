@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { inboxService } from '@/services/inbox.service'
 import { QUERY_KEYS } from '@/lib/query-keys'
 import type { ScopeFilterValue } from '../components/scope-filter'
@@ -17,5 +17,7 @@ export function useInboxConversations(status?: string, search?: string, scope?: 
     refetchInterval: 5_000,
     // Keep inbox alerts alive while the admin is working in another browser tab.
     refetchIntervalInBackground: true,
+    // While a search or a filter loads, the list and the chat being answered stay where they are.
+    placeholderData: keepPreviousData,
   })
 }

@@ -27,6 +27,7 @@ import { ClaimCoverageBanner } from './claim-coverage-banner'
 import { useAssistantRecord } from '../context/assistant-context'
 import { AskAssistantButton } from './assistant-launcher'
 import { Crossfade, listState } from './crossfade'
+import { FadeImage } from './fade-image'
 
 interface SiniestroSheetProps {
   siniestroId: number | null
@@ -99,8 +100,7 @@ function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
       className="group flex items-center gap-2.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
       {isImage ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={adjunto.originalName} className="size-10 shrink-0 rounded-sm object-cover" />
+        <FadeImage src={url} alt={adjunto.originalName} className="size-10 shrink-0 rounded-sm object-cover" />
       ) : (
         <ThemeIcon variant="light" color="gray" size={40} radius="sm">
           <FileText className="size-4" />

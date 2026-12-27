@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode, Ref } from 'react'
-import { AnimatePresence, motion, useIsPresent, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, PresenceContext, useIsPresent, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 
 /** What comes in takes a little longer than what goes out, so a table's grey header never dips on the way. */
@@ -17,7 +17,10 @@ interface LayerProps {
   ref?: Ref<HTMLDivElement>
 }
 
-/** One of the two contents. The one leaving is inert: no click, focus or screen reader reaches it. */
+/**
+ * One of the two contents. The one leaving is inert: no click, focus or screen reader reaches it. What is inside keeps
+ * its own entrance animations: without the empty context, the `initial={false}` below would turn them off too.
+ */
 function Layer({ fill, children, ref }: LayerProps) {
   const present = useIsPresent()
   const reduced = useReducedMotion()
@@ -25,12 +28,14 @@ function Layer({ fill, children, ref }: LayerProps) {
     <motion.div
       ref={ref}
       inert={!present}
-      className={cn(fill && FILL)}
+      // Framer takes the one leaving out of the flow only if it had a size: hidden until now (a phone's other half), it
+      // would share the room with the new one.
+      className={cn(fill && FILL, !present && 'absolute inset-0')}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1, transition: reduced ? INSTANT : FADE_IN }}
       exit={{ opacity: 0, transition: reduced ? INSTANT : FADE_OUT }}
     >
-      {children}
+      <PresenceContext value={null}>{children}</PresenceContext>
     </motion.div>
   )
 }

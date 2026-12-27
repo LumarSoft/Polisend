@@ -36,7 +36,9 @@ import { AssistantHistory } from './assistant-history'
 import { AssistantMark } from './assistant-mark'
 import { AssistantTurn, UserBubble } from './assistant-message'
 import { PendingAttachments } from './assistant-attachments'
+import { Crossfade } from './crossfade'
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENTS, useAssistantAttachments } from '../hooks/use-assistant-attachments'
+import { useSwappedRef } from '../hooks/use-swapped-ref'
 
 export interface AssistantConversationProps {
   /** `panel`: the side panel, narrow or wide. `page`: the whole screen (Inicio), the box in the middle until it starts. */
@@ -102,12 +104,17 @@ export function AssistantConversation({
   const inputRef = outerInputRef ?? ownInputRef
   const fileRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
+  // The greeting and the conversation fade into one another, each with its box and its scroll.
+  const attachInput = useSwappedRef(inputRef)
+  const attachFile = useSwappedRef(fileRef)
+  const attachScroll = useSwappedRef(scrollRef)
   const files = useAssistantAttachments()
   const [dragging, setDragging] = useState(false)
   const { messages, live, streaming } = assistant
   const empty = messages.length === 0 && !live && !assistant.loading
   // The page starts as a greeting with the box in the middle (Inicio); once it is a conversation, like the panel.
   const pageGreeting = page && view === 'chat' && empty
+  const shown = !plan.included ? 'locked' : view === 'history' ? 'history' : pageGreeting ? 'greeting' : 'chat'
 
   const scrollToEnd = (smooth = false) => {
     const box = scrollRef.current
@@ -260,7 +267,7 @@ export function AssistantConversation({
         )}
       >
         <textarea
-          ref={inputRef}
+          ref={attachInput}
           value={draft}
           onChange={event => write(event.target.value)}
           onKeyDown={onKeyDown}
@@ -282,7 +289,7 @@ export function AssistantConversation({
         />
         <div className="flex items-center gap-1">
           <input
-            ref={fileRef}
+            ref={attachFile}
             type="file"
             accept={ATTACHMENT_ACCEPT}
             multiple
@@ -482,158 +489,163 @@ export function AssistantConversation({
         )}
       </AnimatePresence>
 
-      {page ? (
-        pageGreeting ? (
-          <div className="relative flex justify-end gap-0.5 px-4 pt-3">
-            {plan.included && (
-              <button
-                type="button"
-                onClick={() => setView('history')}
-                data-help="inicio-conversaciones"
-                className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] text-faint transition-colors hover:bg-secondary hover:text-ink-2"
-              >
-                <History className="size-4" />
-                Conversaciones anteriores
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="relative border-b border-line">
-            <div className="mx-auto flex w-full max-w-[792px] items-center gap-2.5 px-4 py-2.5">
-              {headerLead}
-              <div className="min-w-0 flex-1">
-                <h1 className="flex items-center gap-1.5 truncate font-display text-[14.5px] tracking-[-0.01em] text-ink">
-                  {headerTitle}
-                </h1>
-                <p className="truncate text-[12px] text-muted-foreground">{headerDescription}</p>
-              </div>
-              {plan.included && view === 'chat' && (
-                <div className="flex items-center gap-0.5">
-                  {historyButton}
-                  {newButton}
-                </div>
+      <Crossfade swapKey={shown} fill>
+        {page ? (
+          pageGreeting ? (
+            <div className="relative flex justify-end gap-0.5 px-4 pt-3">
+              {plan.included && (
+                <button
+                  type="button"
+                  onClick={() => setView('history')}
+                  data-help="inicio-conversaciones"
+                  className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] text-faint transition-colors hover:bg-secondary hover:text-ink-2"
+                >
+                  <History className="size-4" />
+                  Conversaciones anteriores
+                </button>
               )}
             </div>
-          </div>
-        )
-      ) : (
-        <SheetHeader className="relative flex-row items-center gap-2.5 space-y-0 px-4 pt-3.5 pb-3 pr-12">
-          {headerLead}
-          <div className="min-w-0 flex-1">
-            <SheetTitle className="flex items-center gap-1.5 truncate font-display text-[15px] tracking-[-0.01em] text-ink">
-              {headerTitle}
-            </SheetTitle>
-            <SheetDescription className="truncate text-[12px]">{headerDescription}</SheetDescription>
-          </div>
-          {plan.included && view === 'chat' && (
-            <div className="flex items-center gap-0.5">
-              {historyButton}
-              {newButton}
-              <HeaderButton
-                onClick={() => onToggleExpanded?.()}
-                label={expanded ? 'Achicar el panel' : 'Ampliar el panel'}
-                className="hidden sm:grid"
-              >
-                {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
-              </HeaderButton>
+          ) : (
+            <div className="relative border-b border-line">
+              <div className="mx-auto flex w-full max-w-[792px] items-center gap-2.5 px-4 py-2.5">
+                {headerLead}
+                <div className="min-w-0 flex-1">
+                  <h1 className="flex items-center gap-1.5 truncate font-display text-[14.5px] tracking-[-0.01em] text-ink">
+                    {headerTitle}
+                  </h1>
+                  <p className="truncate text-[12px] text-muted-foreground">{headerDescription}</p>
+                </div>
+                {plan.included && view === 'chat' && (
+                  <div className="flex items-center gap-0.5">
+                    {historyButton}
+                    {newButton}
+                  </div>
+                )}
+              </div>
             </div>
-          )}
-        </SheetHeader>
-      )}
+          )
+        ) : (
+          <SheetHeader className="relative flex-row items-center gap-2.5 space-y-0 px-4 pt-3.5 pb-3 pr-12">
+            {headerLead}
+            <div className="min-w-0 flex-1">
+              <SheetTitle className="flex items-center gap-1.5 truncate font-display text-[15px] tracking-[-0.01em] text-ink">
+                {headerTitle}
+              </SheetTitle>
+              <SheetDescription className="truncate text-[12px]">{headerDescription}</SheetDescription>
+            </div>
+            {plan.included && view === 'chat' && (
+              <div className="flex items-center gap-0.5">
+                {historyButton}
+                {newButton}
+                <HeaderButton
+                  onClick={() => onToggleExpanded?.()}
+                  label={expanded ? 'Achicar el panel' : 'Ampliar el panel'}
+                  className="hidden sm:grid"
+                >
+                  {expanded ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
+                </HeaderButton>
+              </div>
+            )}
+          </SheetHeader>
+        )}
 
-      {!plan.included ? (
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-          <div className="relative">
-            <AssistantMark size={56} still />
-            <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border border-line-2 bg-card">
-              <Lock className="size-3 text-faint" />
-            </span>
-          </div>
-          <p className="text-[14px] font-medium text-ink">
-            {plan.byRole ? 'Tu usuario no tiene habilitado el asistente' : 'Tu plan no incluye el asistente con IA'}
-          </p>
-          <p className="max-w-[300px] text-[13px] text-muted-foreground">
-            {plan.byRole
-              ? 'Lo define el soporte de la plataforma.'
-              : plan.availableIn
-                ? `Está desde el plan ${plan.availableIn}. El plan de cada número se elige en Facturación.`
-                : 'El plan de cada número se elige en Facturación.'}
-          </p>
-        </div>
-      ) : view === 'history' ? (
-        <div className={cn('relative flex min-h-0 flex-1 flex-col', page && 'mx-auto w-full max-w-[792px]')}>
-          <AssistantHistory
-            currentId={assistant.conversationId}
-            onOpen={id => {
-              assistant.open(id)
-              setView('chat')
-            }}
-            onRemove={assistant.remove}
-          />
-        </div>
-      ) : pageGreeting ? (
-        <PageGreeting
-          firstName={firstName}
-          typing={!!draft.trim()}
-          suggestions={suggestionsFor(route, record)}
-          onSuggest={suggest}
-          composer={composer(true)}
-          footer={pageFooter}
-        />
-      ) : (
-        <>
-          {seeing && !empty && (
-            <div className="relative flex items-center gap-1.5 border-b border-line px-4 pb-2 text-[11.5px] text-faint">
-              <Eye className="size-3.5 shrink-0 text-iris-ink" />
-              <span className="truncate">
-                Ve {record ? seeing : `la pantalla ${seeing}`}: preguntá por «esto» y sabe de qué hablás.
+        {!plan.included ? (
+          <div className="relative flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+            <div className="relative">
+              <AssistantMark size={56} still />
+              <span className="absolute -right-1 -bottom-1 grid size-6 place-items-center rounded-full border border-line-2 bg-card">
+                <Lock className="size-3 text-faint" />
               </span>
             </div>
-          )}
-          <div className="relative min-h-0 flex-1">
-            <div
-              ref={scrollRef}
-              onScroll={onScroll}
-              className="absolute inset-0 flex flex-col overflow-y-auto overscroll-contain"
-            >
-              {assistant.loading ? (
-                <ConversationSkeleton />
-              ) : empty ? (
-                <EmptyState
-                  firstName={firstName}
-                  route={route}
-                  record={record}
-                  seeing={seeing}
-                  typing={!!draft.trim()}
-                  onSuggest={suggest}
-                  wide={expanded}
-                />
-              ) : (
-                conversation
-              )}
-            </div>
-            <AnimatePresence>
-              {!pinned && !empty && (
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 8 }}
-                  onClick={() => {
-                    setPinned(true)
-                    scrollToEnd(true)
-                  }}
-                  className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-line-2 bg-card/95 px-3 py-1.5 text-[12px] font-medium text-ink-2 shadow-lg backdrop-blur transition-colors hover:border-iris-ring hover:text-iris-ink"
-                >
-                  <ArrowDown className="size-3.5" />
-                  {streaming ? 'Seguir la respuesta' : 'Ir al final'}
-                </motion.button>
-              )}
-            </AnimatePresence>
+            <p className="text-[14px] font-medium text-ink">
+              {plan.byRole ? 'Tu usuario no tiene habilitado el asistente' : 'Tu plan no incluye el asistente con IA'}
+            </p>
+            <p className="max-w-[300px] text-[13px] text-muted-foreground">
+              {plan.byRole
+                ? 'Lo define el soporte de la plataforma.'
+                : plan.availableIn
+                  ? `Está desde el plan ${plan.availableIn}. El plan de cada número se elige en Facturación.`
+                  : 'El plan de cada número se elige en Facturación.'}
+            </p>
           </div>
-          {composer()}
-        </>
-      )}
+        ) : view === 'history' ? (
+          <div className={cn('relative flex min-h-0 flex-1 flex-col', page && 'mx-auto w-full max-w-[792px]')}>
+            <AssistantHistory
+              currentId={assistant.conversationId}
+              onOpen={id => {
+                assistant.open(id)
+                setView('chat')
+              }}
+              onRemove={assistant.remove}
+            />
+          </div>
+        ) : pageGreeting ? (
+          <PageGreeting
+            firstName={firstName}
+            typing={!!draft.trim()}
+            suggestions={suggestionsFor(route, record)}
+            onSuggest={suggest}
+            composer={composer(true)}
+            footer={pageFooter}
+          />
+        ) : (
+          <>
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <Crossfade swapKey={assistant.loading ? 'loading' : empty ? 'empty' : 'conversation'} fill>
+                {seeing && !empty && (
+                  <div className="relative flex items-center gap-1.5 border-b border-line px-4 pb-2 text-[11.5px] text-faint">
+                    <Eye className="size-3.5 shrink-0 text-iris-ink" />
+                    <span className="truncate">
+                      Ve {record ? seeing : `la pantalla ${seeing}`}: preguntá por «esto» y sabe de qué hablás.
+                    </span>
+                  </div>
+                )}
+                {/* Each with its own scroll: a new conversation starts at its top while the long one fades where it was. */}
+                <div
+                  ref={attachScroll}
+                  onScroll={onScroll}
+                  className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
+                >
+                  {assistant.loading ? (
+                    <ConversationSkeleton />
+                  ) : empty ? (
+                    <EmptyState
+                      firstName={firstName}
+                      route={route}
+                      record={record}
+                      seeing={seeing}
+                      typing={!!draft.trim()}
+                      onSuggest={suggest}
+                      wide={expanded}
+                    />
+                  ) : (
+                    conversation
+                  )}
+                </div>
+              </Crossfade>
+              <AnimatePresence>
+                {!pinned && !empty && (
+                  <motion.button
+                    type="button"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    onClick={() => {
+                      setPinned(true)
+                      scrollToEnd(true)
+                    }}
+                    className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-line-2 bg-card/95 px-3 py-1.5 text-[12px] font-medium text-ink-2 shadow-lg backdrop-blur transition-colors hover:border-iris-ring hover:text-iris-ink"
+                  >
+                    <ArrowDown className="size-3.5" />
+                    {streaming ? 'Seguir la respuesta' : 'Ir al final'}
+                  </motion.button>
+                )}
+              </AnimatePresence>
+            </div>
+            {composer()}
+          </>
+        )}
+      </Crossfade>
     </div>
   )
 }

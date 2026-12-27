@@ -85,8 +85,16 @@ and are off with «reduce motion»; do not write new ones:
 - **Steps**: `Crossfade` keyed by the step. In the pages without the panel around them (login, recuperar, activar) inside
   `<CenteredColumn>`, which slides to its new place when a step is taller. It slides only when the page itself renders:
   keep the step's state there.
+- **Two contents that scroll** (the assistant's greeting and its conversation, a chat and the next one): `Crossfade` with
+  `fill` around the scroller, not inside it, so the one leaving keeps its place while the new one starts at its own. A ref
+  they share (the scroller, the box to write in) goes through `useSwappedRef`: a plain one is emptied by the one leaving.
+- **Photos from the API**: `<FadeImage>` (`components/fade-image.tsx`) instead of `<img>`. It fades in once loaded;
+  `loadingClassName` keeps its room until then when nothing else gives it a size.
 - **A record's modal**: closing it sets its id to null; render `useLastPresent(id)` so the content stays until it is gone.
   When what empties it is something else (a selection, a count), `useWhileOpen(value, open)`.
+
+Do not fade what grows on its own (an answer being written, new messages, a poll): in Whatsapp the key is the chat, and
+inside it only «no messages yet» → «messages».
 
 Do not fade a list whose rows keep their own open state (Liquidación, Consumo de la red): swapping it would close them.
 

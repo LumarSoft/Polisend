@@ -20,6 +20,7 @@ import { buildSolicitudWhatsappUrl, productLabel, STATUS_LABELS, STATUS_ORDER, t
 import { StatusPill } from './solicitud-status-pill'
 import { SolicitudChat } from './solicitud-chat'
 import { Crossfade } from './crossfade'
+import { FadeImage } from './fade-image'
 
 interface SolicitudDetailViewProps {
   target: { kind: SolicitudKind; id: number }
@@ -351,8 +352,7 @@ function LeadDocument({ adjunto }: { adjunto: LeadAdjunto }) {
       className="group flex flex-col gap-1.5 transition-colors hover:border-ember-ring hover:bg-ember-soft"
     >
       {adjunto.mimeType?.startsWith('image/') ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt={label} className="aspect-[4/3] w-full rounded-sm object-cover" />
+        <FadeImage src={url} alt={label} className="aspect-[4/3] w-full rounded-sm object-cover" />
       ) : (
         <div className="flex aspect-[4/3] w-full items-center justify-center rounded-sm bg-secondary">
           <ThemeIcon variant="light" color="gray" size={32} radius="sm">

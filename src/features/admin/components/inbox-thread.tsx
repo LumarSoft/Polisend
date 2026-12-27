@@ -40,6 +40,7 @@ import {
   recentAppReplyAt,
 } from '../lib/inbox-format'
 import { ApiError } from '@/lib/api-client'
+import { Crossfade } from './crossfade'
 import { InboxAttachmentPreview } from './inbox-attachment-preview'
 import { InboxAvatar } from './inbox-avatar'
 import { BlockedClaimBadge } from './blocked-claim-badge'
@@ -428,61 +429,66 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
         <div className="wa-wallpaper relative min-h-0 flex-1">
           <div {...containerProps} className="h-full overflow-y-auto">
             <div ref={contentRef} className="flex flex-col px-[5%] pb-3 pt-2 lg:px-[7%]">
-              {isLoading && (
-                <div className="flex justify-center py-8">
-                  <Loader2 className="size-5 animate-spin text-(--wa-icon)" />
-                </div>
-              )}
-              {!isLoading && !isError && messages.length === 0 && (
-                <InboxNotice>Todavía no hay mensajes en esta conversación.</InboxNotice>
-              )}
-              {messages.map((msg, i) => {
-                const prev = messages[i - 1]
-                const newDay = !prev || !isSameDay(prev.createdAt, msg.createdAt)
-                const unreadStart = msg.id === unreadFromId
-                const first = newDay || unreadStart || messageSender(prev) !== messageSender(msg)
-                return (
-                  <Fragment key={msg.id}>
-                    {newDay && <DayDivider iso={msg.createdAt} />}
-                    {unreadStart && (
-                      <div ref={anchorRef} className="mt-3 flex justify-center bg-(--wa-band) py-1.5">
-                        <span className="rounded-full bg-(--wa-surface) px-3 py-1 text-[12.5px] text-(--wa-text-2) shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
-                          {unreadAtOpen === 1 ? '1 mensaje no leído' : `${unreadAtOpen} mensajes no leídos`}
-                        </span>
-                      </div>
-                    )}
-                    <InboxMessageBubble
-                      message={msg}
-                      first={first}
-                      highlight={searching || flashId !== null ? query : ''}
-                      flash={msg.id === flashId}
-                    />
-                  </Fragment>
-                )
-              })}
-              {windowExpired && (
-                <InboxNotice tone="warning">
-                  {awaitingReply ? (
-                    'Esperando que el cliente responda. Cuando conteste, vas a poder escribirle libre.'
-                  ) : (
-                    <>
-                      {hasClientMessage
-                        ? 'El cliente no escribe hace más de 24 h. WhatsApp no permite enviarle un mensaje libre hasta que vuelva a escribir.'
-                        : 'El cliente todavía no escribió en este chat. WhatsApp no permite enviarle un mensaje libre hasta que responda.'}{' '}
-                      <button
-                        type="button"
-                        data-help="chat-retomar"
-                        onClick={resumeChat}
-                        disabled={resume.isPending}
-                        className="inline-flex items-center gap-1 font-medium text-(--wa-green-dark) hover:underline disabled:opacity-60"
-                      >
-                        {resume.isPending && <Loader2 className="size-3.5 animate-spin" />}
-                        Enviar mensaje para retomar
-                      </button>
-                    </>
+              {/* Only the first load fades: a poll or a new message is not a swap. */}
+              <Crossfade swapKey={loadedMessages ? 'messages' : 'waiting'}>
+                <div className="flex flex-col">
+                  {isLoading && (
+                    <div className="flex justify-center py-8">
+                      <Loader2 className="size-5 animate-spin text-(--wa-icon)" />
+                    </div>
                   )}
-                </InboxNotice>
-              )}
+                  {!isLoading && !isError && messages.length === 0 && (
+                    <InboxNotice>Todavía no hay mensajes en esta conversación.</InboxNotice>
+                  )}
+                  {messages.map((msg, i) => {
+                    const prev = messages[i - 1]
+                    const newDay = !prev || !isSameDay(prev.createdAt, msg.createdAt)
+                    const unreadStart = msg.id === unreadFromId
+                    const first = newDay || unreadStart || messageSender(prev) !== messageSender(msg)
+                    return (
+                      <Fragment key={msg.id}>
+                        {newDay && <DayDivider iso={msg.createdAt} />}
+                        {unreadStart && (
+                          <div ref={anchorRef} className="mt-3 flex justify-center bg-(--wa-band) py-1.5">
+                            <span className="rounded-full bg-(--wa-surface) px-3 py-1 text-[12.5px] text-(--wa-text-2) shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
+                              {unreadAtOpen === 1 ? '1 mensaje no leído' : `${unreadAtOpen} mensajes no leídos`}
+                            </span>
+                          </div>
+                        )}
+                        <InboxMessageBubble
+                          message={msg}
+                          first={first}
+                          highlight={searching || flashId !== null ? query : ''}
+                          flash={msg.id === flashId}
+                        />
+                      </Fragment>
+                    )
+                  })}
+                  {windowExpired && (
+                    <InboxNotice tone="warning">
+                      {awaitingReply ? (
+                        'Esperando que el cliente responda. Cuando conteste, vas a poder escribirle libre.'
+                      ) : (
+                        <>
+                          {hasClientMessage
+                            ? 'El cliente no escribe hace más de 24 h. WhatsApp no permite enviarle un mensaje libre hasta que vuelva a escribir.'
+                            : 'El cliente todavía no escribió en este chat. WhatsApp no permite enviarle un mensaje libre hasta que responda.'}{' '}
+                          <button
+                            type="button"
+                            data-help="chat-retomar"
+                            onClick={resumeChat}
+                            disabled={resume.isPending}
+                            className="inline-flex items-center gap-1 font-medium text-(--wa-green-dark) hover:underline disabled:opacity-60"
+                          >
+                            {resume.isPending && <Loader2 className="size-3.5 animate-spin" />}
+                            Enviar mensaje para retomar
+                          </button>
+                        </>
+                      )}
+                    </InboxNotice>
+                  )}
+                </div>
+              </Crossfade>
             </div>
           </div>
 

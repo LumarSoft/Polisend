@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { FileText, Loader2, SendHorizontal, X } from 'lucide-react'
 import { useImagePreview } from '../hooks/use-image-preview'
 import { fileSize } from '../lib/inbox-format'
+import { FadeImage } from './fade-image'
 
 interface Props {
   file: File
@@ -47,9 +48,7 @@ export function InboxAttachmentPreview({ file, sending, onCancel, onSend }: Prop
       <div className="flex min-h-0 flex-1 items-center justify-center p-6">
         {isImage ? (
           preview && (
-            // A local data URL: nothing for Next's image optimizer to do.
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <FadeImage
               src={preview}
               alt="Vista previa de la foto"
               className="max-h-full max-w-full rounded-lg object-contain"
