@@ -68,6 +68,20 @@ Compound `Modal.Content` / `Drawer.Content`: Mantine puts their `className` and 
 across the screen. Put the content's classes in the root's `classNames={{ content: '…' }}`, or the layout in a div of
 its own inside the Content. `data-*` attributes (`data-help`) stay on the content only.
 
+## Crossfades
+
+What replaces something on screen fades in while the old one fades out. Three pieces, already with the panel's timings
+and off with «reduce motion»; do not write new ones:
+
+- **Loading → data, or any swap inside a screen**: `<Crossfade swapKey={listState({ isLoading, isError, isEmpty })}>`
+  around the states (`components/crossfade.tsx`). The key names what is shown, never the data: a refetch, a search or a
+  poll must not fade. A top margin goes on the `Crossfade`'s `className`, not on its content.
+- **Tabs**: `<TabPanels panels={{ value: … }}>` inside `Tabs`, in place of one `Tabs.Panel` per tab.
+- **A record's modal**: closing it sets its id to null; render `useLastPresent(id)` so the content stays until it is gone.
+
+Going to another screen fades on its own (`<ViewTransition>` in `AdminShell`, rules in `panel.css`). Change the query with
+the helpers of `use-panel-link.ts`: a bare `history.replaceState(null, …)` would fade the whole screen.
+
 ## Checks
 
 ```bash

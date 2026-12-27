@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, type ReactNode } from 'react'
+import { Suspense, ViewTransition, useEffect, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
@@ -10,6 +10,7 @@ import { AssistantProvider } from '../context/assistant-context'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { useAuth } from '../context/auth-context'
 import { useRole } from '../hooks/use-role'
+import { SAME_SCREEN } from '../hooks/use-panel-link'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import {
   DEVELOPER_PATHS,
@@ -119,32 +120,35 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <AssistantProvider enabled={tenant} route={pathname} screen={title}>
         <SidebarProvider>
           <AppSidebar />
-          <SidebarInset>
-            {/* An Owner giving support sees, over every screen, whose panel it is in and how to leave. */}
-            {fullScreen ? (
-              <SupportBanner />
-            ) : (
-              <div className="sticky top-0 z-10 shrink-0 overflow-hidden">
+          {/* Going to another screen fades from one to the other (panel.css, «Crossfade between screens»). */}
+          <ViewTransition default={{ [SAME_SCREEN]: 'none', default: 'panel-screen' }}>
+            <SidebarInset>
+              {/* An Owner giving support sees, over every screen, whose panel it is in and how to leave. */}
+              {fullScreen ? (
                 <SupportBanner />
-                <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-background/85 px-4 backdrop-blur-md">
-                  <SidebarTrigger className="-ml-1 text-muted-foreground" />
-                  <Separator orientation="vertical" className="mr-1 !h-4" />
-                  <span className="font-display text-[14.5px] tracking-[-0.01em] text-ink">{title}</span>
-                  <div className="ml-auto flex items-center gap-2">
-                    {/* The Developer answers proposals, it does not send them. */}
-                    {!isDeveloper && <ProposeImprovementButton screen={title} />}
-                    <AssistantLauncher />
-                  </div>
-                </header>
+              ) : (
+                <div className="sticky top-0 z-10 shrink-0 overflow-hidden">
+                  <SupportBanner />
+                  <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-background/85 px-4 backdrop-blur-md">
+                    <SidebarTrigger className="-ml-1 text-muted-foreground" />
+                    <Separator orientation="vertical" className="mr-1 !h-4" />
+                    <span className="font-display text-[14.5px] tracking-[-0.01em] text-ink">{title}</span>
+                    <div className="ml-auto flex items-center gap-2">
+                      {/* The Developer answers proposals, it does not send them. */}
+                      {!isDeveloper && <ProposeImprovementButton screen={title} />}
+                      <AssistantLauncher />
+                    </div>
+                  </header>
+                </div>
+              )}
+              {/* The Developer sees each organization's outage in Organizaciones instead. */}
+              <TriunfoStatusBanner enabled={tenant} />
+              {/* Inicio's conversation (data-home-chat) scrolls inside itself, with its box fixed at the bottom. */}
+              <div className="flex flex-1 flex-col has-data-home-chat:min-h-0">
+                {guardPrincipal ? <RequirePrincipal>{children}</RequirePrincipal> : children}
               </div>
-            )}
-            {/* The Developer sees each organization's outage in Organizaciones instead. */}
-            <TriunfoStatusBanner enabled={tenant} />
-            {/* Inicio's conversation (data-home-chat) scrolls inside itself, with its box fixed at the bottom. */}
-            <div className="flex flex-1 flex-col has-data-home-chat:min-h-0">
-              {guardPrincipal ? <RequirePrincipal>{children}</RequirePrincipal> : children}
-            </div>
-          </SidebarInset>
+            </SidebarInset>
+          </ViewTransition>
           {/* Outside the top bar: the guide carries on in Whatsapp, which has none. */}
           <TourOverlay />
           {/* Whatsapp has its own button and its box to write in sits there; the panel tour's card sits there too. */}

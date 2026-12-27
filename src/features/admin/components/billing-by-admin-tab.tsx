@@ -9,6 +9,7 @@ import { numberLabel } from '../lib/number-label'
 import { tokens } from '../lib/tokens'
 import { ConsumptionBar, PlanSelect } from './billing-number-parts'
 import { HEAD_ROW, int, MonthPicker, thisMonth, TokensHint } from './billing-ui'
+import { Crossfade, listState } from './crossfade'
 import { PanelState } from './panel-ui'
 
 const SHOWN_CODES = 6
@@ -197,33 +198,37 @@ export function BillingByAdminTab() {
         debajo de cada uno. {running ? 'El plan de cada número se cambia acá mismo.' : ''}
       </Text>
 
-      {isError && <PanelState kind="error" title="No se pudo cargar el consumo por administrador." className="mb-4" />}
-      {isLoading && <PanelState kind="loading" skeleton="rows" />}
-      {data && data.admins.length === 0 && data.unassigned.length === 0 && (
-        <PanelState kind="empty" title="No hay números de WhatsApp en este principal." />
-      )}
-      {data && (
-        <div className="flex flex-col gap-3">
-          {data.admins.map(admin => (
-            <AdminBlock
-              key={admin.userId}
-              title={admin.name || admin.email}
-              subtitle={admin.name ? admin.email : null}
-              codes={admin.codes}
-              numbers={admin.numbers}
-              plans={plans}
-            />
-          ))}
-          {data.unassigned.length > 0 && (
-            <AdminBlock
-              title="Sin administrador"
-              subtitle="Ningún Admin tiene el código responsable de estos números."
-              numbers={data.unassigned}
-              plans={plans}
-            />
-          )}
-        </div>
-      )}
+      <Crossfade swapKey={listState({ isLoading, isError })}>
+        {isError && (
+          <PanelState kind="error" title="No se pudo cargar el consumo por administrador." className="mb-4" />
+        )}
+        {isLoading && <PanelState kind="loading" skeleton="rows" />}
+        {data && data.admins.length === 0 && data.unassigned.length === 0 && (
+          <PanelState kind="empty" title="No hay números de WhatsApp en este principal." />
+        )}
+        {data && (
+          <div className="flex flex-col gap-3">
+            {data.admins.map(admin => (
+              <AdminBlock
+                key={admin.userId}
+                title={admin.name || admin.email}
+                subtitle={admin.name ? admin.email : null}
+                codes={admin.codes}
+                numbers={admin.numbers}
+                plans={plans}
+              />
+            ))}
+            {data.unassigned.length > 0 && (
+              <AdminBlock
+                title="Sin administrador"
+                subtitle="Ningún Admin tiene el código responsable de estos números."
+                numbers={data.unassigned}
+                plans={plans}
+              />
+            )}
+          </div>
+        )}
+      </Crossfade>
     </>
   )
 }

@@ -19,10 +19,10 @@ import { usePanelBrand } from '../hooks/use-panel-brand'
 import { buildSolicitudWhatsappUrl, productLabel, STATUS_LABELS, STATUS_ORDER, timeAgo } from '../lib/solicitudes-ui'
 import { StatusPill } from './solicitud-status-pill'
 import { SolicitudChat } from './solicitud-chat'
-import { useAssistantRecord } from '../context/assistant-context'
+import { Crossfade } from './crossfade'
 
 interface SolicitudDetailViewProps {
-  target: { kind: SolicitudKind; id: number } | null
+  target: { kind: SolicitudKind; id: number }
   onClose: () => void
 }
 
@@ -39,8 +39,7 @@ const TABS: { value: DetailTab; label: string; icon: typeof ClipboardList }[] = 
  * request came from. Rendered inside the dialog modal.
  */
 export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetailViewProps>) {
-  const { data, isLoading } = useSolicitud(target?.kind ?? null, target?.id ?? null)
-  useAssistantRecord(target)
+  const { data, isLoading } = useSolicitud(target.kind, target.id)
   const [tab, setTab] = useState<DetailTab>('datos')
 
   return (
@@ -78,21 +77,23 @@ export function SolicitudDetailView({ target, onClose }: Readonly<SolicitudDetai
         </Tabs.List>
       </Tabs>
 
-      {isLoading || !data || !target ? (
-        <Stack gap="md" p="md">
-          <Skeleton h={20} w={160} radius="md" />
-          <Skeleton h={20} w={224} radius="md" />
-          <Skeleton h={80} radius="md" />
-        </Stack>
-      ) : tab === 'chat' ? (
-        <SolicitudChat data={data} active />
-      ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {/* Keyed by id so the editor remounts with fresh state per solicitud,
+      <Crossfade swapKey={isLoading || !data ? 'loading' : tab} fill>
+        {isLoading || !data ? (
+          <Stack gap="md" p="md">
+            <Skeleton h={20} w={160} radius="md" />
+            <Skeleton h={20} w={224} radius="md" />
+            <Skeleton h={80} radius="md" />
+          </Stack>
+        ) : tab === 'chat' ? (
+          <SolicitudChat data={data} active />
+        ) : (
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {/* Keyed by id so the editor remounts with fresh state per solicitud,
               initializing from the loaded data without a syncing effect. */}
-          <SolicitudEditor key={`${target.kind}-${target.id}`} data={data} target={target} onClose={onClose} />
-        </div>
-      )}
+            <SolicitudEditor key={`${target.kind}-${target.id}`} data={data} target={target} onClose={onClose} />
+          </div>
+        )}
+      </Crossfade>
     </div>
   )
 }

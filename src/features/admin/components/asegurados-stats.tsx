@@ -6,6 +6,7 @@ import { Skeleton } from '@mantine/core'
 import type { AdminClientsStats, ClientEstadoFilter } from '@/types/api/clients'
 import { useAdminClientsStats } from '../hooks/use-admin-clients-stats'
 import type { ScopeFilterValue } from './scope-filter'
+import { Crossfade } from './crossfade'
 import { StatStrip, type PanelColor, type Stat } from './panel-ui'
 
 interface StatDef {
@@ -66,23 +67,26 @@ interface AseguradosStatsProps {
 export function AseguradosStats({ activeEstado, onSelectEstado, scope }: AseguradosStatsProps) {
   const { data, isLoading } = useAdminClientsStats(scope)
 
-  if (isLoading || !data) {
-    return <Skeleton h={96} radius="md" mb="md" />
-  }
+  const loading = isLoading || !data
+  const stats: Stat[] = loading
+    ? []
+    : buildStats(data).map(stat => {
+        const active = !!stat.estado && stat.estado === activeEstado
+        return {
+          key: stat.key,
+          label: stat.label,
+          value: stat.value,
+          icon: stat.icon,
+          color: TONE_COLORS[stat.tone],
+          // The cards with an estado filter the list below; a second click clears it.
+          onClick: stat.estado ? () => onSelectEstado(active ? undefined : stat.estado) : undefined,
+          active,
+        }
+      })
 
-  const stats: Stat[] = buildStats(data).map(stat => {
-    const active = !!stat.estado && stat.estado === activeEstado
-    return {
-      key: stat.key,
-      label: stat.label,
-      value: stat.value,
-      icon: stat.icon,
-      color: TONE_COLORS[stat.tone],
-      // The cards with an estado filter the list below; a second click clears it.
-      onClick: stat.estado ? () => onSelectEstado(active ? undefined : stat.estado) : undefined,
-      active,
-    }
-  })
-
-  return <StatStrip stats={stats} className="mb-4" />
+  return (
+    <Crossfade swapKey={loading ? 'loading' : 'ready'} className="mb-4">
+      {loading ? <Skeleton h={96} radius="md" /> : <StatStrip stats={stats} />}
+    </Crossfade>
+  )
 }

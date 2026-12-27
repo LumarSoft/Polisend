@@ -18,6 +18,7 @@ import { hasGuide, playGuide } from '../lib/improvement-guides'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementGuidesShelf } from './improvement-guides-shelf'
 import { ListPagination } from './list-pagination'
+import { Crossfade, listState } from './crossfade'
 import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 10
@@ -103,55 +104,60 @@ export function MejorasView() {
         </Group>
       )}
 
-      {isLoading && <PanelState kind="loading" skeleton="rows" />}
+      <Crossfade swapKey={listState({ isLoading, isError, isEmpty: totalPublished === 0 })}>
+        {isLoading && <PanelState kind="loading" skeleton="rows" />}
 
-      {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras. Probá de nuevo en un rato." />}
+        {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras. Probá de nuevo en un rato." />}
 
-      {!isLoading && !isError && totalPublished === 0 && (
-        <PanelState kind="empty" title="Todavía no hay mejoras publicadas. Cuando hagamos cambios los vas a ver acá." />
-      )}
+        {!isLoading && !isError && totalPublished === 0 && (
+          <PanelState
+            kind="empty"
+            title="Todavía no hay mejoras publicadas. Cuando hagamos cambios los vas a ver acá."
+          />
+        )}
 
-      <div className={cn('flex flex-col gap-6 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
-        {groupByMonth(improvements).map(group => (
-          <section key={group.month} className="flex flex-col gap-3">
-            <Text component="h2" fz={11} fw={600} tt="uppercase" lts="0.08em" c="dimmed">
-              {group.month}
-            </Text>
-            {group.items.map(improvement => (
-              <ImprovementCard
-                key={improvement.id}
-                improvement={improvement}
-                isNew={!isOwner && isNewSince(improvement, previousVisitAt)}
-                actions={
-                  hasGuide(improvement) ? (
-                    <Button
-                      variant="default"
-                      size="xs"
-                      onClick={() => playGuide(improvement)}
-                      leftSection={<Play className="size-3.5 fill-current" />}
-                    >
-                      Ver paso a paso
-                    </Button>
-                  ) : undefined
-                }
-              />
-            ))}
-          </section>
-        ))}
-      </div>
+        <div className={cn('flex flex-col gap-6 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
+          {groupByMonth(improvements).map(group => (
+            <section key={group.month} className="flex flex-col gap-3">
+              <Text component="h2" fz={11} fw={600} tt="uppercase" lts="0.08em" c="dimmed">
+                {group.month}
+              </Text>
+              {group.items.map(improvement => (
+                <ImprovementCard
+                  key={improvement.id}
+                  improvement={improvement}
+                  isNew={!isOwner && isNewSince(improvement, previousVisitAt)}
+                  actions={
+                    hasGuide(improvement) ? (
+                      <Button
+                        variant="default"
+                        size="xs"
+                        onClick={() => playGuide(improvement)}
+                        leftSection={<Play className="size-3.5 fill-current" />}
+                      >
+                        Ver paso a paso
+                      </Button>
+                    ) : undefined
+                  }
+                />
+              ))}
+            </section>
+          ))}
+        </div>
 
-      {result && (
-        <ListPagination
-          page={result.page}
-          pageSize={result.pageSize}
-          total={result.total}
-          totalPages={result.totalPages}
-          noun={['mejora', 'mejoras']}
-          onPageChange={goTo}
-          disabled={isFetching}
-          className="mt-6"
-        />
-      )}
+        {result && (
+          <ListPagination
+            page={result.page}
+            pageSize={result.pageSize}
+            total={result.total}
+            totalPages={result.totalPages}
+            noun={['mejora', 'mejoras']}
+            onPageChange={goTo}
+            disabled={isFetching}
+            className="mt-6"
+          />
+        )}
+      </Crossfade>
     </div>
   )
 }

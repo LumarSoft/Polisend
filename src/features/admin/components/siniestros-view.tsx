@@ -39,6 +39,7 @@ import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useLinkedId } from '../hooks/use-panel-link'
 import { ClaimCoverageBadge } from './claim-coverage-banner'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -144,22 +145,26 @@ function KpiRow({
 }: {
   stats?: { pending: number; inProgress: number; resolved: number; withoutInsurerNumber: number }
 }) {
-  if (!stats) return <Skeleton h={98} radius="md" mb="md" />
+  const kpis: Stat[] = stats
+    ? [
+        { key: 'pend', label: 'Pendientes', value: stats.pending, icon: Clock, color: 'yellow' },
+        { key: 'proc', label: 'En proceso', value: stats.inProgress, icon: RefreshCw, color: 'blue' },
+        { key: 'resu', label: 'Resueltos', value: stats.resolved, icon: CheckCircle2, color: 'green' },
+        {
+          key: 'sinnro',
+          label: 'Sin N° compañía',
+          value: stats.withoutInsurerNumber,
+          icon: FileWarning,
+          color: 'red',
+        },
+      ]
+    : []
 
-  const kpis: Stat[] = [
-    { key: 'pend', label: 'Pendientes', value: stats.pending, icon: Clock, color: 'yellow' },
-    { key: 'proc', label: 'En proceso', value: stats.inProgress, icon: RefreshCw, color: 'blue' },
-    { key: 'resu', label: 'Resueltos', value: stats.resolved, icon: CheckCircle2, color: 'green' },
-    {
-      key: 'sinnro',
-      label: 'Sin N° compañía',
-      value: stats.withoutInsurerNumber,
-      icon: FileWarning,
-      color: 'red',
-    },
-  ]
-
-  return <StatStrip stats={kpis} className="mb-4" />
+  return (
+    <Crossfade swapKey={stats ? 'ready' : 'loading'} className="mb-4">
+      {stats ? <StatStrip stats={kpis} /> : <Skeleton h={98} radius="md" />}
+    </Crossfade>
+  )
 }
 
 // ─── Segmented filter ───────────────────────────────────────────────────────────
@@ -291,129 +296,131 @@ export function SiniestrosView() {
           })}
         </Group>
 
-        <Paper withBorder radius="md" className="overflow-hidden">
-          <Table.ScrollContainer minWidth={640}>
-            <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
-              <Table.Thead className="bg-secondary/40">
-                <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-                  <Table.Th pl="md">Asegurado / Patente</Table.Th>
-                  <Table.Th className="hidden md:table-cell">Póliza</Table.Th>
-                  <Table.Th>Tipo / Fecha del hecho</Table.Th>
-                  <Table.Th>Estado</Table.Th>
-                  <Table.Th pr="md" ta="right">
-                    N° compañía
-                  </Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody
-                className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
-              >
-                {isLoading &&
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <Table.Tr key={i}>
-                      <Table.Td pl="md">
-                        <Group gap="sm" wrap="nowrap">
-                          <Skeleton h={30} w={30} circle />
-                          <div className="space-y-1.5">
-                            <Skeleton h={14} w={128} radius="sm" />
-                            <Skeleton h={12} w={80} radius="sm" />
-                          </div>
-                        </Group>
-                      </Table.Td>
-                      <Table.Td className="hidden md:table-cell">
-                        <Skeleton h={22} w={112} radius="sm" />
-                      </Table.Td>
-                      <Table.Td>
-                        <Skeleton h={18} w={64} radius="sm" />
-                      </Table.Td>
-                      <Table.Td>
-                        <Skeleton h={18} w={80} radius="sm" />
-                      </Table.Td>
-                      <Table.Td pr="md">
-                        <Skeleton h={18} w={80} ml="auto" radius="sm" />
+        <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
+          <Paper withBorder radius="md" className="overflow-hidden">
+            <Table.ScrollContainer minWidth={640}>
+              <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
+                <Table.Thead className="bg-secondary/40">
+                  <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                    <Table.Th pl="md">Asegurado / Patente</Table.Th>
+                    <Table.Th className="hidden md:table-cell">Póliza</Table.Th>
+                    <Table.Th>Tipo / Fecha del hecho</Table.Th>
+                    <Table.Th>Estado</Table.Th>
+                    <Table.Th pr="md" ta="right">
+                      N° compañía
+                    </Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody
+                  className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+                >
+                  {isLoading &&
+                    Array.from({ length: 6 }).map((_, i) => (
+                      <Table.Tr key={i}>
+                        <Table.Td pl="md">
+                          <Group gap="sm" wrap="nowrap">
+                            <Skeleton h={30} w={30} circle />
+                            <div className="space-y-1.5">
+                              <Skeleton h={14} w={128} radius="sm" />
+                              <Skeleton h={12} w={80} radius="sm" />
+                            </div>
+                          </Group>
+                        </Table.Td>
+                        <Table.Td className="hidden md:table-cell">
+                          <Skeleton h={22} w={112} radius="sm" />
+                        </Table.Td>
+                        <Table.Td>
+                          <Skeleton h={18} w={64} radius="sm" />
+                        </Table.Td>
+                        <Table.Td>
+                          <Skeleton h={18} w={80} radius="sm" />
+                        </Table.Td>
+                        <Table.Td pr="md">
+                          <Skeleton h={18} w={80} ml="auto" radius="sm" />
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+
+                  {isError && (
+                    <Table.Tr>
+                      <Table.Td colSpan={5} p={0}>
+                        <PanelState kind="error" bare title="No se pudieron cargar los siniestros." />
                       </Table.Td>
                     </Table.Tr>
-                  ))}
+                  )}
 
-                {isError && (
-                  <Table.Tr>
-                    <Table.Td colSpan={5} p={0}>
-                      <PanelState kind="error" bare title="No se pudieron cargar los siniestros." />
-                    </Table.Td>
-                  </Table.Tr>
-                )}
+                  {!isLoading && !isError && rows.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={5} p={0}>
+                        <PanelState
+                          kind="empty"
+                          bare
+                          icon={CheckCircle2}
+                          title={
+                            search
+                              ? 'No se encontraron siniestros para esa búsqueda.'
+                              : 'No hay siniestros en este estado.'
+                          }
+                        />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
 
-                {!isLoading && !isError && rows.length === 0 && (
-                  <Table.Tr>
-                    <Table.Td colSpan={5} p={0}>
-                      <PanelState
-                        kind="empty"
-                        bare
-                        icon={CheckCircle2}
-                        title={
-                          search
-                            ? 'No se encontraron siniestros para esa búsqueda.'
-                            : 'No hay siniestros en este estado.'
-                        }
+                  {!isLoading &&
+                    rows.map(siniestro => (
+                      <SiniestroRow
+                        key={siniestro.id}
+                        siniestro={siniestro}
+                        onSelect={() => setSelectedId(siniestro.id)}
                       />
-                    </Table.Td>
-                  </Table.Tr>
-                )}
+                    ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
 
-                {!isLoading &&
-                  rows.map(siniestro => (
-                    <SiniestroRow
-                      key={siniestro.id}
-                      siniestro={siniestro}
-                      onSelect={() => setSelectedId(siniestro.id)}
-                    />
-                  ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        </Paper>
+          {!isLoading && !isError && total > 0 && (
+            <Group justify="space-between" gap="sm" mt="sm">
+              <Text size="xs" c="dimmed">
+                Mostrando{' '}
+                <span className="font-mono font-medium text-ink-3 tabular-nums">
+                  {rangeStart}–{rangeEnd}
+                </span>{' '}
+                de <span className="font-mono font-medium text-ink-3 tabular-nums">{total}</span>{' '}
+                {total === 1 ? 'siniestro' : 'siniestros'}
+              </Text>
 
-        {!isLoading && !isError && total > 0 && (
-          <Group justify="space-between" gap="sm" mt="sm">
-            <Text size="xs" c="dimmed">
-              Mostrando{' '}
-              <span className="font-mono font-medium text-ink-3 tabular-nums">
-                {rangeStart}–{rangeEnd}
-              </span>{' '}
-              de <span className="font-mono font-medium text-ink-3 tabular-nums">{total}</span>{' '}
-              {total === 1 ? 'siniestro' : 'siniestros'}
-            </Text>
-
-            {totalPages > 1 && (
-              <Group gap="xs">
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="default"
-                  disabled={page <= 1}
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  leftSection={<ChevronLeft className="size-4" />}
-                >
-                  Anterior
-                </Button>
-                <Text size="xs" c="dimmed">
-                  Página <span className="font-mono font-medium text-ink-3 tabular-nums">{page}</span> de{' '}
-                  <span className="font-mono tabular-nums">{totalPages}</span>
-                </Text>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="default"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  rightSection={<ChevronRight className="size-4" />}
-                >
-                  Siguiente
-                </Button>
-              </Group>
-            )}
-          </Group>
-        )}
+              {totalPages > 1 && (
+                <Group gap="xs">
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="default"
+                    disabled={page <= 1}
+                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    leftSection={<ChevronLeft className="size-4" />}
+                  >
+                    Anterior
+                  </Button>
+                  <Text size="xs" c="dimmed">
+                    Página <span className="font-mono font-medium text-ink-3 tabular-nums">{page}</span> de{' '}
+                    <span className="font-mono tabular-nums">{totalPages}</span>
+                  </Text>
+                  <Button
+                    type="button"
+                    size="xs"
+                    variant="default"
+                    disabled={page >= totalPages}
+                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    rightSection={<ChevronRight className="size-4" />}
+                  >
+                    Siguiente
+                  </Button>
+                </Group>
+              )}
+            </Group>
+          )}
+        </Crossfade>
       </RequirePrincipal>
 
       <SiniestroSheet

@@ -27,6 +27,7 @@ import { tokens } from '../lib/tokens'
 import { PlanSelect } from './billing-number-parts'
 import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, TokensHint } from './billing-ui'
 import { EMPTY_NETWORK_FILTER, NetworkFilter, type NetworkListFilterValue } from './network-filter'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 interface UsageGroup {
@@ -452,113 +453,115 @@ export function NetworkUsageView({ variant = 'usage' }: { variant?: 'usage' | 'b
           Mes cerrado: se muestra como quedó el 1 del mes siguiente.
         </Text>
       )}
-      {isError && <PanelState kind="error" title="No se pudo cargar el consumo de la red." className="mb-4" />}
+      <Crossfade swapKey={listState({ isLoading, isError })}>
+        {isError && <PanelState kind="error" title="No se pudo cargar el consumo de la red." className="mb-4" />}
 
-      {isLoading || !totals ? (
-        <Skeleton h={104} radius="md" mb="lg" />
-      ) : (
-        <StatStrip
-          className="mb-5"
-          stats={[
-            {
-              key: 'numbers',
-              label: 'Números',
-              value: int(totals.numbers),
-              hint: 'Los números de la red en el mes',
-              icon: Phone,
-            },
-            {
-              key: 'sent',
-              label: 'Mensajes enviados',
-              value: int(totals.sentMessages),
-              hint: 'Cada uno cuenta 1 token',
-              icon: MessageSquare,
-              color: 'blue',
-            },
-            {
-              key: 'campaign',
-              label: 'De campaña',
-              value: int(totals.campaignMessages),
-              hint: 'Incluidos en los enviados · 2 tokens cada uno',
-              icon: Megaphone,
-              color: 'orange',
-            },
-            {
-              key: 'consumed',
-              label: 'Tokens usados',
-              value: int(totals.consumedMessages),
-              hint: 'Lo que cuentan los planes de los números',
-              icon: Coins,
-              color: 'green',
-            },
-          ]}
-        />
-      )}
+        {isLoading || !totals ? (
+          <Skeleton h={104} radius="md" mb="lg" />
+        ) : (
+          <StatStrip
+            className="mb-5"
+            stats={[
+              {
+                key: 'numbers',
+                label: 'Números',
+                value: int(totals.numbers),
+                hint: 'Los números de la red en el mes',
+                icon: Phone,
+              },
+              {
+                key: 'sent',
+                label: 'Mensajes enviados',
+                value: int(totals.sentMessages),
+                hint: 'Cada uno cuenta 1 token',
+                icon: MessageSquare,
+                color: 'blue',
+              },
+              {
+                key: 'campaign',
+                label: 'De campaña',
+                value: int(totals.campaignMessages),
+                hint: 'Incluidos en los enviados · 2 tokens cada uno',
+                icon: Megaphone,
+                color: 'orange',
+              },
+              {
+                key: 'consumed',
+                label: 'Tokens usados',
+                value: int(totals.consumedMessages),
+                hint: 'Lo que cuentan los planes de los números',
+                icon: Coins,
+                color: 'green',
+              },
+            ]}
+          />
+        )}
 
-      <Paper withBorder radius="md" className="overflow-hidden">
-        <Table.ScrollContainer minWidth={760}>
-          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-            <Table.Thead className="bg-secondary/40">
-              <Table.Tr className={HEAD_ROW}>
-                <Table.Th pl="md">Zona · Principal · Número</Table.Th>
-                <Table.Th>Plan</Table.Th>
-                <Table.Th>Tokens del plan</Table.Th>
-                <Table.Th ta="right">Enviados</Table.Th>
-                <Table.Th ta="right" pr="md">
-                  De campaña
-                </Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {isLoading && (
-                <Table.Tr>
-                  <Table.Td colSpan={5} pl="md">
-                    <Skeleton h={16} />
-                  </Table.Td>
+        <Paper withBorder radius="md" className="overflow-hidden">
+          <Table.ScrollContainer minWidth={760}>
+            <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+              <Table.Thead className="bg-secondary/40">
+                <Table.Tr className={HEAD_ROW}>
+                  <Table.Th pl="md">Zona · Principal · Número</Table.Th>
+                  <Table.Th>Plan</Table.Th>
+                  <Table.Th>Tokens del plan</Table.Th>
+                  <Table.Th ta="right">Enviados</Table.Th>
+                  <Table.Th ta="right" pr="md">
+                    De campaña
+                  </Table.Th>
                 </Table.Tr>
-              )}
-              {data && groups.length === 0 && (
-                <Table.Tr>
-                  <Table.Td colSpan={5} ta="center" py="xl" c="dimmed">
-                    {filtered
-                      ? 'Nada coincide con el filtro.'
-                      : !showEmpty && data.zones.some(zone => zone.principals.length > 0)
-                        ? 'Ningún principal tiene números en este mes. Marcá «Mostrar principales sin números» para verlos.'
-                        : 'Tu red todavía no tiene principales.'}
-                  </Table.Td>
-                </Table.Tr>
-              )}
-              {groups.map(group => {
-                const sum = group.principals.reduce((acc, p) => addTotals(acc, p.totals), ZERO)
-                return (
-                  <Fragment key={String(group.key)}>
-                    <Table.Tr className="hover:bg-transparent">
-                      <Table.Td pl="md" pt="md" fz={14} fw={600}>
-                        {group.name}
-                      </Table.Td>
-                      <Table.Td pt="md" fz={12} c="dimmed" className="font-mono tabular-nums">
-                        {sum.numbers === 1 ? '1 número' : `${int(sum.numbers)} números`}
-                      </Table.Td>
-                      <Table.Td pt="md" fz={12} c="dimmed" className="font-mono tabular-nums">
-                        {tokens(sum.consumedMessages)}
-                      </Table.Td>
-                      <Table.Td pt="md" ta="right" fw={600} className={NUM}>
-                        {int(sum.sentMessages)}
-                      </Table.Td>
-                      <Table.Td pt="md" ta="right" pr="md" fw={600} className={NUM}>
-                        {int(sum.campaignMessages)}
-                      </Table.Td>
-                    </Table.Tr>
-                    {group.principals.map(principal => (
-                      <PrincipalRows key={principal.id} principal={principal} runningPeriod={runningPeriod} />
-                    ))}
-                  </Fragment>
-                )
-              })}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Paper>
+              </Table.Thead>
+              <Table.Tbody>
+                {isLoading && (
+                  <Table.Tr>
+                    <Table.Td colSpan={5} pl="md">
+                      <Skeleton h={16} />
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+                {data && groups.length === 0 && (
+                  <Table.Tr>
+                    <Table.Td colSpan={5} ta="center" py="xl" c="dimmed">
+                      {filtered
+                        ? 'Nada coincide con el filtro.'
+                        : !showEmpty && data.zones.some(zone => zone.principals.length > 0)
+                          ? 'Ningún principal tiene números en este mes. Marcá «Mostrar principales sin números» para verlos.'
+                          : 'Tu red todavía no tiene principales.'}
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+                {groups.map(group => {
+                  const sum = group.principals.reduce((acc, p) => addTotals(acc, p.totals), ZERO)
+                  return (
+                    <Fragment key={String(group.key)}>
+                      <Table.Tr className="hover:bg-transparent">
+                        <Table.Td pl="md" pt="md" fz={14} fw={600}>
+                          {group.name}
+                        </Table.Td>
+                        <Table.Td pt="md" fz={12} c="dimmed" className="font-mono tabular-nums">
+                          {sum.numbers === 1 ? '1 número' : `${int(sum.numbers)} números`}
+                        </Table.Td>
+                        <Table.Td pt="md" fz={12} c="dimmed" className="font-mono tabular-nums">
+                          {tokens(sum.consumedMessages)}
+                        </Table.Td>
+                        <Table.Td pt="md" ta="right" fw={600} className={NUM}>
+                          {int(sum.sentMessages)}
+                        </Table.Td>
+                        <Table.Td pt="md" ta="right" pr="md" fw={600} className={NUM}>
+                          {int(sum.campaignMessages)}
+                        </Table.Td>
+                      </Table.Tr>
+                      {group.principals.map(principal => (
+                        <PrincipalRows key={principal.id} principal={principal} runningPeriod={runningPeriod} />
+                      ))}
+                    </Fragment>
+                  )
+                })}
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
+      </Crossfade>
     </PageContainer>
   )
 }

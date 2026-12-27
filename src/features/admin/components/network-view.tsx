@@ -17,6 +17,7 @@ import { NetworkGroupCard, NetworkPrincipalCard, NetworkPrincipalRow, hasPlatfor
 import { PrincipalCodesBlock } from './principal-codes-block'
 import { PrincipalFormDialog, type PrincipalFormValues } from './principal-form-dialog'
 import { ZoneFormDialog } from './zone-form-dialog'
+import { Crossfade } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** A block of "Mi red": one of the Owner's zones, or its own principal when it is in none of them. */
@@ -180,109 +181,111 @@ export function NetworkView() {
 
       {isError && <PanelState kind="error" title="No se pudo cargar tu red." className="mb-4" />}
 
-      {isLoading || roleLoading ? (
-        <Stack gap="md">
-          <Skeleton h={28} w={192} radius="md" />
-          <Skeleton h={160} radius="md" />
-          <Skeleton h={160} radius="md" />
-        </Stack>
-      ) : (
-        tree && (
-          <Stack gap="xl">
-            {!hasZones && (
-              <PanelState
-                kind="empty"
-                icon={MapPinned}
-                title="Todavía no tenés zonas"
-                hint="Una zona agrupa principales. Creá la primera para sumar principales a tu red; mientras tanto ves tu principal propio."
-                action={
-                  <Button
-                    variant="default"
-                    onClick={() => setZoneDialog({ zone: null })}
-                    leftSection={<FolderPlus className="size-4" />}
-                  >
-                    Nueva zona
-                  </Button>
-                }
-              />
-            )}
-
-            {groups.map(group => (
-              <section key={String(group.key)} className="flex flex-col gap-3">
-                <Group justify="space-between" gap="xs" pb={8} className="border-b border-line-2">
-                  <Group gap={8}>
-                    <Network className="size-4 text-ember-2" />
-                    <Text component="h2" fz={15} fw={600}>
-                      {group.name}
-                    </Text>
-                    {group.zone?.code && (
-                      <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" className="font-mono">
-                        Triunfo {group.zone.code}
-                      </Badge>
-                    )}
-                    <Text size="xs" c="dimmed">
-                      {principalCount(group.principals)}
-                    </Text>
-                  </Group>
-                  {group.zone && (
-                    <Group gap={4}>
-                      <Button
-                        variant="subtle"
-                        size="xs"
-                        onClick={() => setPrincipalDialog({ zoneId: group.zone?.id ?? null })}
-                        leftSection={<Plus className="size-3.5" />}
-                      >
-                        Nuevo principal
-                      </Button>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        aria-label={`Editar la zona ${group.name}`}
-                        onClick={() => group.zone && setZoneDialog({ zone: group.zone })}
-                      >
-                        <Pencil className="size-3.5" />
-                      </ActionIcon>
-                      <ActionIcon
-                        variant="subtle"
-                        color="red"
-                        aria-label={`Borrar la zona ${group.name}`}
-                        disabled={group.zone.principals.length > 0}
-                        title={
-                          group.zone.principals.length > 0
-                            ? 'Solo se borra una zona vacía: mové sus principales antes'
-                            : undefined
-                        }
-                        onClick={() => group.zone && setZoneToDelete(group.zone)}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </ActionIcon>
-                    </Group>
-                  )}
-                </Group>
-
-                {group.principals.length === 0 ? (
-                  <PanelState kind="empty" title="Esta zona todavía no tiene principales." className="py-6" />
-                ) : (
-                  <ZonePrincipals
-                    principals={group.principals}
-                    filter={filter}
-                    isActing={(principalId, groupId = null) =>
-                      acting.hasPrincipal &&
-                      acting.actingPrincipalId === principalId &&
-                      (acting.selection.groupId ?? null) === groupId
-                    }
-                    canEnter={principalId => acting.principals.some(p => p.id === principalId)}
-                    onEnter={enter}
-                    onEnterGroup={enterGroup}
-                  />
-                )}
-              </section>
-            ))}
-
-            {hasZones && groups.length === 0 && <PanelState kind="empty" title="Nada coincide con el filtro." bare />}
+      <Crossfade swapKey={isLoading || roleLoading ? 'loading' : 'ready'}>
+        {isLoading || roleLoading ? (
+          <Stack gap="md">
+            <Skeleton h={28} w={192} radius="md" />
+            <Skeleton h={160} radius="md" />
+            <Skeleton h={160} radius="md" />
           </Stack>
-        )
-      )}
+        ) : (
+          tree && (
+            <Stack gap="xl">
+              {!hasZones && (
+                <PanelState
+                  kind="empty"
+                  icon={MapPinned}
+                  title="Todavía no tenés zonas"
+                  hint="Una zona agrupa principales. Creá la primera para sumar principales a tu red; mientras tanto ves tu principal propio."
+                  action={
+                    <Button
+                      variant="default"
+                      onClick={() => setZoneDialog({ zone: null })}
+                      leftSection={<FolderPlus className="size-4" />}
+                    >
+                      Nueva zona
+                    </Button>
+                  }
+                />
+              )}
+
+              {groups.map(group => (
+                <section key={String(group.key)} className="flex flex-col gap-3">
+                  <Group justify="space-between" gap="xs" pb={8} className="border-b border-line-2">
+                    <Group gap={8}>
+                      <Network className="size-4 text-ember-2" />
+                      <Text component="h2" fz={15} fw={600}>
+                        {group.name}
+                      </Text>
+                      {group.zone?.code && (
+                        <Badge variant="light" color="gray" size="sm" radius="sm" tt="none" className="font-mono">
+                          Triunfo {group.zone.code}
+                        </Badge>
+                      )}
+                      <Text size="xs" c="dimmed">
+                        {principalCount(group.principals)}
+                      </Text>
+                    </Group>
+                    {group.zone && (
+                      <Group gap={4}>
+                        <Button
+                          variant="subtle"
+                          size="xs"
+                          onClick={() => setPrincipalDialog({ zoneId: group.zone?.id ?? null })}
+                          leftSection={<Plus className="size-3.5" />}
+                        >
+                          Nuevo principal
+                        </Button>
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          aria-label={`Editar la zona ${group.name}`}
+                          onClick={() => group.zone && setZoneDialog({ zone: group.zone })}
+                        >
+                          <Pencil className="size-3.5" />
+                        </ActionIcon>
+                        <ActionIcon
+                          variant="subtle"
+                          color="red"
+                          aria-label={`Borrar la zona ${group.name}`}
+                          disabled={group.zone.principals.length > 0}
+                          title={
+                            group.zone.principals.length > 0
+                              ? 'Solo se borra una zona vacía: mové sus principales antes'
+                              : undefined
+                          }
+                          onClick={() => group.zone && setZoneToDelete(group.zone)}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </ActionIcon>
+                      </Group>
+                    )}
+                  </Group>
+
+                  {group.principals.length === 0 ? (
+                    <PanelState kind="empty" title="Esta zona todavía no tiene principales." className="py-6" />
+                  ) : (
+                    <ZonePrincipals
+                      principals={group.principals}
+                      filter={filter}
+                      isActing={(principalId, groupId = null) =>
+                        acting.hasPrincipal &&
+                        acting.actingPrincipalId === principalId &&
+                        (acting.selection.groupId ?? null) === groupId
+                      }
+                      canEnter={principalId => acting.principals.some(p => p.id === principalId)}
+                      onEnter={enter}
+                      onEnterGroup={enterGroup}
+                    />
+                  )}
+                </section>
+              ))}
+
+              {hasZones && groups.length === 0 && <PanelState kind="empty" title="Nada coincide con el filtro." bare />}
+            </Stack>
+          )
+        )}
+      </Crossfade>
 
       <ZoneFormDialog
         open={zoneDialog !== null}

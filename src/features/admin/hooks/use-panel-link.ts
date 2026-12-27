@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { addTransitionType, startTransition, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 
 /**
@@ -11,6 +11,9 @@ import { useSearchParams } from 'next/navigation'
  * A link followed while the screen is already open applies too.
  */
 
+/** The transition of a change that stays on the screen: AdminShell does not fade the whole screen for it. */
+export const SAME_SCREEN = 'same-screen'
+
 /**
  * Changes the URL's query without a navigation. The state passed is null on purpose: Next takes a replaceState that
  * carries its own history state (`__NA`) as one of its own and does not sync useSearchParams; with null it copies its
@@ -22,7 +25,11 @@ export function setUrlParams(changes: Record<string, string | null>): void {
     if (value === null) url.searchParams.delete(name)
     else url.searchParams.set(name, value)
   }
-  window.history.replaceState(null, '', url)
+  // Next follows the new URL in a React transition, as it does a navigation.
+  startTransition(() => {
+    addTransitionType(SAME_SCREEN)
+    window.history.replaceState(null, '', url)
+  })
 }
 
 /**

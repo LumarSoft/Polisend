@@ -32,6 +32,7 @@ import { useProfile } from '../hooks/use-profile'
 import { formatCalendarDay, formatDate, initials, policyName, RISK_LABELS, RiskIcon } from '../lib/asegurados-ui'
 import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
 import { InboxMessageText } from './inbox-message-text'
+import { Crossfade, listState } from './crossfade'
 import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -626,85 +627,88 @@ export function ExpiredPoliciesTab({
         </Group>
       </Group>
 
-      {isError ? (
-        <PanelState kind="error" title="No se pudieron cargar las pólizas vencidas." />
-      ) : isLoading ? (
-        <PanelState kind="loading" skeleton="rows" />
-      ) : rows.length === 0 ? (
-        <PanelState
-          kind="empty"
-          title={
-            showHidden
-              ? 'No hay pólizas ocultas.'
-              : search
-                ? 'No se encontraron pólizas vencidas para esa búsqueda.'
-                : 'No hay pólizas vencidas sin renovar. Tu cartera está al día.'
-          }
-        />
-      ) : (
-        <Paper withBorder radius="md" className="overflow-hidden">
-          <Table.ScrollContainer minWidth={720}>
-            <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-              <Table.Thead className="bg-secondary/40">
-                <Table.Tr className={COBRANZAS_HEAD_ROW}>
-                  {!showHidden && (
-                    <Table.Th data-help="vencidas-tildar" w={40} pl="md" pr={0}>
-                      <Checkbox
-                        size="xs"
-                        checked={allSelected}
-                        disabled={selectable.length === 0}
-                        onChange={toggleAll}
-                        aria-label="Elegir todas las pólizas de la página"
-                      />
+      <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
+        {isError ? (
+          <PanelState kind="error" title="No se pudieron cargar las pólizas vencidas." />
+        ) : isLoading ? (
+          <PanelState kind="loading" skeleton="rows" />
+        ) : rows.length === 0 ? (
+          <PanelState
+            kind="empty"
+            title={
+              showHidden
+                ? 'No hay pólizas ocultas.'
+                : search
+                  ? 'No se encontraron pólizas vencidas para esa búsqueda.'
+                  : 'No hay pólizas vencidas sin renovar. Tu cartera está al día.'
+            }
+          />
+        ) : (
+          <Paper withBorder radius="md" className="overflow-hidden">
+            <Table.ScrollContainer minWidth={720}>
+              <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                <Table.Thead className="bg-secondary/40">
+                  <Table.Tr className={COBRANZAS_HEAD_ROW}>
+                    {!showHidden && (
+                      <Table.Th data-help="vencidas-tildar" w={40} pl="md" pr={0}>
+                        <Checkbox
+                          size="xs"
+                          checked={allSelected}
+                          disabled={selectable.length === 0}
+                          onChange={toggleAll}
+                          aria-label="Elegir todas las pólizas de la página"
+                        />
+                      </Table.Th>
+                    )}
+                    <Table.Th pl={showHidden ? 'md' : 'xs'}>Asegurado</Table.Th>
+                    <Table.Th>Póliza</Table.Th>
+                    <Table.Th>Venció</Table.Th>
+                    <Table.Th className="hidden lg:table-cell">Medio de pago</Table.Th>
+                    <Table.Th className="hidden md:table-cell">Aviso</Table.Th>
+                    <Table.Th pr="md" ta="right">
+                      Acciones
                     </Table.Th>
-                  )}
-                  <Table.Th pl={showHidden ? 'md' : 'xs'}>Asegurado</Table.Th>
-                  <Table.Th>Póliza</Table.Th>
-                  <Table.Th>Venció</Table.Th>
-                  <Table.Th className="hidden lg:table-cell">Medio de pago</Table.Th>
-                  <Table.Th className="hidden md:table-cell">Aviso</Table.Th>
-                  <Table.Th pr="md" ta="right">
-                    Acciones
-                  </Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-                {rows.map(policy => (
-                  <ExpiredPolicyRow
-                    key={policy.id}
-                    policy={policy}
-                    orgName={orgName}
-                    showingHidden={showHidden}
-                    selected={selectedIds.has(policy.id)}
-                    busy={busyId === policy.id}
-                    onToggle={() => toggle(policy.id)}
-                    onSelect={() => onSelectClient(policy.client.id)}
-                    onHide={() => setToHide(policy)}
-                    onUnhide={() => restore(policy)}
-                  />
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        </Paper>
-      )}
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody className={isFetching ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                  {rows.map(policy => (
+                    <ExpiredPolicyRow
+                      key={policy.id}
+                      policy={policy}
+                      orgName={orgName}
+                      showingHidden={showHidden}
+                      selected={selectedIds.has(policy.id)}
+                      busy={busyId === policy.id}
+                      onToggle={() => toggle(policy.id)}
+                      onSelect={() => onSelectClient(policy.client.id)}
+                      onHide={() => setToHide(policy)}
+                      onUnhide={() => restore(policy)}
+                    />
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
+        )}
 
-      {!isLoading && !isError && total > 0 && (
-        <CobranzasPager
-          page={page}
-          totalPages={totalPages}
-          onPage={changePage}
-          summary={
-            <>
-              Mostrando{' '}
-              <span className="font-mono text-ink-3 tabular-nums">
-                {rangeStart}–{rangeEnd}
-              </span>{' '}
-              de <span className="font-mono text-ink-3 tabular-nums">{total}</span> {total === 1 ? 'póliza' : 'pólizas'}
-            </>
-          }
-        />
-      )}
+        {!isLoading && !isError && total > 0 && (
+          <CobranzasPager
+            page={page}
+            totalPages={totalPages}
+            onPage={changePage}
+            summary={
+              <>
+                Mostrando{' '}
+                <span className="font-mono text-ink-3 tabular-nums">
+                  {rangeStart}–{rangeEnd}
+                </span>{' '}
+                de <span className="font-mono text-ink-3 tabular-nums">{total}</span>{' '}
+                {total === 1 ? 'póliza' : 'pólizas'}
+              </>
+            }
+          />
+        )}
+      </Crossfade>
 
       <HideDialog policy={toHide} pending={hide.isPending} onConfirm={confirmHide} onClose={() => setToHide(null)} />
       <SendDialog

@@ -32,6 +32,7 @@ import { TriunfoCodeCredentialsSection } from './triunfo-code-credentials-sectio
 import { splitNames } from '../lib/number-assistant-form'
 import { useUrlTab } from '../hooks/use-panel-link'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
+import { TabPanels } from './tab-panels'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** "Mili, Milagros" → ["Mili", "Milagros"]. */
@@ -297,27 +298,22 @@ function OwnerSettingsView() {
         description="Tu cuenta, tu logo y el usuario web service de tus zonas. El asistente, los horarios, los precios, las coberturas y el acceso a Triunfo de cada principal los configura su SuperAdmin."
       />
 
-      <Tabs
-        value={tab}
-        onChange={value => value && setTab(value as (typeof OWNER_TAB_VALUES)[number])}
-        keepMounted={false}
-      >
+      <Tabs value={tab} onChange={value => value && setTab(value as (typeof OWNER_TAB_VALUES)[number])}>
         <SettingsTabList tabs={OWNER_TABS} />
 
-        <Tabs.Panel value="cuenta" pt="lg">
-          <Stack gap="md">
-            <MyAccountSection />
-            <HiddenCodesCard />
-          </Stack>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="marca" pt="lg">
-          <OwnerLogoCard />
-        </Tabs.Panel>
-
-        <Tabs.Panel value="triunfo" pt="lg">
-          <TriunfoWsSection />
-        </Tabs.Panel>
+        <TabPanels
+          pt="lg"
+          panels={{
+            cuenta: (
+              <Stack gap="md">
+                <MyAccountSection />
+                <HiddenCodesCard />
+              </Stack>
+            ),
+            marca: <OwnerLogoCard />,
+            triunfo: <TriunfoWsSection />,
+          }}
+        />
       </Tabs>
     </PageContainer>
   )
@@ -392,49 +388,44 @@ function PrincipalSettingsView() {
         description="Gestioná tu cuenta, el asistente de WhatsApp, los horarios de atención y los precios."
       />
 
-      <Tabs value={tab} onChange={value => value && setTab(value as (typeof TAB_VALUES)[number])} keepMounted={false}>
+      <Tabs value={tab} onChange={value => value && setTab(value as (typeof TAB_VALUES)[number])}>
         <SettingsTabList tabs={TABS} />
 
-        <Tabs.Panel value="cuenta" pt="lg">
-          <Stack gap="md">
-            <MyAccountSection />
-            {canManageOrg && <HiddenCodesCard />}
-          </Stack>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="asistente" pt="lg">
-          {isAdmin ? <OwnNumberSettings fallback={organizationAssistant} /> : organizationAssistant}
-        </Tabs.Panel>
-
-        <Tabs.Panel value="marca" pt="lg">
-          <LogoCard canEdit={canManageOrg} />
-        </Tabs.Panel>
-
-        <Tabs.Panel value="horarios" pt="lg">
-          <Stack gap="md">
-            {isAdmin && <OrganizationOnlyHint what="El horario y los feriados de tu número" />}
-            <BusinessHoursSection canEdit={canEditOrg} />
-          </Stack>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="coberturas" pt="lg">
-          <Stack gap="md">
-            {isAdmin && <OrganizationOnlyHint what="Qué coberturas ofrece tu número, cuál recomienda y en qué orden" />}
-            <CoverageSettingsSection canEdit={canEditOrg} />
-            <MotoCoverageSettingsSection canEdit={canEditOrg} />
-          </Stack>
-        </Tabs.Panel>
-
-        <Tabs.Panel value="precios" pt="lg">
-          <PricingPlansSection canEdit={canEditOrg} />
-        </Tabs.Panel>
-
-        <Tabs.Panel value="triunfo" pt="lg">
-          <Stack gap="md">
-            <TriunfoSettingsSection canEdit={canEditOrg} />
-            <TriunfoCodeCredentialsSection manager={canManageOrg} />
-          </Stack>
-        </Tabs.Panel>
+        <TabPanels
+          pt="lg"
+          panels={{
+            cuenta: (
+              <Stack gap="md">
+                <MyAccountSection />
+                {canManageOrg && <HiddenCodesCard />}
+              </Stack>
+            ),
+            asistente: isAdmin ? <OwnNumberSettings fallback={organizationAssistant} /> : organizationAssistant,
+            marca: <LogoCard canEdit={canManageOrg} />,
+            horarios: (
+              <Stack gap="md">
+                {isAdmin && <OrganizationOnlyHint what="El horario y los feriados de tu número" />}
+                <BusinessHoursSection canEdit={canEditOrg} />
+              </Stack>
+            ),
+            coberturas: (
+              <Stack gap="md">
+                {isAdmin && (
+                  <OrganizationOnlyHint what="Qué coberturas ofrece tu número, cuál recomienda y en qué orden" />
+                )}
+                <CoverageSettingsSection canEdit={canEditOrg} />
+                <MotoCoverageSettingsSection canEdit={canEditOrg} />
+              </Stack>
+            ),
+            precios: <PricingPlansSection canEdit={canEditOrg} />,
+            triunfo: (
+              <Stack gap="md">
+                <TriunfoSettingsSection canEdit={canEditOrg} />
+                <TriunfoCodeCredentialsSection manager={canManageOrg} />
+              </Stack>
+            ),
+          }}
+        />
       </Tabs>
     </PageContainer>
   )

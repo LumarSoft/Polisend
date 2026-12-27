@@ -36,6 +36,7 @@ import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
 import { TokensHint } from './billing-ui'
 import { BotCodesPicker, botCodeIds, botCodesLabel } from './bot-codes-picker'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 const int = (n: number) => n.toLocaleString('es-AR')
@@ -499,210 +500,214 @@ export function NumerosView() {
           ]}
         />
 
-        <Paper withBorder radius="md" className="overflow-hidden">
-          <Table.ScrollContainer minWidth={canManageOrg ? 920 : 760}>
-            <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-              <Table.Thead className="bg-secondary/40">
-                <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-                  <Table.Th pl="md">Número</Table.Th>
-                  <Table.Th>Responsable</Table.Th>
-                  <Table.Th>Tokens del mes</Table.Th>
-                  {canManageOrg && <Table.Th>Uso de IA</Table.Th>}
-                  <Table.Th w={96} pr="md" />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {isLoading && (
-                  <Table.Tr>
-                    <Table.Td colSpan={columns} p={0}>
-                      <PanelState kind="loading" skeleton="rows" title="Cargando números…" />
-                    </Table.Td>
+        <Crossfade swapKey={listState({ isLoading, isError: !isLoading && !numbers, isEmpty: numbers?.length === 0 })}>
+          <Paper withBorder radius="md" className="overflow-hidden">
+            <Table.ScrollContainer minWidth={canManageOrg ? 920 : 760}>
+              <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                <Table.Thead className="bg-secondary/40">
+                  <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                    <Table.Th pl="md">Número</Table.Th>
+                    <Table.Th>Responsable</Table.Th>
+                    <Table.Th>Tokens del mes</Table.Th>
+                    {canManageOrg && <Table.Th>Uso de IA</Table.Th>}
+                    <Table.Th w={96} pr="md" />
                   </Table.Tr>
-                )}
+                </Table.Thead>
+                <Table.Tbody>
+                  {isLoading && (
+                    <Table.Tr>
+                      <Table.Td colSpan={columns} p={0}>
+                        <PanelState kind="loading" skeleton="rows" title="Cargando números…" />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
 
-                {numbers && numbers.length === 0 && (
-                  <Table.Tr>
-                    <Table.Td colSpan={columns} p={0}>
-                      <PanelState
-                        kind="empty"
-                        bare
-                        icon={Phone}
-                        title={
-                          canManageOrg ? 'Todavía no hay números registrados.' : 'Todavía no tenés números a tu cargo.'
-                        }
-                      />
-                    </Table.Td>
-                  </Table.Tr>
-                )}
+                  {numbers && numbers.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={columns} p={0}>
+                        <PanelState
+                          kind="empty"
+                          bare
+                          icon={Phone}
+                          title={
+                            canManageOrg
+                              ? 'Todavía no hay números registrados.'
+                              : 'Todavía no tenés números a tu cargo.'
+                          }
+                        />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
 
-                {numbers?.map(n => (
-                  <Table.Tr key={n.id} className="align-top">
-                    <Table.Td pl="md">
-                      <div className="flex min-w-[260px] flex-col">
-                        <Text size="sm" fw={500}>
-                          {numberLabel(n)}
-                        </Text>
-                        <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                          {n.phoneNumberId}
-                        </span>
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {n.disconnectedAt && (
+                  {numbers?.map(n => (
+                    <Table.Tr key={n.id} className="align-top">
+                      <Table.Td pl="md">
+                        <div className="flex min-w-[260px] flex-col">
+                          <Text size="sm" fw={500}>
+                            {numberLabel(n)}
+                          </Text>
+                          <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+                            {n.phoneNumberId}
+                          </span>
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {n.disconnectedAt && (
+                              <Badge
+                                variant="light"
+                                color="red"
+                                size="sm"
+                                radius="sm"
+                                title={n.disconnectReasonLabel ?? undefined}
+                              >
+                                Desconectado de WhatsApp
+                              </Badge>
+                            )}
+                            {!n.isActive && (
+                              <Badge variant="light" color="gray" size="sm" radius="sm">
+                                Inactivo
+                              </Badge>
+                            )}
+                            {n.budgetExceededAt && (
+                              <Badge
+                                variant="light"
+                                color="red"
+                                size="sm"
+                                radius="sm"
+                                title="Se alcanzó el límite de IA del mes: el asistente sigue atendiendo con los menús."
+                              >
+                                IA en pausa
+                              </Badge>
+                            )}
                             <Badge
                               variant="light"
-                              color="red"
-                              size="sm"
-                              radius="sm"
-                              title={n.disconnectReasonLabel ?? undefined}
-                            >
-                              Desconectado de WhatsApp
-                            </Badge>
-                          )}
-                          {!n.isActive && (
-                            <Badge variant="light" color="gray" size="sm" radius="sm">
-                              Inactivo
-                            </Badge>
-                          )}
-                          {n.budgetExceededAt && (
-                            <Badge
-                              variant="light"
-                              color="red"
-                              size="sm"
-                              radius="sm"
-                              title="Se alcanzó el límite de IA del mes: el asistente sigue atendiendo con los menús."
-                            >
-                              IA en pausa
-                            </Badge>
-                          )}
-                          <Badge
-                            variant="light"
-                            color="gray"
-                            size="sm"
-                            radius="sm"
-                            tt="none"
-                            title="Los códigos por los que responde el bot de este número. En el panel se ve todo igual."
-                          >
-                            Bot: {botCodesLabel(botCodeIds(n), orgCodes)}
-                          </Badge>
-                          {n.assistant?.customized && (
-                            <Badge
-                              variant="light"
-                              color="violet"
+                              color="gray"
                               size="sm"
                               radius="sm"
                               tt="none"
-                              leftSection={<Bot className="size-3" />}
-                              title="Este número tiene su propio asistente"
+                              title="Los códigos por los que responde el bot de este número. En el panel se ve todo igual."
                             >
-                              {n.assistant.botName ?? 'Asistente propio'}
+                              Bot: {botCodesLabel(botCodeIds(n), orgCodes)}
                             </Badge>
-                          )}
-                          {n.usage.planPaused && (
-                            <Badge
-                              variant="light"
-                              color="yellow"
-                              size="sm"
-                              radius="sm"
-                              leftSection={<PowerOff className="size-3" />}
-                              title="Llegó al límite de su plan este mes: se elige en Inicio o en Facturación si sigue en el plan siguiente"
-                            >
-                              En pausa por el plan
-                            </Badge>
-                          )}
-                          {n.botEnabled === false && (
-                            <Badge
-                              variant="light"
-                              color="red"
-                              size="sm"
-                              radius="sm"
-                              leftSection={<PowerOff className="size-3" />}
-                              title="El bot está apagado en este número: la oficina responde sus chats"
-                            >
-                              Bot apagado
-                            </Badge>
-                          )}
+                            {n.assistant?.customized && (
+                              <Badge
+                                variant="light"
+                                color="violet"
+                                size="sm"
+                                radius="sm"
+                                tt="none"
+                                leftSection={<Bot className="size-3" />}
+                                title="Este número tiene su propio asistente"
+                              >
+                                {n.assistant.botName ?? 'Asistente propio'}
+                              </Badge>
+                            )}
+                            {n.usage.planPaused && (
+                              <Badge
+                                variant="light"
+                                color="yellow"
+                                size="sm"
+                                radius="sm"
+                                leftSection={<PowerOff className="size-3" />}
+                                title="Llegó al límite de su plan este mes: se elige en Inicio o en Facturación si sigue en el plan siguiente"
+                              >
+                                En pausa por el plan
+                              </Badge>
+                            )}
+                            {n.botEnabled === false && (
+                              <Badge
+                                variant="light"
+                                color="red"
+                                size="sm"
+                                radius="sm"
+                                leftSection={<PowerOff className="size-3" />}
+                                title="El bot está apagado en este número: la oficina responde sus chats"
+                              >
+                                Bot apagado
+                              </Badge>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    </Table.Td>
-                    <Table.Td>
-                      {n.responsibleCode ? (
-                        <Text size="sm" c="dimmed">
-                          <span className="font-mono tabular-nums">{n.responsibleCode.code}</span>
-                          {n.responsibleCode.holderName ? ` · ${n.responsibleCode.holderName}` : ''}
-                        </Text>
-                      ) : (
-                        <span className="text-muted-foreground">—</span>
-                      )}
-                    </Table.Td>
-                    <Table.Td>
-                      <span className="font-mono font-medium tabular-nums">{int(n.usage.messages)}</span>
-                      <Text size="xs" c="dimmed">
-                        {n.usage.plan ? `plan ${n.usage.plan.trial ? 'Prueba' : n.usage.plan.name}` : 'tokens usados'}
-                        {n.usage.upgraded && ' · subió de plan'}
-                      </Text>
-                    </Table.Td>
-                    {canManageOrg && (
+                      </Table.Td>
                       <Table.Td>
-                        <span>
-                          <span className="font-mono tabular-nums">{int(n.usage.openaiCalls ?? 0)}</span> consultas a la
-                          IA
-                        </span>
+                        {n.responsibleCode ? (
+                          <Text size="sm" c="dimmed">
+                            <span className="font-mono tabular-nums">{n.responsibleCode.code}</span>
+                            {n.responsibleCode.holderName ? ` · ${n.responsibleCode.holderName}` : ''}
+                          </Text>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </Table.Td>
+                      <Table.Td>
+                        <span className="font-mono font-medium tabular-nums">{int(n.usage.messages)}</span>
                         <Text size="xs" c="dimmed">
-                          respuestas que no resolvieron los menús
+                          {n.usage.plan ? `plan ${n.usage.plan.trial ? 'Prueba' : n.usage.plan.name}` : 'tokens usados'}
+                          {n.usage.upgraded && ' · subió de plan'}
                         </Text>
                       </Table.Td>
-                    )}
-                    <Table.Td pr="md">
-                      <Group justify="flex-end" gap={4} wrap="nowrap">
-                        <Button
-                          variant="subtle"
-                          color="gray"
-                          size="xs"
-                          leftSection={<Bot className="size-3.5" />}
-                          title={
-                            n.canConfigureAssistant
-                              ? 'Nombre, personas, horario y datos propios de este número'
-                              : 'Ver el asistente de este número'
-                          }
-                          data-help="numero-asistente"
-                          onClick={() => {
-                            setAssistantId(n.id)
-                            setAssistantOpen(true)
-                          }}
-                        >
-                          Asistente
-                        </Button>
-                        {canManageOrg && (
-                          <>
-                            <Button
-                              variant="subtle"
-                              color="gray"
-                              size="xs"
-                              onClick={() => {
-                                setEditing(n)
-                                setDialogOpen(true)
-                              }}
-                            >
-                              Editar
-                            </Button>
-                            <ActionIcon
-                              variant="subtle"
-                              color="gray"
-                              aria-label={`Dar de baja ${numberLabel(n)}`}
-                              title="Dar de baja"
-                              onClick={() => setDeleteTarget(n)}
-                            >
-                              <Trash2 className="size-4" />
-                            </ActionIcon>
-                          </>
-                        )}
-                      </Group>
-                    </Table.Td>
-                  </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        </Paper>
+                      {canManageOrg && (
+                        <Table.Td>
+                          <span>
+                            <span className="font-mono tabular-nums">{int(n.usage.openaiCalls ?? 0)}</span> consultas a
+                            la IA
+                          </span>
+                          <Text size="xs" c="dimmed">
+                            respuestas que no resolvieron los menús
+                          </Text>
+                        </Table.Td>
+                      )}
+                      <Table.Td pr="md">
+                        <Group justify="flex-end" gap={4} wrap="nowrap">
+                          <Button
+                            variant="subtle"
+                            color="gray"
+                            size="xs"
+                            leftSection={<Bot className="size-3.5" />}
+                            title={
+                              n.canConfigureAssistant
+                                ? 'Nombre, personas, horario y datos propios de este número'
+                                : 'Ver el asistente de este número'
+                            }
+                            data-help="numero-asistente"
+                            onClick={() => {
+                              setAssistantId(n.id)
+                              setAssistantOpen(true)
+                            }}
+                          >
+                            Asistente
+                          </Button>
+                          {canManageOrg && (
+                            <>
+                              <Button
+                                variant="subtle"
+                                color="gray"
+                                size="xs"
+                                onClick={() => {
+                                  setEditing(n)
+                                  setDialogOpen(true)
+                                }}
+                              >
+                                Editar
+                              </Button>
+                              <ActionIcon
+                                variant="subtle"
+                                color="gray"
+                                aria-label={`Dar de baja ${numberLabel(n)}`}
+                                title="Dar de baja"
+                                onClick={() => setDeleteTarget(n)}
+                              >
+                                <Trash2 className="size-4" />
+                              </ActionIcon>
+                            </>
+                          )}
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
+        </Crossfade>
       </RequirePrincipal>
 
       <Modal

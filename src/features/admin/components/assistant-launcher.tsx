@@ -124,7 +124,7 @@ export function AssistantFab({ hidden = false }: { hidden?: boolean }) {
     <div
       {...{ [ASSISTANT_LAUNCHER_ATTRIBUTE]: '' }}
       className={cn(
-        'pointer-events-none fixed right-5 bottom-[max(20px,env(safe-area-inset-bottom))] flex items-end gap-2.5',
+        'pointer-events-none fixed right-5 [view-transition-name:panel-assistant] bottom-[max(20px,env(safe-area-inset-bottom))] flex items-end gap-2.5',
         overSheet ? 'z-[60]' : 'z-40',
       )}
     >

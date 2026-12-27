@@ -12,6 +12,7 @@ import { usePlatformZones } from '../hooks/use-platform-structure'
 import { apiErrorMessage } from '../lib/api-error-message'
 import { OrganizationZoneSelect } from './organizacion-zona'
 import { PrincipalFormDialog, type PrincipalFormValues } from './principal-form-dialog'
+import { Crossfade } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** The zone filter: every zone, one of them, or the organizations in none. */
@@ -102,98 +103,102 @@ export function OrganizacionesView() {
         />
       </Group>
 
-      <Paper withBorder radius="md" className="overflow-hidden">
-        <Table.ScrollContainer minWidth={720}>
-          <Table fz={13} verticalSpacing={8} highlightOnHover>
-            <Table.Thead className="bg-secondary/40">
-              <Table.Tr className={HEAD_ROW}>
-                <Table.Th pl="md">Organización</Table.Th>
-                <Table.Th>Zona</Table.Th>
-                <Table.Th ta="right">Códigos</Table.Th>
-                <Table.Th ta="right">Usuarios</Table.Th>
-                <Table.Th ta="right">Números</Table.Th>
-                <Table.Th w={110} pr="md" />
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {isLoading &&
-                Array.from({ length: 2 }).map((_, i) => (
-                  <Table.Tr key={i}>
+      <Crossfade swapKey={isLoading ? 'loading' : visible.length === 0 ? 'empty' : 'ready'}>
+        <Paper withBorder radius="md" className="overflow-hidden">
+          <Table.ScrollContainer minWidth={720}>
+            <Table fz={13} verticalSpacing={8} highlightOnHover>
+              <Table.Thead className="bg-secondary/40">
+                <Table.Tr className={HEAD_ROW}>
+                  <Table.Th pl="md">Organización</Table.Th>
+                  <Table.Th>Zona</Table.Th>
+                  <Table.Th ta="right">Códigos</Table.Th>
+                  <Table.Th ta="right">Usuarios</Table.Th>
+                  <Table.Th ta="right">Números</Table.Th>
+                  <Table.Th w={110} pr="md" />
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {isLoading &&
+                  Array.from({ length: 2 }).map((_, i) => (
+                    <Table.Tr key={i}>
+                      <Table.Td pl="md">
+                        <Skeleton h={16} w={176} />
+                      </Table.Td>
+                      <Table.Td>
+                        <Skeleton h={16} w={96} />
+                      </Table.Td>
+                      <Table.Td>
+                        <Skeleton h={16} w={40} ml="auto" />
+                      </Table.Td>
+                      <Table.Td>
+                        <Skeleton h={16} w={40} ml="auto" />
+                      </Table.Td>
+                      <Table.Td>
+                        <Skeleton h={16} w={40} ml="auto" />
+                      </Table.Td>
+                      <Table.Td pr="md">
+                        <Skeleton h={28} w={64} ml="auto" />
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+
+                {orgs && visible.length === 0 && (
+                  <Table.Tr>
+                    <Table.Td colSpan={6} p={0}>
+                      <PanelState
+                        kind="empty"
+                        icon={Building2}
+                        title={
+                          orgs.length === 0 ? 'Todavía no hay organizaciones.' : 'Ninguna organización en esa zona.'
+                        }
+                        bare
+                      />
+                    </Table.Td>
+                  </Table.Tr>
+                )}
+
+                {visible.map(o => (
+                  <Table.Tr key={o.id}>
                     <Table.Td pl="md">
-                      <Skeleton h={16} w={176} />
+                      <Text size="sm" fw={500}>
+                        {o.name}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {o.masterCode ? (
+                          <>
+                            master <span className="font-mono tabular-nums">{o.masterCode}</span> ·{' '}
+                          </>
+                        ) : (
+                          ''
+                        )}
+                        {o.slug}
+                        {!o.isActive && ' · inactiva'}
+                      </Text>
                     </Table.Td>
                     <Table.Td>
-                      <Skeleton h={16} w={96} />
+                      <OrganizationZoneSelect organization={o} zones={zones} />
                     </Table.Td>
-                    <Table.Td>
-                      <Skeleton h={16} w={40} ml="auto" />
+                    <Table.Td ta="right" className={NUM}>
+                      {o.counts.codes}
                     </Table.Td>
-                    <Table.Td>
-                      <Skeleton h={16} w={40} ml="auto" />
+                    <Table.Td ta="right" className={NUM}>
+                      {o.counts.users}
                     </Table.Td>
-                    <Table.Td>
-                      <Skeleton h={16} w={40} ml="auto" />
+                    <Table.Td ta="right" className={NUM}>
+                      {o.counts.phoneNumbers}
                     </Table.Td>
-                    <Table.Td pr="md">
-                      <Skeleton h={28} w={64} ml="auto" />
+                    <Table.Td pr="md" ta="right">
+                      <Button component={Link} href={`/admin/organizaciones/${o.id}`} variant="subtle" size="xs">
+                        Gestionar
+                      </Button>
                     </Table.Td>
                   </Table.Tr>
                 ))}
-
-              {orgs && visible.length === 0 && (
-                <Table.Tr>
-                  <Table.Td colSpan={6} p={0}>
-                    <PanelState
-                      kind="empty"
-                      icon={Building2}
-                      title={orgs.length === 0 ? 'Todavía no hay organizaciones.' : 'Ninguna organización en esa zona.'}
-                      bare
-                    />
-                  </Table.Td>
-                </Table.Tr>
-              )}
-
-              {visible.map(o => (
-                <Table.Tr key={o.id}>
-                  <Table.Td pl="md">
-                    <Text size="sm" fw={500}>
-                      {o.name}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {o.masterCode ? (
-                        <>
-                          master <span className="font-mono tabular-nums">{o.masterCode}</span> ·{' '}
-                        </>
-                      ) : (
-                        ''
-                      )}
-                      {o.slug}
-                      {!o.isActive && ' · inactiva'}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <OrganizationZoneSelect organization={o} zones={zones} />
-                  </Table.Td>
-                  <Table.Td ta="right" className={NUM}>
-                    {o.counts.codes}
-                  </Table.Td>
-                  <Table.Td ta="right" className={NUM}>
-                    {o.counts.users}
-                  </Table.Td>
-                  <Table.Td ta="right" className={NUM}>
-                    {o.counts.phoneNumbers}
-                  </Table.Td>
-                  <Table.Td pr="md" ta="right">
-                    <Button component={Link} href={`/admin/organizaciones/${o.id}`} variant="subtle" size="xs">
-                      Gestionar
-                    </Button>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-      </Paper>
+              </Table.Tbody>
+            </Table>
+          </Table.ScrollContainer>
+        </Paper>
+      </Crossfade>
 
       <PrincipalFormDialog
         open={createOpen}

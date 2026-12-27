@@ -25,6 +25,7 @@ import {
 import { RequirePrincipal } from './require-principal'
 import { SectionScopeFilter } from './section-scope-filter'
 import { AskAssistantButton } from './assistant-launcher'
+import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
 // Recharts is heavy and never needed on first paint — load it lazily.
@@ -218,46 +219,48 @@ function BalanceContent() {
       </PageHeader>
 
       <RequirePrincipal showFilter={false}>
-        {isLoading ? <Skeleton h={98} radius="md" /> : null}
+        <Crossfade swapKey={listState({ isLoading, isError, isEmpty: !recorded.length })}>
+          {isLoading ? <Skeleton h={98} radius="md" /> : null}
 
-        {isError ? (
-          <PanelState
-            kind="error"
-            title="No pudimos cargar el balance"
-            hint="Revisá tu conexión e intentá de nuevo."
-            onRetry={() => void refetch()}
-          />
-        ) : null}
+          {isError ? (
+            <PanelState
+              kind="error"
+              title="No pudimos cargar el balance"
+              hint="Revisá tu conexión e intentá de nuevo."
+              onRetry={() => void refetch()}
+            />
+          ) : null}
 
-        {data && !recorded.length ? (
-          <PanelState
-            kind="empty"
-            title="Todavía no hay balances"
-            hint="El balance de cada mes se arma el día 1 del mes siguiente. Cuando esté el primero lo vas a ver acá."
-          />
-        ) : null}
+          {data && !recorded.length ? (
+            <PanelState
+              kind="empty"
+              title="Todavía no hay balances"
+              hint="El balance de cada mes se arma el día 1 del mes siguiente. Cuando esté el primero lo vas a ver acá."
+            />
+          ) : null}
 
-        {data && latest ? (
-          <>
-            <Text size="xs" c="dimmed">
-              Último cierre:{' '}
-              <Text span inherit fw={500} c="var(--mantine-color-text)">
-                {periodLabel(latest.period)}
+          {data && latest ? (
+            <>
+              <Text size="xs" c="dimmed">
+                Último cierre:{' '}
+                <Text span inherit fw={500} c="var(--mantine-color-text)">
+                  {periodLabel(latest.period)}
+                </Text>
               </Text>
-            </Text>
-            <Highlights month={latest} />
-            <BalanceCharts months={data.months} />
-            <BalanceTable months={data.months} />
-            <Text size="xs" c="dimmed" mt="sm">
-              <span className="italic">sin dato</span>: ese mes no se registró. Los meses marcados{' '}
-              <Text span inherit c="yellow">
-                reconstruido
-              </Text>{' '}
-              se armaron después con lo que quedó registrado: la deuda, las cuotas, los siniestros abiertos, las
-              solicitudes cerradas y la prima vigente de ese cierre no se pueden saber.
-            </Text>
-          </>
-        ) : null}
+              <Highlights month={latest} />
+              <BalanceCharts months={data.months} />
+              <BalanceTable months={data.months} />
+              <Text size="xs" c="dimmed" mt="sm">
+                <span className="italic">sin dato</span>: ese mes no se registró. Los meses marcados{' '}
+                <Text span inherit c="yellow">
+                  reconstruido
+                </Text>{' '}
+                se armaron después con lo que quedó registrado: la deuda, las cuotas, los siniestros abiertos, las
+                solicitudes cerradas y la prima vigente de ese cierre no se pueden saber.
+              </Text>
+            </>
+          ) : null}
+        </Crossfade>
       </RequirePrincipal>
     </PageContainer>
   )
