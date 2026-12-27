@@ -19,6 +19,7 @@ import { ImprovementCard } from './improvement-card'
 import { ImprovementGuidesShelf } from './improvement-guides-shelf'
 import { ListPagination } from './list-pagination'
 import { Crossfade, listState } from './crossfade'
+import { useShownView } from '../hooks/use-shown-view'
 import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 10
@@ -55,12 +56,13 @@ export function MejorasView() {
     data: result,
     isLoading,
     isError,
-    isFetching,
+    isPlaceholderData,
   } = useImprovements({ page, pageSize: PAGE_SIZE, area: area || undefined })
   // The "new" marks are per user: an Owner moving between principals would mix them, so it has none.
   const { isOwner } = useRole()
   const { previousVisitAt, newCount } = useImprovementsVisit(!isOwner)
   keepWithin(result?.totalPages)
+  const shown = useShownView({ area, page }, isPlaceholderData)
 
   const improvements = result?.data ?? []
   const areaCounts = result?.areaCounts
@@ -116,34 +118,36 @@ export function MejorasView() {
           />
         )}
 
-        <div className={cn('flex flex-col gap-6 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
-          {groupByMonth(improvements).map(group => (
-            <section key={group.month} className="flex flex-col gap-3">
-              <Text component="h2" fz={11} fw={600} tt="uppercase" lts="0.08em" c="dimmed">
-                {group.month}
-              </Text>
-              {group.items.map(improvement => (
-                <ImprovementCard
-                  key={improvement.id}
-                  improvement={improvement}
-                  isNew={!isOwner && isNewSince(improvement, previousVisitAt)}
-                  actions={
-                    hasGuide(improvement) ? (
-                      <Button
-                        variant="default"
-                        size="xs"
-                        onClick={() => playGuide(improvement)}
-                        leftSection={<Play className="size-3.5 fill-current" />}
-                      >
-                        Ver paso a paso
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              ))}
-            </section>
-          ))}
-        </div>
+        <Crossfade swapKey={shown.key}>
+          <div className={cn('flex flex-col gap-6 transition-opacity', isPlaceholderData && 'opacity-60')}>
+            {groupByMonth(improvements).map(group => (
+              <section key={group.month} className="flex flex-col gap-3">
+                <Text component="h2" fz={11} fw={600} tt="uppercase" lts="0.08em" c="dimmed">
+                  {group.month}
+                </Text>
+                {group.items.map(improvement => (
+                  <ImprovementCard
+                    key={improvement.id}
+                    improvement={improvement}
+                    isNew={!isOwner && isNewSince(improvement, previousVisitAt)}
+                    actions={
+                      hasGuide(improvement) ? (
+                        <Button
+                          variant="default"
+                          size="xs"
+                          onClick={() => playGuide(improvement)}
+                          leftSection={<Play className="size-3.5 fill-current" />}
+                        >
+                          Ver paso a paso
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                ))}
+              </section>
+            ))}
+          </div>
+        </Crossfade>
 
         {result && (
           <ListPagination
@@ -153,7 +157,7 @@ export function MejorasView() {
             totalPages={result.totalPages}
             noun={['mejora', 'mejoras']}
             onPageChange={goTo}
-            disabled={isFetching}
+            disabled={isPlaceholderData}
             className="mt-6"
           />
         )}

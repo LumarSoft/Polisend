@@ -10,6 +10,8 @@ import { guideScreenLabel } from '../lib/improvement-guides'
 import { usePlatformImprovementActions, usePlatformImprovements } from '../hooks/use-improvements'
 import { useLastPresent } from '../hooks/use-last-present'
 import { useListPage } from '../hooks/use-list-page'
+import { useShownView } from '../hooks/use-shown-view'
+import { Crossfade, listState } from './crossfade'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementFormDialog } from './improvement-form-dialog'
 import { ListPagination } from './list-pagination'
@@ -31,9 +33,10 @@ export function MejorasEditorView() {
     data: result,
     isLoading,
     isError,
-    isFetching,
+    isPlaceholderData,
   } = usePlatformImprovements({ page, pageSize: PAGE_SIZE, filter })
   keepWithin(result?.totalPages)
+  const shown = useShownView({ filter, page }, isPlaceholderData)
   const { update, remove } = usePlatformImprovementActions()
   const [editing, setEditing] = useState<PlatformImprovement | null>(null)
   const [formOpen, setFormOpen] = useState(false)
@@ -101,92 +104,96 @@ export function MejorasEditorView() {
         ))}
       </Group>
 
-      {isLoading && <PanelState kind="loading" skeleton="rows" />}
-      {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras." />}
-      {!isLoading && !isError && visible.length === 0 && (
-        <PanelState kind="empty" title="No hay mejoras en esta lista." />
-      )}
+      <Crossfade swapKey={listState({ isLoading, isError, isEmpty: visible.length === 0 })}>
+        {isLoading && <PanelState kind="loading" skeleton="rows" />}
+        {isError && <PanelState kind="error" title="No se pudieron cargar las mejoras." />}
+        {!isLoading && !isError && visible.length === 0 && (
+          <PanelState kind="empty" title="No hay mejoras en esta lista." />
+        )}
 
-      <div className={cn('flex flex-col gap-3 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
-        {visible.map(improvement => {
-          const published = !!improvement.publishedAt
-          const busy = update.isPending && update.variables?.id === improvement.id
-          return (
-            <ImprovementCard
-              key={improvement.id}
-              improvement={improvement}
-              meta={
-                <>
-                  <Badge variant={published ? 'light' : 'outline'} color="gray" size="sm" radius="sm">
-                    {published ? 'Publicada' : 'Borrador'}
-                  </Badge>
-                  <Text size="xs" c="dimmed">
-                    · {improvement.producer?.name ?? 'Todas las organizaciones'}
-                  </Text>
-                  {improvement.screen && (
-                    <Badge
-                      variant="light"
-                      color="violet"
-                      size="sm"
-                      radius="sm"
-                      tt="none"
-                      leftSection={<Sparkles className="size-3" />}
-                    >
-                      Aviso en {guideScreenLabel(improvement.screen)}
-                      {!!improvement.steps?.length &&
-                        ` · ${improvement.steps.length === 1 ? '1 paso' : `${improvement.steps.length} pasos`}`}
-                    </Badge>
-                  )}
-                </>
-              }
-              actions={
-                <>
-                  <Button
-                    variant="default"
-                    size="xs"
-                    onClick={() => openForm(improvement)}
-                    leftSection={<Pencil className="size-3.5" />}
-                  >
-                    Editar
-                  </Button>
-                  <Button
-                    variant={published ? 'default' : 'filled'}
-                    size="xs"
-                    loading={busy}
-                    onClick={() => setPublished(improvement, !published)}
-                    leftSection={published ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                  >
-                    {published ? 'Pasar a borrador' : 'Publicar'}
-                  </Button>
-                  <Button
-                    variant="subtle"
-                    color="red"
-                    size="xs"
-                    ml="auto"
-                    onClick={() => setDeleting(improvement)}
-                    leftSection={<Trash2 className="size-3.5" />}
-                  >
-                    Eliminar
-                  </Button>
-                </>
-              }
-            />
-          )
-        })}
-      </div>
+        <Crossfade swapKey={shown.key}>
+          <div className={cn('flex flex-col gap-3 transition-opacity', isPlaceholderData && 'opacity-60')}>
+            {visible.map(improvement => {
+              const published = !!improvement.publishedAt
+              const busy = update.isPending && update.variables?.id === improvement.id
+              return (
+                <ImprovementCard
+                  key={improvement.id}
+                  improvement={improvement}
+                  meta={
+                    <>
+                      <Badge variant={published ? 'light' : 'outline'} color="gray" size="sm" radius="sm">
+                        {published ? 'Publicada' : 'Borrador'}
+                      </Badge>
+                      <Text size="xs" c="dimmed">
+                        · {improvement.producer?.name ?? 'Todas las organizaciones'}
+                      </Text>
+                      {improvement.screen && (
+                        <Badge
+                          variant="light"
+                          color="violet"
+                          size="sm"
+                          radius="sm"
+                          tt="none"
+                          leftSection={<Sparkles className="size-3" />}
+                        >
+                          Aviso en {guideScreenLabel(improvement.screen)}
+                          {!!improvement.steps?.length &&
+                            ` · ${improvement.steps.length === 1 ? '1 paso' : `${improvement.steps.length} pasos`}`}
+                        </Badge>
+                      )}
+                    </>
+                  }
+                  actions={
+                    <>
+                      <Button
+                        variant="default"
+                        size="xs"
+                        onClick={() => openForm(improvement)}
+                        leftSection={<Pencil className="size-3.5" />}
+                      >
+                        Editar
+                      </Button>
+                      <Button
+                        variant={published ? 'default' : 'filled'}
+                        size="xs"
+                        loading={busy}
+                        onClick={() => setPublished(improvement, !published)}
+                        leftSection={published ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
+                      >
+                        {published ? 'Pasar a borrador' : 'Publicar'}
+                      </Button>
+                      <Button
+                        variant="subtle"
+                        color="red"
+                        size="xs"
+                        ml="auto"
+                        onClick={() => setDeleting(improvement)}
+                        leftSection={<Trash2 className="size-3.5" />}
+                      >
+                        Eliminar
+                      </Button>
+                    </>
+                  }
+                />
+              )
+            })}
+          </div>
+        </Crossfade>
 
-      {result && (
-        <ListPagination
-          page={result.page}
-          pageSize={result.pageSize}
-          total={result.total}
-          totalPages={result.totalPages}
-          noun={['mejora', 'mejoras']}
-          onPageChange={goTo}
-          disabled={isFetching}
-          className="mt-6"
-        />
-      )}
+        {result && (
+          <ListPagination
+            page={result.page}
+            pageSize={result.pageSize}
+            total={result.total}
+            totalPages={result.totalPages}
+            noun={['mejora', 'mejoras']}
+            onPageChange={goTo}
+            disabled={isPlaceholderData}
+            className="mt-6"
+          />
+        )}
+      </Crossfade>
 
       <ImprovementFormDialog improvement={editing} open={formOpen} onOpenChange={setFormOpen} />
 

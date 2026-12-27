@@ -28,6 +28,7 @@ import { SolicitudDialog } from './solicitud-dialog'
 import { StatusPill } from './solicitud-status-pill'
 import { PRODUCT_LABELS, productLabel, timeAgo } from '../lib/solicitudes-ui'
 import { Crossfade, listState } from './crossfade'
+import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 type StatusTab = 'todas' | SolicitudStatus
@@ -155,10 +156,13 @@ export function SolicitudesView() {
     data: page,
     isLoading,
     isError,
+    isPlaceholderData,
   } = useSolicitudes(
     { status, productType: productType || undefined, kind: kind || undefined, search, ...scope, pageSize: 50 },
     tenantEnabled,
   )
+
+  const shown = useShownView({ tab, productType, kind, scope }, isPlaceholderData)
 
   const items = page?.data ?? []
   const hasFilters = Boolean(search || productType || kind)
@@ -236,60 +240,62 @@ export function SolicitudesView() {
                 title={hasFilters ? 'No hay solicitudes para ese filtro.' : 'No hay solicitudes por ahora.'}
               />
             ) : (
-              <Table.ScrollContainer minWidth={640}>
-                <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
-                  <Table.Thead className="bg-secondary/40">
-                    <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-                      <Table.Th pl="md">Solicitante</Table.Th>
-                      <Table.Th>Producto</Table.Th>
-                      <Table.Th className="hidden md:table-cell">Detalle</Table.Th>
-                      <Table.Th className="hidden lg:table-cell">Origen</Table.Th>
-                      <Table.Th className="hidden sm:table-cell">Recibido</Table.Th>
-                      <Table.Th>Estado</Table.Th>
-                      <Table.Th w={32} />
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {isLoading
-                      ? Array.from({ length: 8 }).map((_, i) => (
-                          <Table.Tr key={i}>
-                            <Table.Td pl="md">
-                              <Group gap="sm" wrap="nowrap">
-                                <Skeleton h={30} w={30} radius="sm" />
-                                <div className="space-y-1.5">
-                                  <Skeleton h={14} w={128} radius="sm" />
-                                  <Skeleton h={12} w={96} radius="sm" />
-                                </div>
-                              </Group>
-                            </Table.Td>
-                            <Table.Td>
-                              <Skeleton h={18} w={64} radius="sm" />
-                            </Table.Td>
-                            <Table.Td className="hidden md:table-cell">
-                              <Skeleton h={14} w={160} radius="sm" />
-                            </Table.Td>
-                            <Table.Td className="hidden lg:table-cell">
-                              <Skeleton h={14} w={80} radius="sm" />
-                            </Table.Td>
-                            <Table.Td className="hidden sm:table-cell">
-                              <Skeleton h={14} w={64} radius="sm" />
-                            </Table.Td>
-                            <Table.Td>
-                              <Skeleton h={18} w={64} radius="sm" />
-                            </Table.Td>
-                            <Table.Td />
-                          </Table.Tr>
-                        ))
-                      : items.map(item => (
-                          <SolicitudTableRow
-                            key={`${item.kind}-${item.id}`}
-                            item={item}
-                            onOpen={i => setTarget({ kind: i.kind, id: i.id })}
-                          />
-                        ))}
-                  </Table.Tbody>
-                </Table>
-              </Table.ScrollContainer>
+              <Crossfade swapKey={shown.key}>
+                <Table.ScrollContainer minWidth={640}>
+                  <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
+                    <Table.Thead className="bg-secondary/40">
+                      <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                        <Table.Th pl="md">Solicitante</Table.Th>
+                        <Table.Th>Producto</Table.Th>
+                        <Table.Th className="hidden md:table-cell">Detalle</Table.Th>
+                        <Table.Th className="hidden lg:table-cell">Origen</Table.Th>
+                        <Table.Th className="hidden sm:table-cell">Recibido</Table.Th>
+                        <Table.Th>Estado</Table.Th>
+                        <Table.Th w={32} />
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                      {isLoading
+                        ? Array.from({ length: 8 }).map((_, i) => (
+                            <Table.Tr key={i}>
+                              <Table.Td pl="md">
+                                <Group gap="sm" wrap="nowrap">
+                                  <Skeleton h={30} w={30} radius="sm" />
+                                  <div className="space-y-1.5">
+                                    <Skeleton h={14} w={128} radius="sm" />
+                                    <Skeleton h={12} w={96} radius="sm" />
+                                  </div>
+                                </Group>
+                              </Table.Td>
+                              <Table.Td>
+                                <Skeleton h={18} w={64} radius="sm" />
+                              </Table.Td>
+                              <Table.Td className="hidden md:table-cell">
+                                <Skeleton h={14} w={160} radius="sm" />
+                              </Table.Td>
+                              <Table.Td className="hidden lg:table-cell">
+                                <Skeleton h={14} w={80} radius="sm" />
+                              </Table.Td>
+                              <Table.Td className="hidden sm:table-cell">
+                                <Skeleton h={14} w={64} radius="sm" />
+                              </Table.Td>
+                              <Table.Td>
+                                <Skeleton h={18} w={64} radius="sm" />
+                              </Table.Td>
+                              <Table.Td />
+                            </Table.Tr>
+                          ))
+                        : items.map(item => (
+                            <SolicitudTableRow
+                              key={`${item.kind}-${item.id}`}
+                              item={item}
+                              onOpen={i => setTarget({ kind: i.kind, id: i.id })}
+                            />
+                          ))}
+                    </Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+              </Crossfade>
             )}
           </Crossfade>
         </Paper>

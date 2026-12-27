@@ -26,6 +26,7 @@ import {
   summarize,
 } from '../lib/rejections-format'
 import { personName } from '../lib/tasks-format'
+import { Crossfade } from './crossfade'
 import { InboxMessageText } from './inbox-message-text'
 
 type Confirm = 'send' | 'mark' | 'delete' | null
@@ -220,133 +221,135 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
         )}
       </Group>
 
-      <Table.ScrollContainer minWidth={920}>
-        <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover className="border-t border-line-2">
-          <Table.Thead className="bg-secondary/40">
-            <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-              <Table.Th w={44} pl="md">
-                <Checkbox
-                  size="xs"
-                  aria-label="Elegir todos"
-                  disabled={replyFilter !== 'all'}
-                  checked={selection.allSelected}
-                  indeterminate={selection.someSelected}
-                  onChange={selection.toggleAll}
-                />
-              </Table.Th>
-              <Table.Th>Asegurado</Table.Th>
-              <Table.Th>Póliza · cuota</Table.Th>
-              <Table.Th>Vencimiento</Table.Th>
-              <Table.Th ta="right">Importe</Table.Th>
-              <Table.Th>Medio · motivo</Table.Th>
-              <Table.Th>WhatsApp</Table.Th>
-              <Table.Th>Estado</Table.Th>
-              <Table.Th>Respuesta</Table.Th>
-              <Table.Th w={44} />
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {rows.length === 0 && (
-              <Table.Tr>
-                <Table.Td colSpan={10} ta="center" py="xl" c="dimmed">
-                  {replyFilter === 'replied' ? 'Nadie respondió todavía.' : 'Todos los avisados respondieron.'}
-                </Table.Td>
+      <Crossfade swapKey={replyFilter}>
+        <Table.ScrollContainer minWidth={920}>
+          <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover className="border-t border-line-2">
+            <Table.Thead className="bg-secondary/40">
+              <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                <Table.Th w={44} pl="md">
+                  <Checkbox
+                    size="xs"
+                    aria-label="Elegir todos"
+                    disabled={replyFilter !== 'all'}
+                    checked={selection.allSelected}
+                    indeterminate={selection.someSelected}
+                    onChange={selection.toggleAll}
+                  />
+                </Table.Th>
+                <Table.Th>Asegurado</Table.Th>
+                <Table.Th>Póliza · cuota</Table.Th>
+                <Table.Th>Vencimiento</Table.Th>
+                <Table.Th ta="right">Importe</Table.Th>
+                <Table.Th>Medio · motivo</Table.Th>
+                <Table.Th>WhatsApp</Table.Th>
+                <Table.Th>Estado</Table.Th>
+                <Table.Th>Respuesta</Table.Th>
+                <Table.Th w={44} />
               </Table.Tr>
-            )}
-            {rows.map(row => {
-              const status = statusLabel(row)
-              const selected = isOpen(row) && selection.isSelected(row.id)
-              return (
-                <Table.Tr
-                  key={row.id}
-                  bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
-                  className={cn('align-top', !isOpen(row) && 'text-ink-3')}
-                >
-                  <Table.Td pl="md">
-                    {isOpen(row) && (
-                      <Checkbox
-                        size="xs"
-                        mt={2}
-                        aria-label={`Elegir ${row.holderName}`}
-                        checked={selection.isSelected(row.id)}
-                        onChange={() => selection.toggle(row.id)}
-                      />
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" fw={500} miw={160} c={isOpen(row) ? undefined : 'dimmed'}>
-                      {row.holderName}
-                    </Text>
-                    <Text size="xs" c="dimmed">
-                      {row.client ? 'En la cartera' : 'No está en la cartera'} · fila {row.rowNumber}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">
-                    {row.certificateNumber} · {row.installmentNumber}
-                  </Table.Td>
-                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">{formatDay(row.dueDate)}</Table.Td>
-                  <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
-                    {formatMoney(row.amount)}
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{paymentMeans(row)}</Text>
-                    <Text size="xs" c="dimmed">
-                      {row.reason}
-                    </Text>
-                  </Table.Td>
-                  <Table.Td className="font-mono whitespace-nowrap tabular-nums">
-                    {row.waId ? formatWaId(row.waId) : <span className="text-muted-foreground">—</span>}
-                  </Table.Td>
-                  <Table.Td miw={190}>
-                    <Badge variant="light" color={status.color} size="sm" radius="sm">
-                      {status.text}
-                    </Badge>
-                    {row.error && (
-                      <Text size="xs" c="red" mt={4} maw={220}>
-                        {row.error}
-                      </Text>
-                    )}
-                    {row.sentAt && (row.status === 'SENT' || row.status === 'MARKED') && (
-                      <Text size="xs" c="dimmed" mt={4}>
-                        {formatMoment(row.sentAt)}
-                        {row.sentBy ? ` · ${personName(row.sentBy)}` : ''}
-                        {deliveryNote(row) ? ` · ${deliveryNote(row)}` : ''}
-                      </Text>
-                    )}
-                  </Table.Td>
-                  <Table.Td>
-                    <ReplyCell row={row} />
-                  </Table.Td>
-                  <Table.Td>
-                    {row.conversationId ? (
-                      <ActionIcon
-                        component={Link}
-                        href={`/admin/inbox?conversation=${row.conversationId}`}
-                        variant="subtle"
-                        color="gray"
-                        title="Ver el chat"
-                        aria-label={`Ver el chat de ${row.holderName}`}
-                      >
-                        <MessageSquare className="size-4" />
-                      </ActionIcon>
-                    ) : (
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        onClick={() => setPreview(row)}
-                        title="Ver el mensaje"
-                        aria-label={`Ver el mensaje para ${row.holderName}`}
-                      >
-                        <Eye className="size-4" />
-                      </ActionIcon>
-                    )}
+            </Table.Thead>
+            <Table.Tbody>
+              {rows.length === 0 && (
+                <Table.Tr>
+                  <Table.Td colSpan={10} ta="center" py="xl" c="dimmed">
+                    {replyFilter === 'replied' ? 'Nadie respondió todavía.' : 'Todos los avisados respondieron.'}
                   </Table.Td>
                 </Table.Tr>
-              )
-            })}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
+              )}
+              {rows.map(row => {
+                const status = statusLabel(row)
+                const selected = isOpen(row) && selection.isSelected(row.id)
+                return (
+                  <Table.Tr
+                    key={row.id}
+                    bg={selected ? 'var(--mantine-primary-color-light)' : undefined}
+                    className={cn('align-top', !isOpen(row) && 'text-ink-3')}
+                  >
+                    <Table.Td pl="md">
+                      {isOpen(row) && (
+                        <Checkbox
+                          size="xs"
+                          mt={2}
+                          aria-label={`Elegir ${row.holderName}`}
+                          checked={selection.isSelected(row.id)}
+                          onChange={() => selection.toggle(row.id)}
+                        />
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" fw={500} miw={160} c={isOpen(row) ? undefined : 'dimmed'}>
+                        {row.holderName}
+                      </Text>
+                      <Text size="xs" c="dimmed">
+                        {row.client ? 'En la cartera' : 'No está en la cartera'} · fila {row.rowNumber}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">
+                      {row.certificateNumber} · {row.installmentNumber}
+                    </Table.Td>
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">{formatDay(row.dueDate)}</Table.Td>
+                    <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
+                      {formatMoney(row.amount)}
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm">{paymentMeans(row)}</Text>
+                      <Text size="xs" c="dimmed">
+                        {row.reason}
+                      </Text>
+                    </Table.Td>
+                    <Table.Td className="font-mono whitespace-nowrap tabular-nums">
+                      {row.waId ? formatWaId(row.waId) : <span className="text-muted-foreground">—</span>}
+                    </Table.Td>
+                    <Table.Td miw={190}>
+                      <Badge variant="light" color={status.color} size="sm" radius="sm">
+                        {status.text}
+                      </Badge>
+                      {row.error && (
+                        <Text size="xs" c="red" mt={4} maw={220}>
+                          {row.error}
+                        </Text>
+                      )}
+                      {row.sentAt && (row.status === 'SENT' || row.status === 'MARKED') && (
+                        <Text size="xs" c="dimmed" mt={4}>
+                          {formatMoment(row.sentAt)}
+                          {row.sentBy ? ` · ${personName(row.sentBy)}` : ''}
+                          {deliveryNote(row) ? ` · ${deliveryNote(row)}` : ''}
+                        </Text>
+                      )}
+                    </Table.Td>
+                    <Table.Td>
+                      <ReplyCell row={row} />
+                    </Table.Td>
+                    <Table.Td>
+                      {row.conversationId ? (
+                        <ActionIcon
+                          component={Link}
+                          href={`/admin/inbox?conversation=${row.conversationId}`}
+                          variant="subtle"
+                          color="gray"
+                          title="Ver el chat"
+                          aria-label={`Ver el chat de ${row.holderName}`}
+                        >
+                          <MessageSquare className="size-4" />
+                        </ActionIcon>
+                      ) : (
+                        <ActionIcon
+                          variant="subtle"
+                          color="gray"
+                          onClick={() => setPreview(row)}
+                          title="Ver el mensaje"
+                          aria-label={`Ver el mensaje para ${row.holderName}`}
+                        >
+                          <Eye className="size-4" />
+                        </ActionIcon>
+                      )}
+                    </Table.Td>
+                  </Table.Tr>
+                )
+              })}
+            </Table.Tbody>
+          </Table>
+        </Table.ScrollContainer>
+      </Crossfade>
 
       <Modal
         opened={preview !== null}

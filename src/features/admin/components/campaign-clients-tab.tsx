@@ -81,6 +81,7 @@ import { ScopeFilter, type ScopeFilterValue } from './scope-filter'
 
 import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
+import { useShownView } from '../hooks/use-shown-view'
 import { useWhileOpen } from '../hooks/use-while-open'
 import { PanelState } from './panel-ui'
 
@@ -725,7 +726,7 @@ export function CampaignClientsTab({
     setSelectedIds(new Set())
   }
 
-  const { data, isLoading, isError, isFetching } = useCampaignCandidates(
+  const { data, isLoading, isError, isPlaceholderData } = useCampaignCandidates(
     campaign.kind,
     {
       ...scope,
@@ -743,6 +744,8 @@ export function CampaignClientsTab({
     },
     campaign.plan.included,
   )
+  // Not `sort`: its buttons are in the table's own header, and the one just pressed would lose the focus.
+  const shown = useShownView({ scope, coverage, reason, gap, due, status, mine, page }, isPlaceholderData)
   const { send, mark, optOut, optIn, createTasks, assign, updateOpportunity } = useCampaignActions(campaign.kind)
   const foundNow = data?.found
   useEffect(() => {
@@ -1029,233 +1032,233 @@ export function CampaignClientsTab({
       </div>
 
       <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
-        <Paper withBorder radius="md" className="overflow-hidden">
-          <Table.ScrollContainer minWidth={760}>
-            <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-              <Table.Thead className="bg-secondary/40">
-                <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-                  <Table.Th w={44} pl="md">
-                    <Checkbox
-                      size="xs"
-                      checked={allSelected}
-                      disabled={selectable.length === 0}
-                      onChange={toggleAll}
-                      aria-label="Elegir todos los clientes de la página"
-                    />
-                  </Table.Th>
-                  <SortableHead label="Cliente" by="name" sort={shownSort} onSort={changeSort} />
-                  <SortableHead label="Bien" by="item" sort={shownSort} onSort={changeSort} />
-                  <SortableHead
-                    label="Motivo"
-                    by="date"
-                    sort={shownSort}
-                    onSort={changeSort}
-                    className="hidden md:table-cell"
-                  />
-                  <SortableHead label="Último mensaje" by="lastMessage" sort={shownSort} onSort={changeSort} />
-                  <Table.Th>Seguimiento</Table.Th>
-                  <Table.Th w={44} />
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody
-                className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
-              >
-                {isLoading &&
-                  Array.from({ length: 6 }).map((_, i) => (
-                    <Table.Tr key={i}>
-                      <Table.Td pl="md" />
-                      <Table.Td>
-                        <Skeleton h={14} w={144} radius="sm" />
-                        <Skeleton h={12} w={96} radius="sm" mt={6} />
-                      </Table.Td>
-                      <Table.Td>
-                        <Skeleton h={16} w={128} radius="sm" />
-                      </Table.Td>
-                      <Table.Td className="hidden md:table-cell">
-                        <Skeleton h={16} w={112} radius="sm" />
-                      </Table.Td>
-                      <Table.Td>
-                        <Skeleton h={16} w={80} radius="sm" />
-                      </Table.Td>
-                      <Table.Td>
-                        <Skeleton h={16} w={96} radius="sm" />
-                      </Table.Td>
-                      <Table.Td />
-                    </Table.Tr>
-                  ))}
-
-                {isError && (
-                  <Table.Tr>
-                    <Table.Td colSpan={COLUMNS} p={0}>
-                      <PanelState kind="error" bare title="No se pudieron cargar los clientes de la campaña." />
-                    </Table.Td>
-                  </Table.Tr>
-                )}
-
-                {!isLoading && !isError && rows.length === 0 && (
-                  <Table.Tr>
-                    <Table.Td colSpan={COLUMNS} p={0}>
-                      <PanelState
-                        kind="empty"
-                        bare
-                        title={
-                          filtered
-                            ? 'No se encontraron clientes con esa búsqueda o filtro.'
-                            : 'Por ahora la campaña no encuentra a quién escribirle.'
-                        }
+        <Crossfade swapKey={shown.key}>
+          <Paper withBorder radius="md" className="overflow-hidden">
+            <Table.ScrollContainer minWidth={760}>
+              <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                <Table.Thead className="bg-secondary/40">
+                  <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                    <Table.Th w={44} pl="md">
+                      <Checkbox
+                        size="xs"
+                        checked={allSelected}
+                        disabled={selectable.length === 0}
+                        onChange={toggleAll}
+                        aria-label="Elegir todos los clientes de la página"
                       />
-                    </Table.Td>
+                    </Table.Th>
+                    <SortableHead label="Cliente" by="name" sort={shownSort} onSort={changeSort} />
+                    <SortableHead label="Bien" by="item" sort={shownSort} onSort={changeSort} />
+                    <SortableHead
+                      label="Motivo"
+                      by="date"
+                      sort={shownSort}
+                      onSort={changeSort}
+                      className="hidden md:table-cell"
+                    />
+                    <SortableHead label="Último mensaje" by="lastMessage" sort={shownSort} onSort={changeSort} />
+                    <Table.Th>Seguimiento</Table.Th>
+                    <Table.Th w={44} />
                   </Table.Tr>
-                )}
-
-                {!isLoading &&
-                  rows.map(row => {
-                    const canTick = row.lastMessage?.status !== 'SENDING' && !row.optedOut
-                    const closed = row.opportunity?.status === 'WON' || row.opportunity?.status === 'LOST'
-                    const isSelected = selectedIds.has(row.id)
-                    return (
-                      <Table.Tr
-                        key={row.id}
-                        bg={isSelected ? 'var(--mantine-primary-color-light)' : undefined}
-                        className="align-top"
-                      >
-                        <Table.Td pl="md">
-                          <Checkbox
-                            size="xs"
-                            mt={2}
-                            checked={isSelected}
-                            disabled={!canTick}
-                            onChange={() => toggle(row.id)}
-                            aria-label={`Elegir a ${row.client.name}`}
-                          />
-                        </Table.Td>
-                        <Table.Td maw={220}>
-                          <Text size="sm" fw={500} truncate>
-                            {row.client.name}
-                          </Text>
-                          <Text size="xs" c="dimmed" truncate className="font-mono tabular-nums">
-                            {[row.client.dni && `DNI ${row.client.dni}`, row.client.phone]
-                              .filter(Boolean)
-                              .join(' · ') || 'Sin datos de contacto'}
-                          </Text>
-                          {row.optedOut && (
-                            <Badge
-                              variant="light"
-                              color="gray"
-                              size="sm"
-                              radius="sm"
-                              tt="none"
-                              mt={4}
-                              leftSection={<Ban className="size-3" />}
-                            >
-                              {row.optedOutBy === 'client' ? 'Pidió no recibir más mensajes' : 'No quiere recibir'}
-                            </Badge>
-                          )}
-                        </Table.Td>
-                        <Table.Td maw={220}>
-                          <Text size="sm" truncate>
-                            {row.item}
-                          </Text>
-                          <Text size="xs" c="dimmed" truncate className="md:hidden">
-                            {row.detail}
-                          </Text>
-                        </Table.Td>
-                        <Table.Td maw={260} className="hidden md:table-cell">
-                          <Text size="xs">{row.detail}</Text>
-                          {row.producerCode && (
-                            <Text size="xs" c="dimmed">
-                              Código <span className="font-mono tabular-nums">{row.producerCode.code}</span>
-                            </Text>
-                          )}
-                          {row.customerReason && (
-                            <Text size="xs" mt={2} truncate title={row.customerReason}>
-                              El cliente dijo: «{row.customerReason}»
-                            </Text>
-                          )}
-                          {row.opportunity?.note && (
-                            <Text
-                              size="xs"
-                              c="dimmed"
-                              mt={2}
-                              className="flex items-start gap-1 truncate"
-                              title={row.opportunity.note}
-                            >
-                              <StickyNote className="mt-0.5 size-3 shrink-0" />
-                              <span className="truncate">{row.opportunity.note}</span>
-                            </Text>
-                          )}
+                </Table.Thead>
+                <Table.Tbody className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                  {isLoading &&
+                    Array.from({ length: 6 }).map((_, i) => (
+                      <Table.Tr key={i}>
+                        <Table.Td pl="md" />
+                        <Table.Td>
+                          <Skeleton h={14} w={144} radius="sm" />
+                          <Skeleton h={12} w={96} radius="sm" mt={6} />
                         </Table.Td>
                         <Table.Td>
-                          <LastMessageCell candidate={row} />
-                          <AutoPlanNote candidate={row} />
-                          <FollowUpBadge candidate={row} />
+                          <Skeleton h={16} w={128} radius="sm" />
                         </Table.Td>
-                        <Table.Td maw={180}>
-                          <OpportunityCell opportunity={row.opportunity} />
+                        <Table.Td className="hidden md:table-cell">
+                          <Skeleton h={16} w={112} radius="sm" />
                         </Table.Td>
-                        <Table.Td pr="xs">
-                          <Menu position="bottom-end" withinPortal>
-                            <Menu.Target>
-                              <ActionIcon
-                                variant="subtle"
-                                color="gray"
-                                aria-label={`Seguimiento de ${row.client.name}`}
-                              >
-                                <MoreVertical className="size-4" />
-                              </ActionIcon>
-                            </Menu.Target>
-                            <Menu.Dropdown miw={176}>
-                              <Menu.Item
-                                leftSection={<UserPlus className="size-4" />}
-                                onClick={() => setAssigning([row.id])}
-                              >
-                                Asignar a…
-                              </Menu.Item>
-                              {!closed && (
-                                <Menu.Item
-                                  leftSection={<Trophy className="size-4" />}
-                                  onClick={() => setOutcome({ mode: 'won', candidate: row })}
-                                >
-                                  Marcar como ganada…
-                                </Menu.Item>
-                              )}
-                              {!closed && (
-                                <Menu.Item
-                                  leftSection={<XCircle className="size-4" />}
-                                  onClick={() => setOutcome({ mode: 'lost', candidate: row })}
-                                >
-                                  Marcar como perdida…
-                                </Menu.Item>
-                              )}
-                              {closed && (
-                                <Menu.Item
-                                  leftSection={<RotateCcw className="size-4" />}
-                                  onClick={() => saveOutcome(row, { status: 'CONTACTED' })}
-                                >
-                                  Reabrir
-                                </Menu.Item>
-                              )}
-                              <Menu.Item
-                                leftSection={<StickyNote className="size-4" />}
-                                onClick={() => setOutcome({ mode: 'note', candidate: row })}
-                              >
-                                {row.opportunity?.note ? 'Editar la nota…' : 'Nota…'}
-                              </Menu.Item>
-                              {row.optedOut && (
-                                <Menu.Item leftSection={<Undo2 className="size-4" />} onClick={() => optInRow(row)}>
-                                  Volver a escribirle
-                                </Menu.Item>
-                              )}
-                            </Menu.Dropdown>
-                          </Menu>
+                        <Table.Td>
+                          <Skeleton h={16} w={80} radius="sm" />
                         </Table.Td>
+                        <Table.Td>
+                          <Skeleton h={16} w={96} radius="sm" />
+                        </Table.Td>
+                        <Table.Td />
                       </Table.Tr>
-                    )
-                  })}
-              </Table.Tbody>
-            </Table>
-          </Table.ScrollContainer>
-        </Paper>
+                    ))}
+
+                  {isError && (
+                    <Table.Tr>
+                      <Table.Td colSpan={COLUMNS} p={0}>
+                        <PanelState kind="error" bare title="No se pudieron cargar los clientes de la campaña." />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+
+                  {!isLoading && !isError && rows.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={COLUMNS} p={0}>
+                        <PanelState
+                          kind="empty"
+                          bare
+                          title={
+                            filtered
+                              ? 'No se encontraron clientes con esa búsqueda o filtro.'
+                              : 'Por ahora la campaña no encuentra a quién escribirle.'
+                          }
+                        />
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+
+                  {!isLoading &&
+                    rows.map(row => {
+                      const canTick = row.lastMessage?.status !== 'SENDING' && !row.optedOut
+                      const closed = row.opportunity?.status === 'WON' || row.opportunity?.status === 'LOST'
+                      const isSelected = selectedIds.has(row.id)
+                      return (
+                        <Table.Tr
+                          key={row.id}
+                          bg={isSelected ? 'var(--mantine-primary-color-light)' : undefined}
+                          className="align-top"
+                        >
+                          <Table.Td pl="md">
+                            <Checkbox
+                              size="xs"
+                              mt={2}
+                              checked={isSelected}
+                              disabled={!canTick}
+                              onChange={() => toggle(row.id)}
+                              aria-label={`Elegir a ${row.client.name}`}
+                            />
+                          </Table.Td>
+                          <Table.Td maw={220}>
+                            <Text size="sm" fw={500} truncate>
+                              {row.client.name}
+                            </Text>
+                            <Text size="xs" c="dimmed" truncate className="font-mono tabular-nums">
+                              {[row.client.dni && `DNI ${row.client.dni}`, row.client.phone]
+                                .filter(Boolean)
+                                .join(' · ') || 'Sin datos de contacto'}
+                            </Text>
+                            {row.optedOut && (
+                              <Badge
+                                variant="light"
+                                color="gray"
+                                size="sm"
+                                radius="sm"
+                                tt="none"
+                                mt={4}
+                                leftSection={<Ban className="size-3" />}
+                              >
+                                {row.optedOutBy === 'client' ? 'Pidió no recibir más mensajes' : 'No quiere recibir'}
+                              </Badge>
+                            )}
+                          </Table.Td>
+                          <Table.Td maw={220}>
+                            <Text size="sm" truncate>
+                              {row.item}
+                            </Text>
+                            <Text size="xs" c="dimmed" truncate className="md:hidden">
+                              {row.detail}
+                            </Text>
+                          </Table.Td>
+                          <Table.Td maw={260} className="hidden md:table-cell">
+                            <Text size="xs">{row.detail}</Text>
+                            {row.producerCode && (
+                              <Text size="xs" c="dimmed">
+                                Código <span className="font-mono tabular-nums">{row.producerCode.code}</span>
+                              </Text>
+                            )}
+                            {row.customerReason && (
+                              <Text size="xs" mt={2} truncate title={row.customerReason}>
+                                El cliente dijo: «{row.customerReason}»
+                              </Text>
+                            )}
+                            {row.opportunity?.note && (
+                              <Text
+                                size="xs"
+                                c="dimmed"
+                                mt={2}
+                                className="flex items-start gap-1 truncate"
+                                title={row.opportunity.note}
+                              >
+                                <StickyNote className="mt-0.5 size-3 shrink-0" />
+                                <span className="truncate">{row.opportunity.note}</span>
+                              </Text>
+                            )}
+                          </Table.Td>
+                          <Table.Td>
+                            <LastMessageCell candidate={row} />
+                            <AutoPlanNote candidate={row} />
+                            <FollowUpBadge candidate={row} />
+                          </Table.Td>
+                          <Table.Td maw={180}>
+                            <OpportunityCell opportunity={row.opportunity} />
+                          </Table.Td>
+                          <Table.Td pr="xs">
+                            <Menu position="bottom-end" withinPortal>
+                              <Menu.Target>
+                                <ActionIcon
+                                  variant="subtle"
+                                  color="gray"
+                                  aria-label={`Seguimiento de ${row.client.name}`}
+                                >
+                                  <MoreVertical className="size-4" />
+                                </ActionIcon>
+                              </Menu.Target>
+                              <Menu.Dropdown miw={176}>
+                                <Menu.Item
+                                  leftSection={<UserPlus className="size-4" />}
+                                  onClick={() => setAssigning([row.id])}
+                                >
+                                  Asignar a…
+                                </Menu.Item>
+                                {!closed && (
+                                  <Menu.Item
+                                    leftSection={<Trophy className="size-4" />}
+                                    onClick={() => setOutcome({ mode: 'won', candidate: row })}
+                                  >
+                                    Marcar como ganada…
+                                  </Menu.Item>
+                                )}
+                                {!closed && (
+                                  <Menu.Item
+                                    leftSection={<XCircle className="size-4" />}
+                                    onClick={() => setOutcome({ mode: 'lost', candidate: row })}
+                                  >
+                                    Marcar como perdida…
+                                  </Menu.Item>
+                                )}
+                                {closed && (
+                                  <Menu.Item
+                                    leftSection={<RotateCcw className="size-4" />}
+                                    onClick={() => saveOutcome(row, { status: 'CONTACTED' })}
+                                  >
+                                    Reabrir
+                                  </Menu.Item>
+                                )}
+                                <Menu.Item
+                                  leftSection={<StickyNote className="size-4" />}
+                                  onClick={() => setOutcome({ mode: 'note', candidate: row })}
+                                >
+                                  {row.opportunity?.note ? 'Editar la nota…' : 'Nota…'}
+                                </Menu.Item>
+                                {row.optedOut && (
+                                  <Menu.Item leftSection={<Undo2 className="size-4" />} onClick={() => optInRow(row)}>
+                                    Volver a escribirle
+                                  </Menu.Item>
+                                )}
+                              </Menu.Dropdown>
+                            </Menu>
+                          </Table.Td>
+                        </Table.Tr>
+                      )
+                    })}
+                </Table.Tbody>
+              </Table>
+            </Table.ScrollContainer>
+          </Paper>
+        </Crossfade>
 
         {!isLoading && !isError && total > 0 && (
           <Group justify="space-between" gap="sm" mt="sm">

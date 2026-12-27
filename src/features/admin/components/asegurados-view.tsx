@@ -30,6 +30,7 @@ import { AseguradosFilters } from './asegurados-filters'
 import { AseguradosStats } from './asegurados-stats'
 import { ListPagination } from './list-pagination'
 import { Crossfade, listState } from './crossfade'
+import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 const PAGE_SIZE = 20
@@ -203,10 +204,11 @@ export function AseguradosView() {
     setPage(1)
   }
 
-  const { data, isLoading, isError, isFetching } = useAdminClients(
+  const { data, isLoading, isError, isPlaceholderData } = useAdminClients(
     { search, riskType, status: estado, sort, ...scope, page, pageSize: PAGE_SIZE },
     tenantEnabled,
   )
+  const shown = useShownView({ riskType, estado, sort, scope, page }, isPlaceholderData)
 
   const clients = data?.data ?? []
   const total = data?.total ?? 0
@@ -259,83 +261,83 @@ export function AseguradosView() {
         />
 
         <Crossfade swapKey={listState({ isLoading, isError, isEmpty: clients.length === 0 })}>
-          <Paper withBorder radius="md" className="overflow-hidden">
-            <Table.ScrollContainer minWidth={360}>
-              <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-                <Table.Thead className="bg-secondary/40">
-                  <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-                    <Table.Th pl="md">Asegurado</Table.Th>
-                    <Table.Th className="hidden lg:table-cell">Contacto</Table.Th>
-                    <Table.Th>Pólizas</Table.Th>
-                    <Table.Th className="hidden sm:table-cell">Pagos</Table.Th>
-                    <Table.Th className="hidden md:table-cell">Próx. vencimiento</Table.Th>
-                    <Table.Th w={32} pr="md" />
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody
-                  className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
-                >
-                  {isLoading &&
-                    Array.from({ length: 6 }).map((_, i) => (
-                      <Table.Tr key={i}>
-                        <Table.Td pl="md">
-                          <Group gap="sm" wrap="nowrap">
-                            <Skeleton circle height={32} />
-                            <div className="space-y-1.5">
-                              <Skeleton h={14} w={128} />
-                              <Skeleton h={12} w={80} />
-                            </div>
-                          </Group>
+          <Crossfade swapKey={shown.key}>
+            <Paper withBorder radius="md" className="overflow-hidden">
+              <Table.ScrollContainer minWidth={360}>
+                <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                  <Table.Thead className="bg-secondary/40">
+                    <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                      <Table.Th pl="md">Asegurado</Table.Th>
+                      <Table.Th className="hidden lg:table-cell">Contacto</Table.Th>
+                      <Table.Th>Pólizas</Table.Th>
+                      <Table.Th className="hidden sm:table-cell">Pagos</Table.Th>
+                      <Table.Th className="hidden md:table-cell">Próx. vencimiento</Table.Th>
+                      <Table.Th w={32} pr="md" />
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                    {isLoading &&
+                      Array.from({ length: 6 }).map((_, i) => (
+                        <Table.Tr key={i}>
+                          <Table.Td pl="md">
+                            <Group gap="sm" wrap="nowrap">
+                              <Skeleton circle height={32} />
+                              <div className="space-y-1.5">
+                                <Skeleton h={14} w={128} />
+                                <Skeleton h={12} w={80} />
+                              </div>
+                            </Group>
+                          </Table.Td>
+                          <Table.Td className="hidden lg:table-cell">
+                            <Skeleton h={14} w={160} />
+                          </Table.Td>
+                          <Table.Td>
+                            <Skeleton h={24} w={112} />
+                          </Table.Td>
+                          <Table.Td className="hidden sm:table-cell">
+                            <Skeleton h={18} w={80} />
+                          </Table.Td>
+                          <Table.Td className="hidden md:table-cell">
+                            <Skeleton h={32} w={96} />
+                          </Table.Td>
+                          <Table.Td pr="md" />
+                        </Table.Tr>
+                      ))}
+
+                    {isError && (
+                      <Table.Tr>
+                        <Table.Td colSpan={6} p={0}>
+                          <PanelState kind="error" title="No se pudieron cargar los asegurados." bare />
                         </Table.Td>
-                        <Table.Td className="hidden lg:table-cell">
-                          <Skeleton h={14} w={160} />
-                        </Table.Td>
-                        <Table.Td>
-                          <Skeleton h={24} w={112} />
-                        </Table.Td>
-                        <Table.Td className="hidden sm:table-cell">
-                          <Skeleton h={18} w={80} />
-                        </Table.Td>
-                        <Table.Td className="hidden md:table-cell">
-                          <Skeleton h={32} w={96} />
-                        </Table.Td>
-                        <Table.Td pr="md" />
                       </Table.Tr>
-                    ))}
+                    )}
 
-                  {isError && (
-                    <Table.Tr>
-                      <Table.Td colSpan={6} p={0}>
-                        <PanelState kind="error" title="No se pudieron cargar los asegurados." bare />
-                      </Table.Td>
-                    </Table.Tr>
-                  )}
+                    {!isLoading && !isError && clients.length === 0 && (
+                      <Table.Tr>
+                        <Table.Td colSpan={6} p={0}>
+                          <PanelState
+                            kind="empty"
+                            icon={Users}
+                            title={
+                              search || riskType || estado
+                                ? 'No se encontraron asegurados con esos filtros.'
+                                : 'Todavía no hay asegurados.'
+                            }
+                            bare
+                          />
+                        </Table.Td>
+                      </Table.Tr>
+                    )}
 
-                  {!isLoading && !isError && clients.length === 0 && (
-                    <Table.Tr>
-                      <Table.Td colSpan={6} p={0}>
-                        <PanelState
-                          kind="empty"
-                          icon={Users}
-                          title={
-                            search || riskType || estado
-                              ? 'No se encontraron asegurados con esos filtros.'
-                              : 'Todavía no hay asegurados.'
-                          }
-                          bare
-                        />
-                      </Table.Td>
-                    </Table.Tr>
-                  )}
-
-                  {!isLoading &&
-                    clients.map(client => (
-                      <ClientRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
-                    ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
-          </Paper>
+                    {!isLoading &&
+                      clients.map(client => (
+                        <ClientRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
+                      ))}
+                  </Table.Tbody>
+                </Table>
+              </Table.ScrollContainer>
+            </Paper>
+          </Crossfade>
 
           {!isLoading && !isError && (
             <ListPagination

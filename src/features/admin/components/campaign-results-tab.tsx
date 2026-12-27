@@ -9,6 +9,7 @@ import { useTaskPeople } from '../hooks/use-tasks'
 import { formatPremium, formatRate } from '../lib/campaigns-format'
 import { ScopeFilter, type ScopeFilterValue } from './scope-filter'
 import { Crossfade, listState } from './crossfade'
+import { useShownView } from '../hooks/use-shown-view'
 import { PanelState, StatStrip, type Stat } from './panel-ui'
 
 /** The Select's value for "Todo el equipo" (the state keeps it as ''). */
@@ -170,7 +171,7 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
   const { isOwner } = useRole()
   const [assignedToId, setAssignedToId] = useState('')
   const { data: people = [] } = useTaskPeople()
-  const { data, isLoading, isError, isFetching } = useCampaignResults(
+  const { data, isLoading, isError, isPlaceholderData } = useCampaignResults(
     {
       kind: campaign.kind,
       from: periodFrom(period),
@@ -179,6 +180,7 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
     },
     campaign.plan.included,
   )
+  const shown = useShownView({ period, scope, assignedToId }, isPlaceholderData)
   const changeScope = (value: ScopeFilterValue) => setScope(value)
 
   if (!campaign.plan.included) {
@@ -189,7 +191,7 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
   const totals = data?.totals
 
   return (
-    <div className={isFetching && !isLoading ? 'opacity-70 transition-opacity' : 'transition-opacity'}>
+    <>
       <Group gap="xs" align="flex-end" mb="md">
         <Select
           value={period}
@@ -221,57 +223,59 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
         {isLoading && <PanelState kind="loading" skeleton="cards" />}
 
         {totals && (
-          <>
-            <StatStrip stats={buildKpis(totals)} />
-            <Text size="xs" c="dimmed" mt="sm">
-              Cada oportunidad cuenta en el período en que se contactó al cliente. Las respuestas, cotizaciones y ventas
-              las detecta el sistema solo; las perdidas las marca la oficina.
-            </Text>
+          <Crossfade swapKey={shown.key}>
+            <div className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+              <StatStrip stats={buildKpis(totals)} />
+              <Text size="xs" c="dimmed" mt="sm">
+                Cada oportunidad cuenta en el período en que se contactó al cliente. Las respuestas, cotizaciones y
+                ventas las detecta el sistema solo; las perdidas las marca la oficina.
+              </Text>
 
-            <Text component="h3" fz={14} fw={600} mt="xl" mb="xs">
-              Por asesor
-            </Text>
-            <Paper withBorder radius="md" className="overflow-hidden">
-              <Table.ScrollContainer minWidth={760}>
-                <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
-                  <Table.Thead className="bg-secondary/40">
-                    <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-                      <Table.Th pl="md">Asesor</Table.Th>
-                      <CountHeads />
-                    </Table.Tr>
-                  </Table.Thead>
-                  <Table.Tbody>
-                    {data.byAssignee.length === 0 && (
-                      <Table.Tr>
-                        <Table.Td colSpan={8} p={0}>
-                          <PanelState kind="empty" bare title="Todavía no hay oportunidades en este período." />
-                        </Table.Td>
+              <Text component="h3" fz={14} fw={600} mt="xl" mb="xs">
+                Por asesor
+              </Text>
+              <Paper withBorder radius="md" className="overflow-hidden">
+                <Table.ScrollContainer minWidth={760}>
+                  <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
+                    <Table.Thead className="bg-secondary/40">
+                      <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                        <Table.Th pl="md">Asesor</Table.Th>
+                        <CountHeads />
                       </Table.Tr>
-                    )}
-                    {data.byAssignee.map(person => (
-                      <Table.Tr key={person.user?.id ?? 'none'}>
-                        <Table.Td pl="md">
-                          <Group gap={6} wrap="nowrap">
-                            <UserCheck className="size-3.5 text-muted-foreground" />
-                            {person.user ? (person.user.name ?? 'Sin nombre') : 'Sin asignar'}
-                          </Group>
-                        </Table.Td>
-                        <CountCells counts={person} />
-                      </Table.Tr>
-                    ))}
-                    {row && data.byAssignee.length > 1 && (
-                      <Table.Tr className="bg-secondary/40 font-medium">
-                        <Table.Td pl="md">Total</Table.Td>
-                        <CountCells counts={row} />
-                      </Table.Tr>
-                    )}
-                  </Table.Tbody>
-                </Table>
-              </Table.ScrollContainer>
-            </Paper>
-          </>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {data.byAssignee.length === 0 && (
+                        <Table.Tr>
+                          <Table.Td colSpan={8} p={0}>
+                            <PanelState kind="empty" bare title="Todavía no hay oportunidades en este período." />
+                          </Table.Td>
+                        </Table.Tr>
+                      )}
+                      {data.byAssignee.map(person => (
+                        <Table.Tr key={person.user?.id ?? 'none'}>
+                          <Table.Td pl="md">
+                            <Group gap={6} wrap="nowrap">
+                              <UserCheck className="size-3.5 text-muted-foreground" />
+                              {person.user ? (person.user.name ?? 'Sin nombre') : 'Sin asignar'}
+                            </Group>
+                          </Table.Td>
+                          <CountCells counts={person} />
+                        </Table.Tr>
+                      ))}
+                      {row && data.byAssignee.length > 1 && (
+                        <Table.Tr className="bg-secondary/40 font-medium">
+                          <Table.Td pl="md">Total</Table.Td>
+                          <CountCells counts={row} />
+                        </Table.Tr>
+                      )}
+                    </Table.Tbody>
+                  </Table>
+                </Table.ScrollContainer>
+              </Paper>
+            </div>
+          </Crossfade>
         )}
       </Crossfade>
-    </div>
+    </>
   )
 }

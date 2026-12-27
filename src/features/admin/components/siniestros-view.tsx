@@ -40,6 +40,7 @@ import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useLinkedId } from '../hooks/use-panel-link'
 import { ClaimCoverageBadge } from './claim-coverage-banner'
 import { Crossfade, listState } from './crossfade'
+import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -221,11 +222,12 @@ export function SiniestrosView() {
 
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const tenantEnabled = useTenantQueriesEnabled()
-  const { data, isLoading, isError, isFetching } = useAdminSiniestros(
+  const { data, isLoading, isError, isFetching, isPlaceholderData } = useAdminSiniestros(
     { search, status: filter === 'todos' ? undefined : filter, ...scope, page, pageSize: PAGE_SIZE },
     tenantEnabled,
   )
   const { data: stats } = useAdminSiniestrosStats(tenantEnabled)
+  const shown = useShownView({ filter, scope, page }, isPlaceholderData)
 
   const rows = data?.data ?? []
   const total = data?.total ?? 0
@@ -297,87 +299,87 @@ export function SiniestrosView() {
         </Group>
 
         <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
-          <Paper withBorder radius="md" className="overflow-hidden">
-            <Table.ScrollContainer minWidth={640}>
-              <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
-                <Table.Thead className="bg-secondary/40">
-                  <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
-                    <Table.Th pl="md">Asegurado / Patente</Table.Th>
-                    <Table.Th className="hidden md:table-cell">Póliza</Table.Th>
-                    <Table.Th>Tipo / Fecha del hecho</Table.Th>
-                    <Table.Th>Estado</Table.Th>
-                    <Table.Th pr="md" ta="right">
-                      N° compañía
-                    </Table.Th>
-                  </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody
-                  className={isFetching && !isLoading ? 'opacity-60 transition-opacity' : 'transition-opacity'}
-                >
-                  {isLoading &&
-                    Array.from({ length: 6 }).map((_, i) => (
-                      <Table.Tr key={i}>
-                        <Table.Td pl="md">
-                          <Group gap="sm" wrap="nowrap">
-                            <Skeleton h={30} w={30} circle />
-                            <div className="space-y-1.5">
-                              <Skeleton h={14} w={128} radius="sm" />
-                              <Skeleton h={12} w={80} radius="sm" />
-                            </div>
-                          </Group>
-                        </Table.Td>
-                        <Table.Td className="hidden md:table-cell">
-                          <Skeleton h={22} w={112} radius="sm" />
-                        </Table.Td>
-                        <Table.Td>
-                          <Skeleton h={18} w={64} radius="sm" />
-                        </Table.Td>
-                        <Table.Td>
-                          <Skeleton h={18} w={80} radius="sm" />
-                        </Table.Td>
-                        <Table.Td pr="md">
-                          <Skeleton h={18} w={80} ml="auto" radius="sm" />
+          <Crossfade swapKey={shown.key}>
+            <Paper withBorder radius="md" className="overflow-hidden">
+              <Table.ScrollContainer minWidth={640}>
+                <Table fz={13} verticalSpacing={8} horizontalSpacing="sm" highlightOnHover>
+                  <Table.Thead className="bg-secondary/40">
+                    <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
+                      <Table.Th pl="md">Asegurado / Patente</Table.Th>
+                      <Table.Th className="hidden md:table-cell">Póliza</Table.Th>
+                      <Table.Th>Tipo / Fecha del hecho</Table.Th>
+                      <Table.Th>Estado</Table.Th>
+                      <Table.Th pr="md" ta="right">
+                        N° compañía
+                      </Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                    {isLoading &&
+                      Array.from({ length: 6 }).map((_, i) => (
+                        <Table.Tr key={i}>
+                          <Table.Td pl="md">
+                            <Group gap="sm" wrap="nowrap">
+                              <Skeleton h={30} w={30} circle />
+                              <div className="space-y-1.5">
+                                <Skeleton h={14} w={128} radius="sm" />
+                                <Skeleton h={12} w={80} radius="sm" />
+                              </div>
+                            </Group>
+                          </Table.Td>
+                          <Table.Td className="hidden md:table-cell">
+                            <Skeleton h={22} w={112} radius="sm" />
+                          </Table.Td>
+                          <Table.Td>
+                            <Skeleton h={18} w={64} radius="sm" />
+                          </Table.Td>
+                          <Table.Td>
+                            <Skeleton h={18} w={80} radius="sm" />
+                          </Table.Td>
+                          <Table.Td pr="md">
+                            <Skeleton h={18} w={80} ml="auto" radius="sm" />
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+
+                    {isError && (
+                      <Table.Tr>
+                        <Table.Td colSpan={5} p={0}>
+                          <PanelState kind="error" bare title="No se pudieron cargar los siniestros." />
                         </Table.Td>
                       </Table.Tr>
-                    ))}
+                    )}
 
-                  {isError && (
-                    <Table.Tr>
-                      <Table.Td colSpan={5} p={0}>
-                        <PanelState kind="error" bare title="No se pudieron cargar los siniestros." />
-                      </Table.Td>
-                    </Table.Tr>
-                  )}
+                    {!isLoading && !isError && rows.length === 0 && (
+                      <Table.Tr>
+                        <Table.Td colSpan={5} p={0}>
+                          <PanelState
+                            kind="empty"
+                            bare
+                            icon={CheckCircle2}
+                            title={
+                              search
+                                ? 'No se encontraron siniestros para esa búsqueda.'
+                                : 'No hay siniestros en este estado.'
+                            }
+                          />
+                        </Table.Td>
+                      </Table.Tr>
+                    )}
 
-                  {!isLoading && !isError && rows.length === 0 && (
-                    <Table.Tr>
-                      <Table.Td colSpan={5} p={0}>
-                        <PanelState
-                          kind="empty"
-                          bare
-                          icon={CheckCircle2}
-                          title={
-                            search
-                              ? 'No se encontraron siniestros para esa búsqueda.'
-                              : 'No hay siniestros en este estado.'
-                          }
+                    {!isLoading &&
+                      rows.map(siniestro => (
+                        <SiniestroRow
+                          key={siniestro.id}
+                          siniestro={siniestro}
+                          onSelect={() => setSelectedId(siniestro.id)}
                         />
-                      </Table.Td>
-                    </Table.Tr>
-                  )}
-
-                  {!isLoading &&
-                    rows.map(siniestro => (
-                      <SiniestroRow
-                        key={siniestro.id}
-                        siniestro={siniestro}
-                        onSelect={() => setSelectedId(siniestro.id)}
-                      />
-                    ))}
-                </Table.Tbody>
-              </Table>
-            </Table.ScrollContainer>
-          </Paper>
+                      ))}
+                  </Table.Tbody>
+                </Table>
+              </Table.ScrollContainer>
+            </Paper>
+          </Crossfade>
 
           {!isLoading && !isError && total > 0 && (
             <Group justify="space-between" gap="sm" mt="sm">

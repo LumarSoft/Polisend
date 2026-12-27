@@ -57,6 +57,7 @@ import { NetworkUsageView } from './network-usage-view'
 import { RequirePrincipal } from './require-principal'
 import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
+import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 import { useUrlTab } from '../hooks/use-panel-link'
 
@@ -154,7 +155,8 @@ function NumberCard({ row, plans, canAssign }: { row: BillingNumber; plans: Plan
 
 function ConsumptionTab({ canAssign }: { canAssign: boolean }) {
   const [period, setPeriod] = useState(thisMonth)
-  const { data, isLoading, isError } = useBillingOverview(period)
+  const { data, isLoading, isError, isPlaceholderData } = useBillingOverview(period)
+  const shown = useShownView({ period }, isPlaceholderData)
   const numbers = data?.numbers ?? []
   const largest = data?.plans.filter(plan => !plan.isTrial).at(-1)
 
@@ -171,11 +173,22 @@ function ConsumptionTab({ canAssign }: { canAssign: boolean }) {
           <PanelState kind="empty" title="No hay números de WhatsApp a tu nombre todavía." />
         )}
         {numbers.length > 0 && data && (
-          <SimpleGrid cols={{ base: 1, md: 2 }} spacing="sm">
-            {numbers.map(row => (
-              <NumberCard key={row.id} row={row} plans={data.plans} canAssign={canAssign && period === thisMonth()} />
-            ))}
-          </SimpleGrid>
+          <Crossfade swapKey={shown.key}>
+            <SimpleGrid
+              cols={{ base: 1, md: 2 }}
+              spacing="sm"
+              className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}
+            >
+              {numbers.map(row => (
+                <NumberCard
+                  key={row.id}
+                  row={row}
+                  plans={data.plans}
+                  canAssign={canAssign && shown.view.period === thisMonth()}
+                />
+              ))}
+            </SimpleGrid>
+          </Crossfade>
         )}
         {largest && data && (
           <Text size="xs" c="dimmed" mt="md">

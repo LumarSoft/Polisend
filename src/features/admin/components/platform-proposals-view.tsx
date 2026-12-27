@@ -13,6 +13,8 @@ import {
 } from '@/types/api/improvements'
 import { useListPage } from '../hooks/use-list-page'
 import { usePlatformProposals, useUpdateProposal } from '../hooks/use-proposals'
+import { useShownView } from '../hooks/use-shown-view'
+import { Crossfade, listState } from './crossfade'
 import { ListPagination } from './list-pagination'
 import { ProposalCard } from './proposal-card'
 import { PanelState } from './panel-ui'
@@ -67,8 +69,14 @@ function ProposalAnswer({ proposal }: { proposal: PlatformProposal }) {
 export function PlatformProposalsView() {
   const [filter, setFilter] = useState<PlatformProposalFilter>('open')
   const { page, goTo, reset, keepWithin, topRef } = useListPage()
-  const { data: result, isLoading, isError, isFetching } = usePlatformProposals({ page, pageSize: PAGE_SIZE, filter })
+  const {
+    data: result,
+    isLoading,
+    isError,
+    isPlaceholderData,
+  } = usePlatformProposals({ page, pageSize: PAGE_SIZE, filter })
   keepWithin(result?.totalPages)
+  const shown = useShownView({ filter, page }, isPlaceholderData)
 
   const visible = result?.data ?? []
 
@@ -103,29 +111,34 @@ export function PlatformProposalsView() {
         ))}
       </Group>
 
-      {isLoading && <PanelState kind="loading" skeleton="rows" />}
-      {isError && <PanelState kind="error" title="No se pudieron cargar las propuestas." />}
-      {!isLoading && !isError && visible.length === 0 && (
-        <PanelState kind="empty" title="No hay propuestas en esta lista." />
-      )}
-      <div className={cn('flex flex-col gap-3 transition-opacity', isFetching && !isLoading && 'opacity-60')}>
-        {visible.map(proposal => (
-          <ProposalCard key={proposal.id} proposal={proposal} meta={<span>· {proposal.producer.name}</span>}>
-            <ProposalAnswer key={`${proposal.id}-${proposal.status}-${proposal.response}`} proposal={proposal} />
-          </ProposalCard>
-        ))}
-      </div>
-      {result && (
-        <ListPagination
-          page={result.page}
-          pageSize={result.pageSize}
-          total={result.total}
-          totalPages={result.totalPages}
-          noun={['propuesta', 'propuestas']}
-          onPageChange={goTo}
-          disabled={isFetching}
-        />
-      )}
+      <Crossfade swapKey={listState({ isLoading, isError, isEmpty: visible.length === 0 })}>
+        {isLoading && <PanelState kind="loading" skeleton="rows" />}
+        {isError && <PanelState kind="error" title="No se pudieron cargar las propuestas." />}
+        {!isLoading && !isError && visible.length === 0 && (
+          <PanelState kind="empty" title="No hay propuestas en esta lista." />
+        )}
+        <Crossfade swapKey={shown.key}>
+          <div className={cn('flex flex-col gap-3 transition-opacity', isPlaceholderData && 'opacity-60')}>
+            {visible.map(proposal => (
+              <ProposalCard key={proposal.id} proposal={proposal} meta={<span>· {proposal.producer.name}</span>}>
+                <ProposalAnswer key={`${proposal.id}-${proposal.status}-${proposal.response}`} proposal={proposal} />
+              </ProposalCard>
+            ))}
+          </div>
+        </Crossfade>
+        {result && (
+          <ListPagination
+            page={result.page}
+            pageSize={result.pageSize}
+            total={result.total}
+            totalPages={result.totalPages}
+            noun={['propuesta', 'propuestas']}
+            onPageChange={goTo}
+            disabled={isPlaceholderData}
+            className="mt-3"
+          />
+        )}
+      </Crossfade>
     </div>
   )
 }
