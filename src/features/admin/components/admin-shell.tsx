@@ -11,6 +11,7 @@ import { useActingPrincipal } from '../context/acting-principal-context'
 import { useAuth } from '../context/auth-context'
 import { useRole } from '../hooks/use-role'
 import { SAME_SCREEN } from '../hooks/use-panel-link'
+import { useScreenTop } from '../hooks/use-screen-top'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import {
   DEVELOPER_PATHS,
@@ -76,6 +77,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { hasPrincipal, zone } = useActingPrincipal()
   const tenant = useTenantQueriesEnabled()
   const demo = useDemoTour()
+  const scrollerRef = useScreenTop(pathname)
   // A pasted cartera URL: the Developer never enters one.
   const developerOutside = isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)
   // A pasted URL of a screen the Owner does not use goes back to Inicio.
@@ -122,7 +124,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <AppSidebar />
           {/* Going to another screen fades from one to the other (panel.css, «Crossfade between screens»). */}
           <ViewTransition default={{ [SAME_SCREEN]: 'none', default: 'panel-screen' }}>
-            <SidebarInset>
+            <SidebarInset ref={scrollerRef}>
               {/* An Owner giving support sees, over every screen, whose panel it is in and how to leave. */}
               {fullScreen ? (
                 <SupportBanner />
