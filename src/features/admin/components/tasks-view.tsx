@@ -18,6 +18,7 @@ import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
 import { useUrlTab } from '../hooks/use-panel-link'
 import { Crossfade, listState } from './crossfade'
+import { useLastPresent } from '../hooks/use-last-present'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 /** The «everyone» option of the person filter, which the state keeps as ''. */
@@ -46,6 +47,7 @@ export function TasksView() {
   const [personId, setPersonId] = useState<number | ''>('')
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
+  const shownDeleteTarget = useLastPresent(deleteTarget)
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const tenantEnabled = useTenantQueriesEnabled()
   const { data: tasks, isLoading, isError } = useTasks({ view, status }, tenantEnabled)
@@ -217,7 +219,7 @@ export function TasksView() {
         title={<Text fw={600}>¿Eliminar esta tarea?</Text>}
       >
         <Text size="sm" c="dimmed">
-          Se eliminará «{deleteTarget?.title}» con sus respuestas. Si ya está resuelta, mejor marcala como hecha.
+          Se eliminará «{shownDeleteTarget?.title}» con sus respuestas. Si ya está resuelta, mejor marcala como hecha.
         </Text>
         <Group justify="flex-end" gap="xs" mt="lg">
           <Button variant="default" onClick={() => setDeleteTarget(null)} disabled={remove.isPending}>

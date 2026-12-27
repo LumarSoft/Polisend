@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { Button, Group, Modal, Text } from '@mantine/core'
+import { useWhileOpen } from '../hooks/use-while-open'
 
 interface ConfirmActionDialogProps {
   open: boolean
@@ -27,6 +28,8 @@ export function ConfirmActionDialog({
   pending = false,
   onConfirm,
 }: ConfirmActionDialogProps) {
+  const shownTitle = useWhileOpen(title, open)
+  const shownChildren = useWhileOpen(children, open)
   return (
     <Modal
       opened={open}
@@ -36,9 +39,9 @@ export function ConfirmActionDialog({
       closeOnEscape={!pending}
       withCloseButton={false}
       centered
-      title={<Text fw={600}>{title}</Text>}
+      title={<Text fw={600}>{shownTitle}</Text>}
     >
-      <div className="flex flex-col gap-2 text-sm text-muted-foreground">{children}</div>
+      <div className="flex flex-col gap-2 text-sm text-muted-foreground">{shownChildren}</div>
       <Group justify="flex-end" gap="xs" mt="lg">
         <Button variant="default" onClick={() => onOpenChange(false)} disabled={pending}>
           Cancelar

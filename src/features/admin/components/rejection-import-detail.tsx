@@ -9,8 +9,10 @@ import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { Rejection } from '@/types/api/rejections'
 import { usePlanFeature } from '../hooks/use-billing'
+import { useLastPresent } from '../hooks/use-last-present'
 import { useRejectionActions, useRejectionImport } from '../hooks/use-rejections'
 import { useRejectionSelection } from '../hooks/use-rejection-selection'
+import { useWhileOpen } from '../hooks/use-while-open'
 import {
   deliveryNote,
   formatDay,
@@ -42,6 +44,13 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
   const [preview, setPreview] = useState<Rejection | null>(null)
   const [replyFilter, setReplyFilter] = useState<ReplyFilter>('all')
   const busy = send.isPending || mark.isPending || remove.isPending
+  const shownPreview = useLastPresent(preview)
+  // Sending or marking empties the selection, and that is also what closes the dialog that counts it.
+  const confirming = confirm !== null
+  const shownConfirm = useWhileOpen(confirm, confirming)
+  const sendCount = useWhileOpen(selection.toSend.length, confirming)
+  const markCount = useWhileOpen(selection.toMark.length, confirming)
+  const example = useWhileOpen(selection.toSend[0]?.message, confirming)
 
   if (isError) {
     return (
@@ -66,7 +75,6 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
     replyFilter === 'replied' ? row.reply != null : replyFilter === 'unanswered' ? isUnanswered(row) : true,
   )
   const toggleReplyFilter = (filter: ReplyFilter) => setReplyFilter(current => (current === filter ? 'all' : filter))
-  const example = selection.toSend[0]
 
   function runConfirmed() {
     if (confirm === 'send') {
@@ -343,13 +351,13 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
       <Modal
         opened={preview !== null}
         onClose={() => setPreview(null)}
-        title={<Text fw={600}>Mensaje para {preview?.holderName}</Text>}
+        title={<Text fw={600}>Mensaje para {shownPreview?.holderName}</Text>}
         centered
       >
         <Text size="sm" c="dimmed" mb="sm">
-          Lo que le llega por WhatsApp{preview?.waId ? ` al ${formatWaId(preview.waId)}` : ''}.
+          Lo que le llega por WhatsApp{shownPreview?.waId ? ` al ${formatWaId(shownPreview.waId)}` : ''}.
         </Text>
-        <MessageBubble text={preview?.message ?? ''} />
+        <MessageBubble text={shownPreview?.message ?? ''} />
       </Modal>
 
       <Modal
@@ -361,32 +369,32 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
         centered
         title={
           <Text fw={600}>
-            {confirm === 'send'
-              ? `¿Enviar el aviso a ${selection.toSend.length} cliente${selection.toSend.length === 1 ? '' : 's'}?`
-              : confirm === 'mark'
-                ? `¿Marcar ${selection.toMark.length} como avisados a mano?`
+            {shownConfirm === 'send'
+              ? `¿Enviar el aviso a ${sendCount} cliente${sendCount === 1 ? '' : 's'}?`
+              : shownConfirm === 'mark'
+                ? `¿Marcar ${markCount} como avisados a mano?`
                 : '¿Eliminar esta carga?'}
           </Text>
         }
       >
         <Text size="sm" c="dimmed">
-          {confirm === 'send'
+          {shownConfirm === 'send'
             ? 'El bot les escribe por WhatsApp de a uno. Si contestan, el bot sigue la charla sabiendo que es por este rechazo y el chat aparece en Whatsapp. Por ejemplo:'
-            : confirm === 'mark'
+            : shownConfirm === 'mark'
               ? 'No se les manda nada. Quedan como avisados y no se vuelven a ofrecer, tampoco si el mismo rechazo viene en otro Excel.'
               : 'Se borra la lista de este Excel. Los avisos que ya salieron siguen en los chats.'}
         </Text>
-        {confirm === 'send' && example && (
+        {shownConfirm === 'send' && example && (
           <div className="mt-3">
-            <MessageBubble text={example.message} />
+            <MessageBubble text={example} />
           </div>
         )}
         <Group justify="flex-end" gap="xs" mt="lg">
           <Button variant="default" onClick={() => setConfirm(null)} disabled={busy}>
             Cancelar
           </Button>
-          <Button color={confirm === 'delete' ? 'red' : undefined} onClick={runConfirmed} loading={busy}>
-            {confirm === 'send' ? 'Sí, enviar' : confirm === 'mark' ? 'Sí, marcar' : 'Sí, eliminar'}
+          <Button color={shownConfirm === 'delete' ? 'red' : undefined} onClick={runConfirmed} loading={busy}>
+            {shownConfirm === 'send' ? 'Sí, enviar' : shownConfirm === 'mark' ? 'Sí, marcar' : 'Sí, eliminar'}
           </Button>
         </Group>
       </Modal>

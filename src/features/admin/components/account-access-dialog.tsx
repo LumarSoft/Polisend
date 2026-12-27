@@ -10,6 +10,7 @@ import {
   type AccountAccessTarget,
 } from '../hooks/use-account-access'
 import { useRole } from '../hooks/use-role'
+import { useWhileOpen } from '../hooks/use-while-open'
 import { apiErrorMessage } from '../lib/api-error-message'
 
 interface AccountAccessDialogProps {
@@ -68,6 +69,9 @@ export function AccountAccessDialog({ scope, action, account, onClose }: Account
   }
 
   const busy = mutation.isPending
+  // The caller drops both at once.
+  const shownAccount = useWhileOpen(account, account !== null)
+  const shownAction = useWhileOpen(action, account !== null)
 
   return (
     <Modal
@@ -77,21 +81,21 @@ export function AccountAccessDialog({ scope, action, account, onClose }: Account
       closeOnEscape={!busy}
       withCloseButton={false}
       centered
-      title={<Text fw={600}>{TITLES[action]}</Text>}
+      title={<Text fw={600}>{TITLES[shownAction]}</Text>}
     >
       <Text size="sm" c="dimmed">
-        {account &&
-          (action === 'password-setup' ? (
+        {shownAccount &&
+          (shownAction === 'password-setup' ? (
             <>
-              Le mandamos a <span className="font-medium text-foreground">{account.email}</span> un enlace para que
+              Le mandamos a <span className="font-medium text-foreground">{shownAccount.email}</span> un enlace para que
               elija una contraseña nueva. Vence en 72 horas y sirve una sola vez; hasta que la cambie, su contraseña
               actual sigue funcionando. Si nunca usó su invitación, le llega una invitación nueva.{notice}
             </>
           ) : (
             <>
-              <span className="font-medium text-foreground">{whoOf(account)}</span> va a entrar solo con su contraseña
-              hasta que vuelva a activar la verificación desde Mi cuenta. Hacelo si perdió el teléfono y no tiene sus
-              códigos de recuperación. Le avisamos por correo.{notice}
+              <span className="font-medium text-foreground">{whoOf(shownAccount)}</span> va a entrar solo con su
+              contraseña hasta que vuelva a activar la verificación desde Mi cuenta. Hacelo si perdió el teléfono y no
+              tiene sus códigos de recuperación. Le avisamos por correo.{notice}
             </>
           ))}
       </Text>
@@ -99,8 +103,8 @@ export function AccountAccessDialog({ scope, action, account, onClose }: Account
         <Button variant="default" onClick={onClose} disabled={busy}>
           Cancelar
         </Button>
-        <Button color={action === 'reset-two-factor' ? 'red' : undefined} onClick={confirm} loading={busy}>
-          {action === 'password-setup' ? 'Mandar enlace' : 'Reiniciar'}
+        <Button color={shownAction === 'reset-two-factor' ? 'red' : undefined} onClick={confirm} loading={busy}>
+          {shownAction === 'password-setup' ? 'Mandar enlace' : 'Reiniciar'}
         </Button>
       </Group>
     </Modal>

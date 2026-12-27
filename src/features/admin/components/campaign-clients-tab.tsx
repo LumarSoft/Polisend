@@ -80,6 +80,8 @@ import {
 import { ScopeFilter, type ScopeFilterValue } from './scope-filter'
 
 import { Crossfade, listState } from './crossfade'
+import { useLastPresent } from '../hooks/use-last-present'
+import { useWhileOpen } from '../hooks/use-while-open'
 import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -426,7 +428,8 @@ function SendDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
-  const sample = candidates[0]
+  const shown = useLastPresent(candidates.length > 0 ? candidates : null) ?? candidates
+  const sample = shown[0]
   return (
     <Modal
       opened={candidates.length > 0}
@@ -437,9 +440,7 @@ function SendDialog({
       size="lg"
       title={
         <Text fw={600}>
-          {candidates.length === 1
-            ? 'Enviar 1 mensaje por WhatsApp'
-            : `Enviar ${candidates.length} mensajes por WhatsApp`}
+          {shown.length === 1 ? 'Enviar 1 mensaje por WhatsApp' : `Enviar ${shown.length} mensajes por WhatsApp`}
         </Text>
       }
     >
@@ -759,6 +760,8 @@ export function CampaignClientsTab({
   // Only what is on screen can be acted on; a client going out right now or who said no is left alone.
   const selectable = rows.filter(row => row.lastMessage?.status !== 'SENDING' && !row.optedOut)
   const selected = selectable.filter(row => selectedIds.has(row.id))
+  // Confirming clears the ticks, and that is also what closes the dialog that counts them.
+  const optOutCount = useWhileOpen(selected.length, confirmOptOut)
   const allSelected = selectable.length > 0 && selected.length === selectable.length
   const ids = selected.map(row => row.id)
 
@@ -1345,9 +1348,7 @@ export function CampaignClientsTab({
         centered
         title={
           <Text fw={600}>
-            {selected.length === 1
-              ? 'No escribirle más a 1 cliente'
-              : `No escribirles más a ${selected.length} clientes`}
+            {optOutCount === 1 ? 'No escribirle más a 1 cliente' : `No escribirles más a ${optOutCount} clientes`}
           </Text>
         }
       >

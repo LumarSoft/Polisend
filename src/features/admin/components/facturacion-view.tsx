@@ -56,6 +56,7 @@ import { LiquidacionTab } from './liquidacion-tab'
 import { NetworkUsageView } from './network-usage-view'
 import { RequirePrincipal } from './require-principal'
 import { Crossfade, listState } from './crossfade'
+import { useLastPresent } from '../hooks/use-last-present'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 import { useUrlTab } from '../hooks/use-panel-link'
 
@@ -361,6 +362,7 @@ function PlatformPlansTab() {
   const [editing, setEditing] = useState<CatalogPlan | null>(null)
   const [creating, setCreating] = useState(false)
   const [retiring, setRetiring] = useState<CatalogPlan | null>(null)
+  const shownRetiring = useLastPresent(retiring)
   const plans = data?.plans ?? []
 
   const save = (values: PlanValues) => {
@@ -537,7 +539,7 @@ function PlatformPlansTab() {
         closeOnEscape={!removePlan.isPending}
         withCloseButton={false}
         centered
-        title={<Text fw={600}>Retirar el plan {retiring?.name}</Text>}
+        title={<Text fw={600}>Retirar el plan {shownRetiring?.name}</Text>}
       >
         <Text size="sm" c="dimmed">
           Deja de ofrecerse y sus números pasan al plan pago más chico. Podés volver a crearlo cuando quieras.

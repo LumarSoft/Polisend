@@ -30,6 +30,7 @@ import { useNumberAssistant } from '../hooks/use-number-assistant'
 import { numberLabel } from '../lib/number-label'
 import { NumberAssistantSheet } from './number-assistant-sheet'
 import { numberSetupFrom } from './number-setup-fields'
+import { useLastPresent } from '../hooks/use-last-present'
 import { useLinkedId } from '../hooks/use-panel-link'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { NetworkFilter } from './network-filter'
@@ -351,6 +352,7 @@ export function NumerosView() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editing, setEditing] = useState<AdminPhoneNumber | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AdminPhoneNumber | null>(null)
+  const shownDeleteTarget = useLastPresent(deleteTarget)
   const [assistantId, setAssistantId] = useState<number | null>(null)
   const [assistantOpen, setAssistantOpen] = useState(false)
   // Read once per visit: the renewal window is counted in days.
@@ -745,8 +747,8 @@ export function NumerosView() {
       >
         <Text size="sm" c="dimmed">
           El bot dejará de atender{' '}
-          <span className="font-medium text-ink">{deleteTarget && numberLabel(deleteTarget)}</span> y su consumo del mes
-          deja de verse acá. Si Meta lo desconectó, no lo des de baja: usá Reconectar número.
+          <span className="font-medium text-ink">{shownDeleteTarget && numberLabel(shownDeleteTarget)}</span> y su
+          consumo del mes deja de verse acá. Si Meta lo desconectó, no lo des de baja: usá Reconectar número.
         </Text>
         <Group justify="flex-end" gap="xs" mt="lg">
           <Button variant="default" onClick={() => setDeleteTarget(null)} disabled={remove.isPending}>

@@ -33,6 +33,7 @@ import { formatCalendarDay, formatDate, initials, policyName, RISK_LABELS, RiskI
 import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
 import { InboxMessageText } from './inbox-message-text'
 import { Crossfade, listState } from './crossfade'
+import { useLastPresent } from '../hooks/use-last-present'
 import { PanelState } from './panel-ui'
 
 const PAGE_SIZE = 25
@@ -345,6 +346,7 @@ function HideDialog({
   onClose: () => void
 }) {
   const [reason, setReason] = useState('')
+  const shown = useLastPresent(policy)
   const close = () => {
     setReason('')
     onClose()
@@ -360,8 +362,8 @@ function HideDialog({
       title={<Text fw={600}>Ocultar póliza vencida</Text>}
     >
       <Text size="sm" c="dimmed">
-        {policy
-          ? `La póliza ${policy.certificateNumber} de ${policy.client.firstName} ${policy.client.lastName} sale de la lista. Podés volver a verla en "Ocultas".`
+        {shown
+          ? `La póliza ${shown.certificateNumber} de ${shown.client.firstName} ${shown.client.lastName} sale de la lista. Podés volver a verla en "Ocultas".`
           : ''}
       </Text>
       <Group gap={6} mt="md">
@@ -412,7 +414,8 @@ function SendDialog({
   onConfirm: () => void
   onClose: () => void
 }) {
-  const sample = policies[0]
+  const shown = useLastPresent(policies.length > 0 ? policies : null) ?? policies
+  const sample = shown[0]
   return (
     <Modal
       opened={policies.length > 0}
@@ -423,7 +426,7 @@ function SendDialog({
       size={512}
       title={
         <Text fw={600}>
-          {policies.length === 1 ? 'Enviar 1 aviso por WhatsApp' : `Enviar ${policies.length} avisos por WhatsApp`}
+          {shown.length === 1 ? 'Enviar 1 aviso por WhatsApp' : `Enviar ${shown.length} avisos por WhatsApp`}
         </Text>
       }
     >

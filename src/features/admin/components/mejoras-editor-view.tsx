@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import type { PlatformImprovement, PlatformImprovementFilter } from '@/types/api/improvements'
 import { guideScreenLabel } from '../lib/improvement-guides'
 import { usePlatformImprovementActions, usePlatformImprovements } from '../hooks/use-improvements'
+import { useLastPresent } from '../hooks/use-last-present'
 import { useListPage } from '../hooks/use-list-page'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementFormDialog } from './improvement-form-dialog'
@@ -37,6 +38,7 @@ export function MejorasEditorView() {
   const [editing, setEditing] = useState<PlatformImprovement | null>(null)
   const [formOpen, setFormOpen] = useState(false)
   const [deleting, setDeleting] = useState<PlatformImprovement | null>(null)
+  const shownDeleting = useLastPresent(deleting)
 
   const visible = result?.data ?? []
   const drafts = result?.counts.drafts ?? 0
@@ -200,8 +202,8 @@ export function MejorasEditorView() {
         title={<Text fw={600}>¿Eliminar esta mejora?</Text>}
       >
         <Text size="sm" c="dimmed">
-          «{deleting?.title}» deja de verse en el panel de la organización. Si solo querés ocultarla un tiempo, pasala a
-          borrador.
+          «{shownDeleting?.title}» deja de verse en el panel de la organización. Si solo querés ocultarla un tiempo,
+          pasala a borrador.
         </Text>
         <Group justify="flex-end" gap="xs" mt="lg">
           <Button variant="default" disabled={remove.isPending} onClick={() => setDeleting(null)}>
