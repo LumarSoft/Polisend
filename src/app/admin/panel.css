@@ -856,6 +856,32 @@ html[data-palette] {
   }
 }
 
+/* The menu has no scrollbar: its bottom edge fades while there is more below. With nothing to scroll the timeline is
+ * inactive and nothing fades; a browser without scroll timelines never fades it. */
+@property --menu-more {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll(self)) {
+  .menu-scroller {
+    /* What the keyboard reaches stops above the fade. */
+    scroll-padding-bottom: 44px;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - var(--menu-more)), transparent);
+    animation: menu-more linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@keyframes menu-more {
+  0%,
+  80% {
+    --menu-more: 44px;
+  }
+  100% {
+    --menu-more: 0px;
+  }
+}
+
 /* The presentation tour's sidebar button (demo-tour): a light sweeping across it now and then. */
 @keyframes demo-sheen {
   0%,

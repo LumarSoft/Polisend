@@ -73,6 +73,7 @@ import { useActingPrincipal } from '../context/acting-principal-context'
 import { useRole } from '../hooks/use-role'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { AppearanceDialog } from './appearance-dialog'
+import { Magnified, MagnifyColumn, useMagnify } from './magnify'
 import { OWNER_HIDDEN_PATHS, OWNER_NETWORK_PATHS, matchesPath } from '../lib/panel-areas'
 import { SidebarUsage } from './sidebar-usage'
 import { DemoTourButton } from '../demo-tour/demo-tour-button'
@@ -330,6 +331,10 @@ function Count({ value }: { value: number }) {
   )
 }
 
+/** How much an icon grows as the mouse comes near: by half alone in its row, by a quarter next to its label. */
+const DOCK = { to: 1.5, reach: 93 }
+const BESIDE_LABEL = { to: 1.25, reach: 62 }
+
 /** The row of the screen you are on: its background and its violet bar. One for the whole menu, so it slides to the next. */
 function ActiveRowMark() {
   const reduced = useReducedMotion()
@@ -378,10 +383,12 @@ function NavRow({
         )}
       >
         {active && <ActiveRowMark />}
-        <Icon
-          aria-hidden
-          className="size-4 shrink-0 text-faint transition-colors group-hover/row:text-sidebar-foreground/80 group-data-[active=true]/row:text-ember-2"
-        />
+        <Magnified {...(iconsOnly ? DOCK : BESIDE_LABEL)}>
+          <Icon
+            aria-hidden
+            className="size-4 shrink-0 text-faint transition-colors group-hover/row:text-sidebar-foreground/80 group-data-[active=true]/row:text-ember-2"
+          />
+        </Magnified>
         {!iconsOnly && <span className="truncate">{item.label}</span>}
         {!iconsOnly && count > 0 && <Count value={count} />}
         {iconsOnly && count > 0 && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-ember-2" />}
@@ -623,6 +630,7 @@ export function AppSidebar() {
 
   const { state, isMobile } = useSidebar()
   const iconsOnly = state === 'collapsed' && !isMobile
+  const magnify = useMagnify()
 
   return (
     <Sidebar collapsible="icon" variant="sidebar" className="border-sidebar-border">
@@ -648,18 +656,27 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
 
-      <SidebarContent className={cn('gap-0 py-2.5', iconsOnly ? 'px-1.5' : 'px-2.5')}>
-        {sections.map(section => (
-          <NavSectionBlock
-            key={section.key}
-            section={section}
-            labelled={sections.length > 1}
-            pathname={pathname}
-            alertCount={alertCount}
-            isGroupOpen={isGroupOpen}
-            toggleGroup={toggleGroup}
-          />
-        ))}
+      <SidebarContent
+        {...magnify.props}
+        // Down to icons every entry shows, so on a short screen it has to scroll too (the base one does not).
+        className={cn(
+          'menu-scroller gap-0 py-2.5 group-data-[collapsible=icon]:overflow-auto',
+          iconsOnly ? 'px-1.5' : 'px-2.5',
+        )}
+      >
+        <MagnifyColumn value={magnify.height}>
+          {sections.map(section => (
+            <NavSectionBlock
+              key={section.key}
+              section={section}
+              labelled={sections.length > 1}
+              pathname={pathname}
+              alertCount={alertCount}
+              isGroupOpen={isGroupOpen}
+              toggleGroup={toggleGroup}
+            />
+          ))}
+        </MagnifyColumn>
       </SidebarContent>
 
       <SidebarFooter className={cn('gap-1.5 border-t border-sidebar-border', iconsOnly ? 'px-1.5 py-2' : 'p-2.5')}>
