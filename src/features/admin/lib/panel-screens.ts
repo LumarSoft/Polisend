@@ -2,7 +2,7 @@ import { CAMPAIGN_PAGES, campaignHref } from './campaign-pages'
 
 interface Screen {
   path: string
-  /** The tab and the section it lands on (see use-panel-link). */
+  /** The tab and the section it lands on (see use-address). */
   query?: Record<string, string>
   /** Screens about one record take its id: `pantalla:numero-pagos/12` → `?numero=12`. */
   idParam?: string

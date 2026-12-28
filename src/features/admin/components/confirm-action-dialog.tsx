@@ -1,8 +1,9 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Button, Group, Modal, Text } from '@mantine/core'
+import { Button, Group, Text } from '@mantine/core'
 import { useWhileOpen } from '../hooks/use-while-open'
+import { Modal } from './panel-modal'
 
 interface ConfirmActionDialogProps {
   open: boolean

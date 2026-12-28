@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { BadgeDollarSign, MessageCircleReply, Send, Trophy, UserCheck, Wallet, XCircle } from 'lucide-react'
 import { Group, Paper, Select, Table, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
@@ -8,10 +7,12 @@ import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useRole } from '../hooks/use-role'
 import { useTaskPeople } from '../hooks/use-tasks'
 import { formatPremium, formatRate } from '../lib/campaigns-format'
-import { ScopeFilter, type ScopeFilterValue } from './scope-filter'
+import { ScopeFilter } from './scope-filter'
 import { Crossfade, listState } from './crossfade'
 import { useShownView } from '../hooks/use-shown-view'
 import { FoldLabel, PanelState, StatStrip, type Stat } from './panel-ui'
+import { choice, idParam } from '../lib/address-params'
+import { useAddressFilters } from '../hooks/use-address'
 
 /** The Select's value for "Todo el equipo" (the state keeps it as ''). */
 const EVERYONE = 'all'
@@ -24,6 +25,11 @@ const PERIOD_LABELS: Record<Period, string> = {
   month: 'Este mes',
   year: 'Este año',
   all: 'Desde el principio',
+}
+
+const ADDRESS_FILTERS = {
+  period: choice('periodo', Object.keys(PERIOD_LABELS) as Period[], '90'),
+  assignedToId: idParam('asesor'),
 }
 
 /** The day, as the API reads it (YYYY-MM-DD, Argentina). */
@@ -174,23 +180,21 @@ function CountHeads() {
 
 /** "Resultados": what the campaign produced in a period, in total and by the person who followed each client. */
 export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
-  const [period, setPeriod] = useState<Period>('90')
+  const [{ period, assignedToId }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const [scope, setScope] = useScopeFilterState()
   // An Owner chooses the productor above the tabs: here only the numbers.
   const { isOwner } = useRole()
-  const [assignedToId, setAssignedToId] = useState('')
   const { data: people = [] } = useTaskPeople()
   const { data, isLoading, isError, isPlaceholderData } = useCampaignResults(
     {
       kind: campaign.kind,
       from: periodFrom(period),
       ...scope,
-      assignedToId: assignedToId ? Number(assignedToId) : undefined,
+      assignedToId: assignedToId ?? undefined,
     },
     campaign.plan.included,
   )
   const shown = useShownView({ period, scope, assignedToId }, isPlaceholderData)
-  const changeScope = (value: ScopeFilterValue) => setScope(value)
 
   if (!campaign.plan.included) {
     return <PanelState kind="empty" title="Tu plan no incluye esta campaña." />
@@ -204,17 +208,17 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
       <Group gap="xs" align="flex-end" mb="md">
         <Select
           value={period}
-          onChange={value => value && setPeriod(value as Period)}
+          onChange={value => value && setFilters({ period: value as Period })}
           data={(Object.keys(PERIOD_LABELS) as Period[]).map(value => ({ value, label: PERIOD_LABELS[value] }))}
           allowDeselect={false}
           size="sm"
           aria-label="Período"
           className="w-full sm:w-48"
         />
-        <ScopeFilter value={scope} onChange={changeScope} className="sm:w-64" numbersOnly={isOwner} />
+        <ScopeFilter value={scope} onChange={setScope} className="sm:w-64" numbersOnly={isOwner} />
         <Select
-          value={assignedToId || EVERYONE}
-          onChange={value => setAssignedToId(!value || value === EVERYONE ? '' : value)}
+          value={assignedToId === null ? EVERYONE : String(assignedToId)}
+          onChange={value => setFilters({ assignedToId: !value || value === EVERYONE ? null : Number(value) })}
           data={[
             { value: EVERYONE, label: 'Todo el equipo' },
             ...people.map(person => ({ value: String(person.id), label: person.name ?? person.email })),

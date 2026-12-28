@@ -5,13 +5,15 @@ import { Lightbulb, Send } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button, Group, Paper, Text, TextInput, Textarea } from '@mantine/core'
 import { cn } from '@/lib/utils'
-import { useListPage } from '../hooks/use-list-page'
+import { useListPage, useListPager } from '../hooks/use-list-page'
 import { useCreateProposal, useProposals } from '../hooks/use-proposals'
 import { useShownView } from '../hooks/use-shown-view'
 import { Crossfade, listState } from './crossfade'
 import { ListPagination } from './list-pagination'
 import { ProposalCard } from './proposal-card'
 import { PanelState } from './panel-ui'
+import { PAGE_PARAM } from '../lib/address-params'
+import { useSetAddress } from '../hooks/use-address'
 
 const PAGE_SIZE = 10
 
@@ -109,9 +111,10 @@ export function ProposalForm({ onCreated, screen, bare = false, toastAction }: P
 
 /** The organization's shared board: propose, and see every proposal with its status and Lumar's answer. */
 export function ProposalsBoard() {
-  const { page, goTo, reset, keepWithin, topRef } = useListPage()
+  const page = useListPage()
+  const setAddress = useSetAddress()
   const { data: result, isLoading, isError, isPlaceholderData } = useProposals({ page, pageSize: PAGE_SIZE })
-  keepWithin(result?.totalPages)
+  const { goTo, topRef } = useListPager(isPlaceholderData ? undefined : result?.totalPages)
   const shown = useShownView({ page }, isPlaceholderData)
 
   return (
@@ -121,7 +124,7 @@ export function ProposalsBoard() {
         está.
       </Text>
       {/* A new proposal goes first, so show the first page where it landed. */}
-      <ProposalForm onCreated={reset} />
+      <ProposalForm onCreated={() => setAddress({ [PAGE_PARAM.name]: null })} />
 
       <div ref={topRef} className="scroll-mt-20">
         <Crossfade swapKey={listState({ isLoading, isError, isEmpty: result?.total === 0 })}>

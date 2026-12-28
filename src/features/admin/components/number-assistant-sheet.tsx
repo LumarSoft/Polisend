@@ -7,25 +7,33 @@ import { numberLabel } from '../lib/number-label'
 import { NumberAssistantEditor, OVER_DRAWER_ATTR } from './number-assistant-editor'
 import { useAssistantRecord } from '../context/assistant-context'
 import { PanelState } from './panel-ui'
+import { useLastPresent } from '../hooks/use-last-present'
+import { useBackLayer } from '../hooks/use-back-layer'
 
 /** Números → Asistente: a number's own name, office people, hours and data, over the organization's. */
 export function NumberAssistantSheet({
-  numberId,
-  open,
-  onOpenChange,
+  numberId: openId,
+  onClose,
+  ownStep = false,
 }: {
+  /** Null closes it. */
   numberId: number | null
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  onClose: () => void
+  /** Where the address does not name the number (see useBackLayer). */
+  ownStep?: boolean
 }) {
+  const open = openId !== null
+  // It keeps the number while it slides out.
+  const numberId = useLastPresent(openId)
   const { data, isError } = useNumberAssistant(numberId)
-  useAssistantRecord(open && numberId !== null ? { kind: 'numero', id: numberId } : null)
+  useAssistantRecord(openId !== null ? { kind: 'numero', id: openId } : null)
 
   // Escape reaches every open Mantine overlay: with a confirmation open over the drawer, only that one closes.
   const close = () => {
     if (document.querySelector(`[${OVER_DRAWER_ATTR}]`)) return
-    onOpenChange(false)
+    onClose()
   }
+  useBackLayer(open, close, { ownStep })
 
   return (
     <Drawer.Root opened={open} onClose={close} position="right" size={560}>
@@ -56,11 +64,7 @@ export function NumberAssistantSheet({
               </Stack>
             )}
             {data && data.id === numberId && (
-              <NumberAssistantEditor
-                key={numberAssistantFormKey(data)}
-                assistant={data}
-                onSaved={() => onOpenChange(false)}
-              />
+              <NumberAssistantEditor key={numberAssistantFormKey(data)} assistant={data} onSaved={onClose} />
             )}
           </Drawer.Body>
         </div>

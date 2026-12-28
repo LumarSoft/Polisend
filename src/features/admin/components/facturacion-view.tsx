@@ -25,7 +25,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Modal,
   Paper,
   SimpleGrid,
   Skeleton,
@@ -60,7 +59,9 @@ import { useLastPresent } from '../hooks/use-last-present'
 import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip, type Stat } from './panel-ui'
 import { TabsList } from './tabs-list'
-import { useUrlTab } from '../hooks/use-panel-link'
+import { Modal } from './panel-modal'
+import { useUrlTab } from '../hooks/use-address'
+import { useMonthFilter } from '../hooks/use-month-filter'
 
 const price = (n: number) => (n === 0 ? 'Gratis' : usd(n))
 const day = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
@@ -155,7 +156,7 @@ function NumberCard({ row, plans, canAssign }: { row: BillingNumber; plans: Plan
 }
 
 function ConsumptionTab({ canAssign }: { canAssign: boolean }) {
-  const [period, setPeriod] = useState(thisMonth)
+  const [period, setPeriod] = useMonthFilter()
   const { data, isLoading, isError, isPlaceholderData } = useBillingOverview(period)
   const shown = useShownView({ period }, isPlaceholderData)
   const numbers = data?.numbers ?? []
@@ -788,7 +789,7 @@ function toned(text: string, tone?: 'good' | 'bad') {
 }
 
 function PlatformDashboardTab() {
-  const [period, setPeriod] = useState(thisMonth)
+  const [period, setPeriod] = useMonthFilter()
   const { data, isLoading, isError } = usePlatformBilling(period)
   const totals = data?.totals
   const cost: MessageCost = data?.messageCost ?? null

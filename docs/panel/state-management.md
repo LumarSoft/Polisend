@@ -2,6 +2,7 @@
 
 ## Decision rules
 
+- The address: a screen's tab, filters, page and open record, never what somebody types (`docs/panel/navigation.md`)
 - `useState`: local UI state only (open/close modal, form input value, toggle)
 - `useReducer`: complex local state with multiple transitions
 - React Query: all server/async state — do not duplicate server data in global state

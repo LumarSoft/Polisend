@@ -10,7 +10,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Modal,
   Paper,
   Stack,
   Text,
@@ -25,6 +24,7 @@ import { usePricingPlans } from '../hooks/use-pricing-plans'
 import { usePricingPlansActions } from '../hooks/use-pricing-plans-actions'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
 import { PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
 
 const FIXED_PRODUCTS: { value: FixedProductType; label: string }[] = [
   { value: 'bolso', label: 'Bolso protegido' },

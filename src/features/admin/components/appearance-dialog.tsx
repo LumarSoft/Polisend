@@ -1,10 +1,11 @@
 'use client'
 
 import { Check, Monitor, Moon, Sun, type LucideIcon } from 'lucide-react'
-import { Group, Modal, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core'
+import { Group, SegmentedControl, Stack, Text, UnstyledButton } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { usePanelTheme } from '../context/panel-theme-context'
 import { PANEL_PALETTES, type PanelMode, type PanelPalette } from '../lib/panel-theme'
+import { Modal } from './panel-modal'
 
 const MODE_OPTIONS: { mode: PanelMode; label: string; icon: LucideIcon }[] = [
   { mode: 'light', label: 'Claro', icon: Sun },

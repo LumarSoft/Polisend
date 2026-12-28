@@ -4,7 +4,7 @@ import { PasswordResetView } from '@/features/admin/components/password-reset-vi
 // Public: outside the (panel) group, so the panel's session gate never runs here, like /admin/login and
 // /admin/activar. Nothing of the person (e-mail, code) ever goes in the URL.
 export const metadata: Metadata = {
-  title: 'Recuperá tu contraseña · Polisend',
+  title: 'Recuperá tu contraseña',
   referrer: 'no-referrer',
 }
 

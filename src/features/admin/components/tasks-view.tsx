@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { ListTodo, Plus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Button, Group, Modal, Paper, SegmentedControl, Select, Text } from '@mantine/core'
+import { Badge, Button, Group, Paper, SegmentedControl, Select, Text } from '@mantine/core'
 import type { Task, TaskView } from '@/types/api/tasks'
 import { useProfile } from '../hooks/use-profile'
 import { useRole } from '../hooks/use-role'
@@ -16,11 +16,13 @@ import { TaskCard } from './task-card'
 import { TaskFormDialog } from './task-form-dialog'
 import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
-import { useUrlTab } from '../hooks/use-panel-link'
+import { useAddressFilters, useUrlTab } from '../hooks/use-address'
+import { choice, idParam } from '../lib/address-params'
 import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
 import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
 
 /** The «everyone» option of the person filter, which the state keeps as ''. */
 const ALL_PEOPLE = 'all'
@@ -30,6 +32,8 @@ const VIEWS: { key: TaskView; label: string }[] = [
   { key: 'created', label: 'Las que asigné' },
   { key: 'all', label: 'Todo el equipo' },
 ]
+
+const ADDRESS_FILTERS = { status: choice('estado', ['open', 'done'], 'open'), personId: idParam('persona') }
 
 /** The views of each role: the whole team is for whoever manages the principal; an Owner is never assigned a task of
  * the office, so it has no "Para mí". */
@@ -44,8 +48,7 @@ export function TasksView() {
   // An Owner is never assigned tasks of the office: it opens on the whole team.
   const views = viewsFor(canManageOrg, isOwner)
   const [view, setView] = useUrlTab<TaskView>(views, isOwner ? 'all' : 'mine', 'vista')
-  const [status, setStatus] = useState<'open' | 'done'>('open')
-  const [personId, setPersonId] = useState<number | ''>('')
+  const [{ status, personId }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const [editing, setEditing] = useState<Task | 'new' | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null)
   const shownDeleteTarget = useLastPresent(deleteTarget)
@@ -59,11 +62,11 @@ export function TasksView() {
 
   const shown = useShownView({ view, status, personId })
 
-  const visible = (tasks ?? []).filter(task => view === 'mine' || personId === '' || task.assignedTo.id === personId)
+  const visible = (tasks ?? []).filter(task => view === 'mine' || personId === null || task.assignedTo.id === personId)
   // A new task goes to whoever is being looked at, else to someone else of the office (never to an Owner, who is not
   // one of its people).
   const defaultAssigneeId =
-    personId !== ''
+    personId !== null
       ? personId
       : (people.find(person => person.id !== profile?.id)?.id ?? (isOwner ? undefined : profile?.id))
 
@@ -114,7 +117,7 @@ export function TasksView() {
               value={view}
               onChange={value => {
                 setView(value as TaskView)
-                setPersonId('')
+                setFilters({ personId: null })
               }}
               data={VIEWS.filter(item => views.includes(item.key)).map(item => ({
                 value: item.key,
@@ -134,7 +137,7 @@ export function TasksView() {
             <SegmentedControl
               size="sm"
               value={status}
-              onChange={value => setStatus(value as 'open' | 'done')}
+              onChange={value => setFilters({ status: value as typeof status })}
               data={[
                 { value: 'open', label: 'Por hacer' },
                 { value: 'done', label: 'Hechas' },
@@ -148,8 +151,8 @@ export function TasksView() {
                 w={200}
                 data={personOptions}
                 allowDeselect={false}
-                value={personId === '' ? ALL_PEOPLE : String(personId)}
-                onChange={value => setPersonId(!value || value === ALL_PEOPLE ? '' : Number(value))}
+                value={personId === null ? ALL_PEOPLE : String(personId)}
+                onChange={value => setFilters({ personId: !value || value === ALL_PEOPLE ? null : Number(value) })}
               />
             )}
           </Group>

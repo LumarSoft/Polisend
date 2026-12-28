@@ -2,9 +2,10 @@
 
 import { useState, type FormEvent } from 'react'
 import { Mail, Plus, X } from 'lucide-react'
-import { ActionIcon, Button, Group, Modal, Paper, Select, Stack, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Button, Group, Paper, Select, Stack, Text, TextInput } from '@mantine/core'
 import type { NewPrincipalCode } from '@/types/api/hierarchy'
 import { CODE_HINT, isValidCode } from '../lib/producer-code'
+import { Modal } from './panel-modal'
 
 export interface PrincipalFormValues {
   name: string

@@ -68,6 +68,10 @@ pnpm exec tsc --noEmit
   paso se repite desde Mejoras (`ImprovementGuidesShelf`); lo corre el mismo `TourOverlay` del asistente
   (`tourStore.play`). Lumar lo escribe en el formulario de la mejora. **Toda función nueva lleva `data-help="…"` en
   sus elementos principales**, así su paso a paso los puede marcar. Detalle en `lib/improvement-guides.ts`.
+- Navegación (28/12, `docs/panel/navigation.md`): la dirección es el único lugar donde una pantalla guarda su pestaña,
+  sus filtros, su página y la ficha abierta (`useAddressFilters`, `useUrlTab`, `useAddressRecord`); lo que se tipea en un
+  buscador nunca va ahí (nombre, DNI, patente). Todo diálogo usa `Modal` de `components/panel-modal.tsx`, así Atrás lo
+  cierra en vez de salir de la pantalla. Pantalla nueva = su nombre en `lib/screen-titles.ts` + `screenMetadata()`.
 - Convenciones completas: `docs/panel/`.
 
 ## Funciones nuevas: preguntar por el aviso

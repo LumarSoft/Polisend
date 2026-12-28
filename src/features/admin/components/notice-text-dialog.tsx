@@ -3,7 +3,7 @@
 import { useRef, useState } from 'react'
 import { MessageSquareText, RefreshCw, RotateCcw, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Button, Group, Modal, Paper, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
+import { Badge, Button, Group, Paper, Select, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type {
   NoticeText,
@@ -18,6 +18,7 @@ import { useNoticeText, useNoticeTextActions } from '../hooks/use-notice-text'
 import { renderMessage } from '../lib/campaigns-format'
 import { InboxMessageText } from './inbox-message-text'
 import { PanelState, type PanelColor } from './panel-ui'
+import { Modal } from './panel-modal'
 
 /** Meta's limit for a text header. */
 const MAX_TITLE = 60

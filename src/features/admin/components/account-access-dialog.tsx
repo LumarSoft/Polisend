@@ -2,7 +2,7 @@
 
 import { ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Button, Group, Modal, Text } from '@mantine/core'
+import { Badge, Button, Group, Text } from '@mantine/core'
 import {
   useAccountAccess,
   type AccountAccessAction,
@@ -12,6 +12,7 @@ import {
 import { useRole } from '../hooks/use-role'
 import { useWhileOpen } from '../hooks/use-while-open'
 import { apiErrorMessage } from '../lib/api-error-message'
+import { Modal } from './panel-modal'
 
 interface AccountAccessDialogProps {
   scope: AccountAccessScope

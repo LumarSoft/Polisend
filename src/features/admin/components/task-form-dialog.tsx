@@ -3,10 +3,11 @@
 import { useState, type FormEvent } from 'react'
 import { Phone } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Fieldset, Group, Modal, Select, SimpleGrid, Stack, Text, Textarea, TextInput } from '@mantine/core'
+import { Button, Fieldset, Group, Select, SimpleGrid, Stack, Text, Textarea, TextInput } from '@mantine/core'
 import type { Task, TaskPerson } from '@/types/api/tasks'
 import { useTaskActions } from '../hooks/use-task-actions'
 import { dueDay, personName, today, tomorrow } from '../lib/tasks-format'
+import { Modal } from './panel-modal'
 
 interface Props {
   /** The task to edit; omitted to create one. */

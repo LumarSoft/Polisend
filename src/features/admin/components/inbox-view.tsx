@@ -1,7 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { Loader2, MoreVertical, Search, SquarePen, Trash2 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -39,7 +38,12 @@ import { useRole } from '../hooks/use-role'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import type { InboxConversation } from '@/types/api/inbox'
 import { contactDisplayName } from '../lib/inbox-contact'
-import { inboxConversationHref, onGoToChat } from '../lib/open-chat'
+import { onGoToChat } from '../lib/open-chat'
+import { choice } from '../lib/address-params'
+import { setUrlParams } from '../lib/panel-history'
+import { useAddressFilters, useAddressRecord } from '../hooks/use-address'
+import { useBackLayer } from '../hooks/use-back-layer'
+import { useIsPhone } from '../hooks/use-is-phone'
 import { AssistantLauncher } from './assistant-launcher'
 import { useAssistantRecord } from '../context/assistant-context'
 
@@ -51,6 +55,14 @@ const FILTERS: { key: InboxFilter; label: string; help?: string }[] = [
   { key: 'pending', label: 'Pendientes' },
   { key: 'taken', label: 'Tomados' },
 ]
+
+const ADDRESS_FILTERS = {
+  filter: choice(
+    'estado',
+    FILTERS.map(option => option.key),
+    'all',
+  ),
+}
 
 function matchesFilter(conv: InboxConversation, filter: InboxFilter): boolean {
   if (filter === 'unread') return conv.unreadCount > 0
@@ -79,29 +91,20 @@ export function InboxView() {
   const { token } = useAuth()
   const queryClient = useQueryClient()
   const [deleteTarget, setDeleteTarget] = useState<InboxConversation | 'all' | null>(null)
-  const searchParams = useSearchParams()
   // A Novedad links here with ?conversation=123 to open that chat.
-  const linkedId = Number(searchParams.get('conversation')) || null
-  const [pickedId, setPickedId] = useState<number | null | undefined>(undefined)
-  const selectedId = pickedId === undefined ? linkedId : pickedId
+  const { id: selectedId, open: openChat, close: clearSelection } = useAddressRecord('conversation')
   useAssistantRecord(selectedId !== null ? { kind: 'chat', id: selectedId } : null, { overlay: false })
-  // Switching chats is local state, so it is instant and never depends on a
-  // Next navigation round-trip. The URL only mirrors it (replaceState, no
-  // navigation) so a reload or a shared link reopens the same chat.
-  const selectConversation = useCallback((id: number) => {
-    setPickedId(id)
-    window.history.replaceState(window.history.state, '', inboxConversationHref(id))
-  }, [])
+  // On a phone the chat covers the list, so Back goes to the list. Next to it, picking one after another leaves no trail.
+  const phone = useIsPhone()
+  const selectConversation = (id: number) => (phone ? openChat(id) : setUrlParams({ conversation: String(id) }))
+  useBackLayer(phone && selectedId !== null, clearSelection, { ownStep: false })
   // «Ver chat» of a notice about another chat.
-  useEffect(() => onGoToChat(selectConversation), [selectConversation])
-  const clearSelection = () => {
-    setPickedId(null)
-    window.history.replaceState(window.history.state, '', '/admin/inbox')
-  }
-  const [selectedClientId, setSelectedClientId] = useState<number | null>(null)
+  const goToChat = useEffectEvent(selectConversation)
+  useEffect(() => onGoToChat(id => goToChat(id)), [])
+  const client = useAddressRecord('cliente')
   const [startingChat, setStartingChat] = useState(false)
   const [searchInput, setSearchInput] = useState('')
-  const [filter, setFilter] = useState<InboxFilter>('all')
+  const [{ filter }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
   const search = useDebouncedValue(searchInput, 350)
@@ -143,6 +146,11 @@ export function InboxView() {
     },
     onError: () => toast.error('No se pudieron borrar los chats. Intentá nuevamente.'),
   })
+
+  const closeDeletion = () => {
+    if (!deletion.isPending) setDeleteTarget(null)
+  }
+  useBackLayer(deleteTarget !== null, closeDeletion)
 
   const unsentChats = useUnsentChats()
   const filtered = conversations.filter(c => matchesFilter(c, filter))
@@ -251,7 +259,7 @@ export function InboxView() {
                 key={f.key}
                 type="button"
                 data-help={f.help}
-                onClick={() => setFilter(f.key)}
+                onClick={() => setFilters({ filter: f.key })}
                 className={cn(
                   'flex h-8 shrink-0 items-center gap-1 rounded-full px-2 text-[13.5px] transition-colors',
                   filter === f.key
@@ -299,7 +307,7 @@ export function InboxView() {
           fill
         >
           {selected ? (
-            <InboxThread conversation={selected} onOpenClient={setSelectedClientId} onBack={clearSelection} />
+            <InboxThread conversation={selected} onOpenClient={client.open} onBack={clearSelection} />
           ) : (
             <div
               className={cn(
@@ -329,12 +337,7 @@ export function InboxView() {
         </Crossfade>
       </main>
 
-      <AlertDialog
-        open={deleteTarget !== null}
-        onOpenChange={open => {
-          if (!open && !deletion.isPending) setDeleteTarget(null)
-        }}
-      >
+      <AlertDialog open={deleteTarget !== null} onOpenChange={open => !open && closeDeletion()}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
@@ -364,7 +367,7 @@ export function InboxView() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AseguradoSheet clientId={selectedClientId} onClose={() => setSelectedClientId(null)} />
+      <AseguradoSheet clientId={client.id} onClose={client.close} />
 
       {startingChat && (
         <ChatStartDialog

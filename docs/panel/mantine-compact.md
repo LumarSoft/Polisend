@@ -122,8 +122,8 @@ inside it only «no messages yet» → «messages».
 Do not fade a list whose rows keep their own open state (Liquidación, Consumo de la red): swapping it would close them.
 
 Going to another screen fades on its own (`<ViewTransition>` in `AdminShell`, rules in `panel.css`). Change the query with
-the helpers of `use-panel-link.ts`: a bare `history.replaceState(null, …)` would fade the whole screen. The theme fades
-too, only when it is picked in Apariencia (`fadePanelTheme` in `lib/panel-theme.ts`).
+the hooks of `use-address.ts` (`docs/panel/navigation.md`): a bare `history.replaceState(null, …)` would fade the whole
+screen. The theme fades too, only when it is picked in Apariencia (`fadePanelTheme` in `lib/panel-theme.ts`).
 
 ## Shared element
 

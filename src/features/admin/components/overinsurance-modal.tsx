@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Download, ShieldAlert } from 'lucide-react'
-import { Badge, Button, Group, Modal, Paper, Table, Text } from '@mantine/core'
+import { Badge, Button, Group, Paper, Table, Text } from '@mantine/core'
 import { toast } from 'sonner'
 import type { OverinsuranceRow } from '@/types/api/overinsurance'
 import { useIsPhone } from '../hooks/use-is-phone'
@@ -10,6 +10,7 @@ import { useOverinsurance, useZoneOverinsurance } from '../hooks/use-overinsuran
 import { apiErrorMessage } from '../lib/api-error-message'
 import { downloadOverinsuranceExcel, KIND_LABELS, type OverinsuranceExcelMode } from '../lib/overinsurance-excel'
 import { FoldLabel, PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
 
 /** The organization the user acts in (the insured opens its file), or a whole zone of the Owner. */
 export type OverinsuranceModalProps = {

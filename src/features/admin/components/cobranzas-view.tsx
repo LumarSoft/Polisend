@@ -20,11 +20,10 @@ import {
 } from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
-import type { CobranzaCliente, CobranzaEstadoFilter, CobranzaSort, CobranzasStats } from '@/types/api/cobranzas'
+import type { CobranzaCliente, CobranzaEstadoFilter, CobranzasStats } from '@/types/api/cobranzas'
 import { useCobranzas } from '../hooks/use-cobranzas'
 import { usePanelBrand } from '../hooks/use-panel-brand'
 import { useCobranzasStats } from '../hooks/use-cobranzas-stats'
-import type { ScopeFilterValue } from './scope-filter'
 import { SectionScopeFilter } from './section-scope-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
@@ -40,9 +39,10 @@ import {
 import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { openShared } from '../lib/shared-element'
 import { AseguradoSheet, type KnownClient } from './asegurado-sheet'
-import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
+import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, COBRANZA_SORT_PARAM } from './cobranzas-sort-select'
 import { ExpiredPoliciesTab } from './expired-policies-tab'
-import { useUrlTab } from '../hooks/use-panel-link'
+import { useAddressFilters, useAddressRecord, useLastPage, useUrlTab } from '../hooks/use-address'
+import { PAGE_PARAM, choice, labelParam } from '../lib/address-params'
 import { AskAssistantButton } from './assistant-launcher'
 import { Crossfade, listState } from './crossfade'
 import { useShownView } from '../hooks/use-shown-view'
@@ -349,38 +349,36 @@ function PaymentMethodFilter({
 
 type CobranzasTab = 'cuotas' | 'vencidas'
 
+const ADDRESS_FILTERS = {
+  filter: choice(
+    'estado',
+    FILTERS.map(option => option.value),
+    'vencidas',
+  ),
+  sort: COBRANZA_SORT_PARAM,
+  paymentMethod: labelParam('medio'),
+  page: PAGE_PARAM,
+}
+
 export function CobranzasView() {
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput, 350)
-  const [filter, setFilter] = useState<CobranzaEstadoFilter>('vencidas')
-  const [sort, setSort] = useState<CobranzaSort>(DEFAULT_COBRANZA_SORT)
+  const [{ filter, sort, paymentMethod, page }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
-  const [paymentMethod, setPaymentMethod] = useState('')
-  const [page, setPage] = useState(1)
-  const [selected, setSelected] = useState<KnownClient | null>(null)
+  const client = useAddressRecord('cliente')
+  // The row it opened from: its header shows while the rest loads.
+  const [known, setKnown] = useState<KnownClient | null>(null)
   // "Cuotas" is the debt worklist; "Pólizas vencidas" the renewals one. Both share the filters above.
   const [tab, setTab] = useUrlTab<CobranzasTab>(['cuotas', 'vencidas'], 'cuotas')
 
   const handleSearch = (value: string) => {
     setSearchInput(value)
-    setPage(1)
+    setFilters({ page: 1 })
   }
-  const handleFilter = (value: CobranzaEstadoFilter) => {
-    setFilter(value)
-    setPage(1)
-  }
-  const handleSort = (value: CobranzaSort) => {
-    setSort(value)
-    setPage(1)
-  }
-  const handleScope = (value: ScopeFilterValue) => {
-    setScope(value)
-    setPage(1)
-  }
-  const handlePaymentMethod = (value: string) => {
-    setPaymentMethod(value)
-    setPage(1)
+  const openClient = (row: KnownClient) => {
+    setKnown(row)
+    client.open(row.id)
   }
 
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
@@ -391,6 +389,9 @@ export function CobranzasView() {
   )
   const { data: stats } = useCobranzasStats({ ...scope, paymentMethod: paymentMethod || undefined }, tenantEnabled)
   const shown = useShownView({ filter, sort, scope, paymentMethod, page }, isPlaceholderData)
+  // «Pólizas vencidas» has pages of its own.
+  const lastPage = tab === 'cuotas' && !isPlaceholderData ? data?.totalPages : undefined
+  useLastPage(page, lastPage, next => setFilters({ page: next }))
 
   const rows = data?.data ?? []
   const total = data?.total ?? 0
@@ -404,7 +405,7 @@ export function CobranzasView() {
         title="Cobranzas"
         icon={Wallet}
         description="Seguimiento de la deuda de tu cartera. Identificá a quién contactar y resolvé los pagos pendientes."
-        actions={<SectionScopeFilter value={scope} onChange={handleScope} />}
+        actions={<SectionScopeFilter value={scope} onChange={setScope} />}
       >
         <AskAssistantButton
           question="Analizá la deuda vencida: por productor, por antigüedad y quiénes deben más."
@@ -418,7 +419,7 @@ export function CobranzasView() {
           <PaymentMethodFilter
             value={paymentMethod}
             options={stats?.paymentMethods ?? []}
-            onChange={handlePaymentMethod}
+            onChange={value => setFilters({ paymentMethod: value })}
           />
           <TextInput
             size="sm"
@@ -463,7 +464,7 @@ export function CobranzasView() {
             <ExpiredPoliciesTab
               scope={{ ...scope, paymentMethod: paymentMethod || undefined }}
               search={search}
-              onSelectClient={setSelected}
+              onSelectClient={openClient}
             />
           ) : (
             <>
@@ -473,7 +474,7 @@ export function CobranzasView() {
                 <SegmentedControl
                   size="sm"
                   value={filter}
-                  onChange={value => handleFilter(value as CobranzaEstadoFilter)}
+                  onChange={value => setFilters({ filter: value as CobranzaEstadoFilter })}
                   // The four do not fit in a phone's row: two and two.
                   className="w-full max-sm:grid max-sm:grid-cols-2 max-sm:gap-1 sm:w-auto"
                   classNames={{ control: 'max-sm:before:hidden' }}
@@ -495,7 +496,7 @@ export function CobranzasView() {
                     ),
                   }))}
                 />
-                <CobranzasSortSelect value={sort} onChange={handleSort} />
+                <CobranzasSortSelect value={sort} onChange={value => setFilters({ sort: value })} />
               </Group>
 
               <Crossfade swapKey={listState({ isLoading, isError, isEmpty: rows.length === 0 })}>
@@ -534,8 +535,8 @@ export function CobranzasView() {
                           <Table.Tbody
                             className={isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}
                           >
-                            {rows.map(client => (
-                              <CobranzaRow key={client.id} client={client} onSelect={() => setSelected(client)} />
+                            {rows.map(row => (
+                              <CobranzaRow key={row.id} client={row} onSelect={() => openClient(row)} />
                             ))}
                           </Table.Tbody>
                         </Table>
@@ -548,7 +549,7 @@ export function CobranzasView() {
                   <CobranzasPager
                     page={page}
                     totalPages={totalPages}
-                    onPage={setPage}
+                    onPage={next => setFilters({ page: next })}
                     summary={
                       <>
                         Mostrando{' '}
@@ -568,9 +569,9 @@ export function CobranzasView() {
       </RequirePrincipal>
 
       <AseguradoSheet
-        clientId={selected?.id ?? null}
-        known={selected ?? undefined}
-        onClose={() => setSelected(null)}
+        clientId={client.id}
+        known={known?.id === client.id ? known : undefined}
+        onClose={client.close}
         defaultTab={tab === 'vencidas' ? 'polizas' : 'pagos'}
       />
     </PageContainer>

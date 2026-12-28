@@ -77,6 +77,19 @@ export function codesInScope(principal: HierarchyPrincipal | null, groupId: numb
 }
 
 /**
+ * The filters a link names, without the levels that are not there: the zone it was made for is gone, or the person who
+ * opens it does not reach that principal. A blank selector over an empty list would say nothing of it.
+ */
+export function withinReach(wanted: NetworkSelection, principals: HierarchyPrincipal[]): NetworkSelection {
+  const zoneKey = principals.some(p => zoneKeyOf(p) === wanted.zoneKey) ? wanted.zoneKey : null
+  const principal = principals.find(p => p.id === wanted.principalId && (zoneKey === null || zoneKeyOf(p) === zoneKey))
+  if (!principal) return { ...EMPTY_SELECTION, zoneKey }
+  const groupId = principal.groups?.some(group => group.id === wanted.groupId) ? wanted.groupId : null
+  const keepsCode = codesInScope(principal, groupId).some(code => code.id === wanted.producerCodeId)
+  return { zoneKey, principalId: principal.id, groupId, producerCodeId: keepsCode ? wanted.producerCodeId : null }
+}
+
+/**
  * A stored or chosen selection checked against the principals the Owner reaches today: a principal it lost, or a
  * zone that no longer has principals, falls back to its own principal; a productor that is gone falls back to "Todos".
  */

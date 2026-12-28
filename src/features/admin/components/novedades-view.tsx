@@ -9,7 +9,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Modal,
   Paper,
   Select,
   Text,
@@ -36,6 +35,8 @@ import { ScopeFilter } from './scope-filter'
 import { SectionScopeFilter } from './section-scope-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
+import { useAddressFilters, useAddressRecord, useLastPage } from '../hooks/use-address'
+import { PAGE_PARAM, choice, flag, optionalChoice } from '../lib/address-params'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useRole } from '../hooks/use-role'
 import { SiniestroSheet } from './siniestro-sheet'
@@ -46,10 +47,11 @@ import { Crossfade, listState } from './crossfade'
 import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
+import { Modal } from './panel-modal'
 
 const categories = Object.keys(MATTER_LABELS) as MatterCategory[]
 
-/** The «all matters» option of the category filter, which the state keeps as ''. */
+/** The «all matters» option of the category filter, which the address leaves out. */
 const ALL_CATEGORIES = 'all-categories'
 const CATEGORY_OPTIONS = categories.map(key => ({ value: key, label: MATTER_LABELS[key] }))
 const CATEGORY_FILTER_OPTIONS = [{ value: ALL_CATEGORIES, label: 'Todos los asuntos' }, ...CATEGORY_OPTIONS]
@@ -60,6 +62,17 @@ const STATUS_FILTER_OPTIONS = [
   ...STATUS_OPTIONS,
 ]
 
+const ADDRESS_FILTERS = {
+  category: optionalChoice('asunto', categories),
+  paymentProof: flag('comprobantes'),
+  status: choice<MatterStatus | 'actionable' | 'all'>(
+    'estado',
+    ['actionable', 'all', ...(Object.keys(MATTER_STATUS_LABELS) as MatterStatus[])],
+    'actionable',
+  ),
+  page: PAGE_PARAM,
+}
+
 export function NovedadesView() {
   const [confirmClear, setConfirmClear] = useState(false)
   const router = useRouter()
@@ -67,12 +80,9 @@ export function NovedadesView() {
   const visitStarted = useRef(false)
   const [previousVisit, setPreviousVisit] = useState<string | null>(null)
   const [sinceVisit, setSinceVisit] = useState(false)
-  const [category, setCategory] = useState<MatterCategory | ''>('')
-  const [paymentProof, setPaymentProof] = useState(false)
-  const [status, setStatus] = useState<MatterStatus | 'actionable' | 'all'>('actionable')
-  const [pageNumber, setPageNumber] = useState(1)
-  const [selectedSiniestroId, setSelectedSiniestroId] = useState<number | null>(null)
-  const [selectedClientId, setSelectedClientId] = useState<number | null>(null)
+  const [{ category, paymentProof, status, page: pageNumber }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
+  const claim = useAddressRecord('siniestro')
+  const client = useAddressRecord('cliente')
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput, 350)
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
@@ -87,7 +97,7 @@ export function NovedadesView() {
     isPlaceholderData,
   } = useNovedades(
     {
-      category: category || undefined,
+      category,
       paymentProof: paymentProof || undefined,
       status: status === 'actionable' || status === 'all' ? undefined : status,
       actionable: status === 'actionable',
@@ -119,7 +129,7 @@ export function NovedadesView() {
     if (!matter.readAt) markRead(matter)
     // A Triunfo outage has nothing to open: the notice says it all and resolves itself when it ends.
     if (matter.type === 'triunfo') return
-    if (matter.type === 'siniestro') setSelectedSiniestroId(matter.refId)
+    if (matter.type === 'siniestro') claim.open(matter.refId)
     else if (matter.type === 'plan') router.push('/admin/facturacion')
     else if (matter.type === 'handoff' || matter.type === 'baja_poliza')
       router.push(inboxConversationHref(matter.refId))
@@ -133,17 +143,15 @@ export function NovedadesView() {
     return {}
   }
   // The last matter of the last page was resolved: the page is gone, back to the one before.
-  if (page && !isPlaceholderData && pageNumber > Math.max(1, page.totalPages)) {
-    setPageNumber(Math.max(1, page.totalPages))
-  }
+  useLastPage(pageNumber, isPlaceholderData ? undefined : page?.totalPages, next => setFilters({ page: next }))
   const loading = isLoading || (isPlaceholderData && !page?.data.length)
-  const resetPage = () => setPageNumber(1)
+  const resetPage = () => setFilters({ page: 1 })
 
   const runClearAll = () =>
     clearAll.mutate(undefined, {
       onSuccess: result => {
         setConfirmClear(false)
-        setPageNumber(1)
+        resetPage()
         toast.success(`${result.clearedCount} novedades limpiadas`)
       },
       onError: () => toast.error('No se pudieron limpiar las novedades. Intentá nuevamente.'),
@@ -158,15 +166,7 @@ export function NovedadesView() {
         actions={
           <>
             {/* An Owner's Zona › Principal › Productor; the office keeps its filter in the list's toolbar. */}
-            {isOwner && (
-              <SectionScopeFilter
-                value={scope}
-                onChange={value => {
-                  setScope(value)
-                  resetPage()
-                }}
-              />
-            )}
+            {isOwner && <SectionScopeFilter value={scope} onChange={setScope} />}
             {tenantEnabled && (
               <Button
                 variant="default"
@@ -185,12 +185,7 @@ export function NovedadesView() {
         <PaymentProofsCard
           count={stats?.actionablePaymentProofs}
           active={paymentProof}
-          onToggle={() => {
-            setPaymentProof(!paymentProof)
-            setCategory('')
-            setStatus('actionable')
-            resetPage()
-          }}
+          onToggle={() => setFilters({ paymentProof: !paymentProof, category: undefined, status: 'actionable' })}
         />
         <StatStrip
           className="mb-4"
@@ -200,12 +195,8 @@ export function NovedadesView() {
             value: stats?.actionableByCategory[key] ?? '—',
             hint: 'por atender',
             active: category === key,
-            onClick: () => {
-              setCategory(category === key ? '' : key)
-              setPaymentProof(false)
-              setStatus('actionable')
-              resetPage()
-            },
+            onClick: () =>
+              setFilters({ category: category === key ? undefined : key, paymentProof: false, status: 'actionable' }),
           }))}
         />
         <Paper withBorder radius="md" className="overflow-hidden">
@@ -217,11 +208,7 @@ export function NovedadesView() {
               data={CATEGORY_FILTER_OPTIONS}
               allowDeselect={false}
               value={category || ALL_CATEGORIES}
-              onChange={value => {
-                setCategory(!value || value === ALL_CATEGORIES ? '' : (value as MatterCategory))
-                setPaymentProof(false)
-                resetPage()
-              }}
+              onChange={value => setFilters({ category: categories.find(key => key === value), paymentProof: false })}
             />
             <Select
               aria-label="Filtrar por estado"
@@ -230,22 +217,9 @@ export function NovedadesView() {
               data={STATUS_FILTER_OPTIONS}
               allowDeselect={false}
               value={status}
-              onChange={value => {
-                if (!value) return
-                setStatus(value as typeof status)
-                resetPage()
-              }}
+              onChange={value => value && setFilters({ status: value as typeof status })}
             />
-            {!isOwner && (
-              <ScopeFilter
-                value={scope}
-                onChange={value => {
-                  setScope(value)
-                  resetPage()
-                }}
-                className="!h-9"
-              />
-            )}
+            {!isOwner && <ScopeFilter value={scope} onChange={setScope} className="!h-9" />}
             {!isOwner && (
               <Checkbox
                 size="xs"
@@ -326,7 +300,7 @@ export function NovedadesView() {
                           </span>
                           {matter.client && (
                             <UnstyledButton
-                              onClick={() => setSelectedClientId(matter.client!.id)}
+                              onClick={() => client.open(matter.client!.id)}
                               {...prefetch.client(matter.client.id)}
                               className="text-[11.5px] text-muted-foreground hover:text-ember-2"
                             >
@@ -392,7 +366,7 @@ export function NovedadesView() {
                 size="xs"
                 variant="default"
                 disabled={pageNumber === 1 || isPlaceholderData}
-                onClick={() => setPageNumber(n => n - 1)}
+                onClick={() => setFilters({ page: pageNumber - 1 })}
               >
                 Anterior
               </Button>
@@ -400,7 +374,7 @@ export function NovedadesView() {
                 size="xs"
                 variant="default"
                 disabled={!page || pageNumber >= page.totalPages || isPlaceholderData}
-                onClick={() => setPageNumber(n => n + 1)}
+                onClick={() => setFilters({ page: pageNumber + 1 })}
               >
                 Siguiente
               </Button>
@@ -433,8 +407,8 @@ export function NovedadesView() {
           </Button>
         </Group>
       </Modal>
-      <SiniestroSheet siniestroId={selectedSiniestroId} onClose={() => setSelectedSiniestroId(null)} />
-      <AseguradoSheet clientId={selectedClientId} onClose={() => setSelectedClientId(null)} />
+      <SiniestroSheet siniestroId={claim.id} onClose={claim.close} />
+      <AseguradoSheet clientId={client.id} onClose={client.close} />
     </PageContainer>
   )
 }

@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono'
 export const instant = false
 
 export const metadata: Metadata = {
-  title: 'Panel · Polisend',
+  title: { template: '%s · Polisend', default: 'Panel · Polisend' },
   description: 'Panel de gestión de Polisend, el asistente de WhatsApp para productores de seguros.',
   robots: { index: false, follow: false },
 }

@@ -10,7 +10,6 @@ import {
   Checkbox,
   Group,
   Loader,
-  Modal,
   Paper,
   Table,
   Text,
@@ -27,11 +26,13 @@ import type {
   ExpiryNoticeSkipReason,
   SendExpiryNoticesResponse,
 } from '@/types/api/expired-policies'
+import { useAddressFilters, useLastPage } from '../hooks/use-address'
 import { usePlanFeature } from '../hooks/use-billing'
 import { useExpiredPolicies, useExpiredPolicyActions } from '../hooks/use-expired-policies'
 import { useProfile } from '../hooks/use-profile'
+import { PAGE_PARAM, flag } from '../lib/address-params'
 import { formatCalendarDay, formatDate, initials, policyName, RISK_LABELS, RiskIcon } from '../lib/asegurados-ui'
-import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
+import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, COBRANZA_SORT_PARAM } from './cobranzas-sort-select'
 import { InboxMessageText } from './inbox-message-text'
 import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
@@ -39,6 +40,7 @@ import { useShownView } from '../hooks/use-shown-view'
 import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { openShared } from '../lib/shared-element'
 import { PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
 
 const PAGE_SIZE = 25
 
@@ -480,6 +482,8 @@ function SendDialog({
 
 // ─── Tab ─────────────────────────────────────────────────────────────────────────
 
+const FILTERS = { showHidden: flag('ocultas'), sort: COBRANZA_SORT_PARAM, page: PAGE_PARAM }
+
 export function ExpiredPoliciesTab({
   scope,
   search,
@@ -489,9 +493,7 @@ export function ExpiredPoliciesTab({
   search: string
   onSelectClient: (client: ExpiredPolicy['client']) => void
 }) {
-  const [showHidden, setShowHidden] = useState(false)
-  const [sort, setSort] = useState<ExpiredPolicySort>(DEFAULT_COBRANZA_SORT)
-  const [page, setPage] = useState(1)
+  const [{ showHidden, sort, page }, setFilters] = useAddressFilters(FILTERS)
   const [toHide, setToHide] = useState<ExpiredPolicy | null>(null)
   const [busyId, setBusyId] = useState<number | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
@@ -509,6 +511,7 @@ export function ExpiredPoliciesTab({
   })
   // «Ocultas» changes the columns and actions of the rows: each list is drawn with its own.
   const shown = useShownView({ scope, hidden: showHidden, sort, page }, isPlaceholderData)
+  useLastPage(page, isPlaceholderData ? undefined : data?.totalPages, next => setFilters({ page: next }))
   const hiddenRows = shown.view.hidden
   const { hide, unhide, send, mark } = useExpiredPolicyActions()
   const notices = usePlanFeature('expiry_notices')
@@ -526,17 +529,13 @@ export function ExpiredPoliciesTab({
   const selected = selectable.filter(row => selectedIds.has(row.id))
   const allSelected = selectable.length > 0 && selected.length === selectable.length
 
-  const resetAnd = (change: () => void) => {
-    change()
-    setSelectedIds(new Set())
-    setPage(1)
-  }
-  const toggleHidden = () => resetAnd(() => setShowHidden(v => !v))
-  const changeSort = (value: ExpiredPolicySort) => resetAnd(() => setSort(value))
-  const changePage = (next: number) => {
-    setPage(next)
+  const changeFilters: typeof setFilters = changes => {
+    setFilters(changes)
     setSelectedIds(new Set())
   }
+  const toggleHidden = () => changeFilters({ showHidden: !showHidden })
+  const changeSort = (sort: ExpiredPolicySort) => changeFilters({ sort })
+  const changePage = (page: number) => changeFilters({ page })
   const toggle = (id: number) =>
     setSelectedIds(current => {
       const ids = new Set(current)

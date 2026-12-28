@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Play, Sparkles, X } from 'lucide-react'
-import { ActionIcon, Button, Modal, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
+import { ActionIcon, Button, Paper, Stack, Text, ThemeIcon } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { ImprovementGuide } from '@/types/api/improvements'
 import { useAuth } from '../context/auth-context'
@@ -12,6 +12,7 @@ import { useImprovementGuides } from '../hooks/use-improvements'
 import { useTour } from '../hooks/use-tour'
 import { guideScreenLabel, guideScreenPath, playGuide } from '../lib/improvement-guides'
 import { entryHasUnshown, markEntryShown, markImprovementSeen, useImprovementSeen } from '../lib/improvement-seen'
+import { Modal } from './panel-modal'
 
 /** Lets the first screen settle (data, its own animations) before the dialog opens. */
 const SHOW_AFTER_MS = 1100

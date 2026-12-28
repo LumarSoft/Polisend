@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { CheckCheck, Eye, MessageSquare, MessageSquareReply, Send, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { ActionIcon, Badge, Button, Checkbox, Group, Loader, Modal, Table, Text } from '@mantine/core'
+import { ActionIcon, Badge, Button, Checkbox, Group, Loader, Table, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { Rejection } from '@/types/api/rejections'
@@ -29,22 +29,29 @@ import { personName } from '../lib/tasks-format'
 import { Crossfade } from './crossfade'
 import { InboxMessageText } from './inbox-message-text'
 import { FoldLabel } from './panel-ui'
+import { Modal } from './panel-modal'
 
 type Confirm = 'send' | 'mark' | 'delete' | null
 
 /** Which rows the table shows: all, or the sent notices by whether the client answered. */
-type ReplyFilter = 'all' | 'replied' | 'unanswered'
+export type ReplyFilter = 'all' | 'replied' | 'unanswered'
 
 const errorText = (error: unknown, fallback: string) => (error instanceof ApiError ? error.message : fallback)
 
-export function RejectionImportDetail({ importId, onDeleted }: { importId: number; onDeleted: () => void }) {
+interface RejectionImportDetailProps {
+  importId: number
+  replyFilter: ReplyFilter
+  onReplyFilter: (filter: ReplyFilter) => void
+  onDeleted: () => void
+}
+
+export function RejectionImportDetail({ importId, replyFilter, onReplyFilter, onDeleted }: RejectionImportDetailProps) {
   const { data, isLoading, isError } = useRejectionImport(importId)
   const selection = useRejectionSelection(importId, data?.rows)
   const { send, mark, remove } = useRejectionActions()
   const notices = usePlanFeature('rejection_notices')
   const [confirm, setConfirm] = useState<Confirm>(null)
   const [preview, setPreview] = useState<Rejection | null>(null)
-  const [replyFilter, setReplyFilter] = useState<ReplyFilter>('all')
   const busy = send.isPending || mark.isPending || remove.isPending
   const shownPreview = useLastPresent(preview)
   // Sending or marking empties the selection, and that is also what closes the dialog that counts it.
@@ -76,7 +83,7 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
   const rows = data.rows.filter(row =>
     replyFilter === 'replied' ? row.reply != null : replyFilter === 'unanswered' ? isUnanswered(row) : true,
   )
-  const toggleReplyFilter = (filter: ReplyFilter) => setReplyFilter(current => (current === filter ? 'all' : filter))
+  const toggleReplyFilter = (filter: ReplyFilter) => onReplyFilter(replyFilter === filter ? 'all' : filter)
 
   function runConfirmed() {
     if (confirm === 'send') {
@@ -174,7 +181,7 @@ export function RejectionImportDetail({ importId, onDeleted }: { importId: numbe
             onClick={() => toggleReplyFilter('unanswered')}
           />
           {replyFilter !== 'all' && (
-            <Button variant="subtle" color="gray" size="compact-xs" onClick={() => setReplyFilter('all')}>
+            <Button variant="subtle" color="gray" size="compact-xs" onClick={() => onReplyFilter('all')}>
               Ver todos
             </Button>
           )}

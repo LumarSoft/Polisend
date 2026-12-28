@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bot, Check, CheckCircle2, CreditCard, MessageSquare, UserPlus } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Group, Loader, Modal, Paper, Text, TextInput, UnstyledButton } from '@mantine/core'
+import { Button, Group, Loader, Paper, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { QUERY_KEYS } from '@/lib/query-keys'
 import type { PrincipalCode } from '@/types/api/hierarchy'
@@ -19,6 +19,7 @@ import { ConectarWhatsapp } from './conectar-whatsapp'
 import { Crossfade } from './crossfade'
 import { NumberAssistantSheet } from './number-assistant-sheet'
 import { UserDataFields } from './user-data-fields'
+import { Modal } from './panel-modal'
 
 type Step = 'code' | 'user' | 'number' | 'assistant' | 'plan' | 'done'
 
@@ -286,11 +287,11 @@ function AssistantStep({
         </Button>
       </Group>
       <NumberAssistantSheet
-        numberId={numberId}
-        open={open}
-        onOpenChange={o => {
-          changeOpen(o)
-          if (!o) setConfigured(true)
+        numberId={open ? numberId : null}
+        ownStep
+        onClose={() => {
+          changeOpen(false)
+          setConfigured(true)
         }}
       />
     </div>

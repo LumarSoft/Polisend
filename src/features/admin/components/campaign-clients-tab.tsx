@@ -32,7 +32,6 @@ import {
   Group,
   Loader,
   Menu,
-  Modal,
   Paper,
   Select,
   Skeleton,
@@ -77,13 +76,16 @@ import {
   sendBlockedReason,
   summarizeSend,
 } from '../lib/campaigns-format'
-import { ScopeFilter, type ScopeFilterValue } from './scope-filter'
+import { ScopeFilter } from './scope-filter'
 
 import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
 import { useShownView } from '../hooks/use-shown-view'
 import { useWhileOpen } from '../hooks/use-while-open'
 import { PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
+import { type AddressParam, PAGE_PARAM, flag, labelParam, optionalChoice } from '../lib/address-params'
+import { useAddressFilters, useLastPage } from '../hooks/use-address'
 
 const PAGE_SIZE = 25
 const COLUMNS = 7
@@ -92,6 +94,8 @@ const MAX_TASKS = 50
 
 /** The Select value of an empty choice ("Todos…", "Sin asignar"): the state keeps it as ''. */
 const ANY = '__any__'
+const REASONS = Object.keys(CANCELLATION_REASON_LABELS) as CancellationReason[]
+
 const fromSelect = (value: string | null) => (!value || value === ANY ? '' : value)
 
 /** " (3)" after an action's label, with the count in the panel's mono numbers. */
@@ -326,10 +330,10 @@ function CampaignFilterSelect({
   filters: CampaignCandidatesResponse['filters']
   coverage: string
   gap: string
-  reason: CancellationReason | ''
+  reason: CancellationReason | undefined
   onCoverage: (value: string) => void
   onGap: (value: string) => void
-  onReason: (value: CancellationReason | '') => void
+  onReason: (value: CancellationReason | undefined) => void
 }) {
   const coverages = filters?.coverages ?? []
   // Keep the chosen one listed while another scope loads.
@@ -381,7 +385,7 @@ function CampaignFilterSelect({
       {campaign.filters?.includes('reason') && (
         <Select
           value={reason || ANY}
-          onChange={value => onReason(fromSelect(value) as CancellationReason | '')}
+          onChange={value => onReason(REASONS.find(reason => reason === value))}
           data={[
             { value: ANY, label: 'Todos los motivos' },
             ...reasonChoices.map(option => ({
@@ -687,6 +691,33 @@ function OutcomeDialog({
   )
 }
 
+const STATUS_FILTERS: OpportunityFilter[] = ['none', ...OPPORTUNITY_STATUS_ORDER.filter(status => status !== 'NEW')]
+const SORT_FIELDS: CampaignSortField[] = ['date', 'name', 'item', 'lastMessage']
+
+/** The column and the direction in one value: `date-desc`. */
+const SORT_PARAM: AddressParam<CampaignSort | null> = {
+  name: 'orden',
+  // The API's own order, which it reports back in `data.sort`.
+  fallback: null,
+  read: raw => {
+    const [field, order] = raw.split('-')
+    const by = SORT_FIELDS.find(value => value === field)
+    return by && (order === 'asc' || order === 'desc') ? { by, order } : null
+  },
+  write: sort => sort && `${sort.by}-${sort.order}`,
+}
+
+const ADDRESS_FILTERS = {
+  coverage: labelParam('cobertura'),
+  reason: optionalChoice('motivo', REASONS),
+  gap: labelParam('falta'),
+  due: flag('para-escribir'),
+  status: optionalChoice('estado', STATUS_FILTERS),
+  mine: flag('mias'),
+  sort: SORT_PARAM,
+  page: PAGE_PARAM,
+}
+
 /** "Clientes": who the campaign finds, so the office ticks whom to write to and follows each one. */
 export function CampaignClientsTab({
   campaign,
@@ -701,15 +732,7 @@ export function CampaignClientsTab({
   const [scope, setScope] = useScopeFilterState()
   // An Owner chooses the productor above the tabs and is never assigned an opportunity (no "Solo las mías").
   const { isOwner } = useRole()
-  const [coverage, setCoverage] = useState('')
-  const [reason, setReason] = useState<CancellationReason | ''>('')
-  const [gap, setGap] = useState('')
-  const [due, setDue] = useState(false)
-  const [status, setStatus] = useState<OpportunityFilter | ''>('')
-  const [mine, setMine] = useState(false)
-  // Null: the API's default order, which it reports back in `data.sort`.
-  const [sort, setSort] = useState<CampaignSort | null>(null)
-  const [page, setPage] = useState(1)
+  const [{ coverage, reason, gap, due, status, mine, sort, page }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
   const [confirmSend, setConfirmSend] = useState(false)
   const [confirmOptOut, setConfirmOptOut] = useState(false)
@@ -717,12 +740,11 @@ export function CampaignClientsTab({
   const [assigning, setAssigning] = useState<number[]>([])
   const [tasking, setTasking] = useState(false)
   const [outcome, setOutcome] = useState<{ mode: CloseMode; candidate: CampaignCandidate } | null>(null)
-  // The Owner's productor changes outside this tab: start again from the first page, with nothing ticked.
+  // The Owner's productor changes outside this tab: start again with nothing ticked.
   const scopeKey = `${scope.producerCodeId ?? ''}:${scope.phoneNumberId ?? ''}`
   const [listedScope, setListedScope] = useState(scopeKey)
   if (listedScope !== scopeKey) {
     setListedScope(scopeKey)
-    setPage(1)
     setSelectedIds(new Set())
   }
 
@@ -732,10 +754,10 @@ export function CampaignClientsTab({
       ...scope,
       search,
       coverage: coverage || undefined,
-      reason: reason || undefined,
+      reason,
       gap: gap || undefined,
       due: due || undefined,
-      status: status || undefined,
+      status,
       mine: mine || undefined,
       sort: sort?.by,
       order: sort?.order,
@@ -746,6 +768,7 @@ export function CampaignClientsTab({
   )
   // Not `sort`: its buttons are in the table's own header, and the one just pressed would lose the focus.
   const shown = useShownView({ scope, coverage, reason, gap, due, status, mine, page }, isPlaceholderData)
+  useLastPage(page, isPlaceholderData ? undefined : data?.totalPages, last => setFilters({ page: last }))
   const { send, mark, optOut, optIn, createTasks, assign, updateOpportunity } = useCampaignActions(campaign.kind)
   const foundNow = data?.found
   useEffect(() => {
@@ -768,33 +791,24 @@ export function CampaignClientsTab({
   const allSelected = selectable.length > 0 && selected.length === selectable.length
   const ids = selected.map(row => row.id)
 
-  const resetAnd = (change: () => void) => {
-    change()
+  const changeFilters: typeof setFilters = changes => {
+    setFilters(changes)
     setSelectedIds(new Set())
-    setPage(1)
   }
-  const changeScope = (value: ScopeFilterValue) => resetAnd(() => setScope(value))
-  const changeSearch = (value: string) => resetAnd(() => setSearchInput(value))
-  const changeCoverage = (value: string) => resetAnd(() => setCoverage(value))
-  const changeReason = (value: CancellationReason | '') => resetAnd(() => setReason(value))
-  const changeGap = (value: string) => resetAnd(() => setGap(value))
-  const changeDue = (value: boolean) => resetAnd(() => setDue(value))
-  const changeStatus = (value: OpportunityFilter | '') => resetAnd(() => setStatus(value))
-  const changeMine = (value: boolean) => resetAnd(() => setMine(value))
+  const changeSearch = (value: string) => {
+    setSearchInput(value)
+    changeFilters({ page: 1 })
+  }
   const shownSort = sort ?? data?.sort ?? null
   const changeSort = (by: CampaignSortField) =>
-    resetAnd(() =>
-      setSort(
+    changeFilters({
+      sort:
         shownSort?.by === by
           ? { by, order: shownSort.order === 'asc' ? 'desc' : 'asc' }
           : { by, order: firstOrder(campaign, by) },
-      ),
-    )
+    })
   const filtered = !!(search || coverage || reason || gap || due || status || mine)
-  const changePage = (next: number) => {
-    setPage(next)
-    setSelectedIds(new Set())
-  }
+  const changePage = (next: number) => changeFilters({ page: next })
   const toggle = (id: number) =>
     setSelectedIds(current => {
       const next = new Set(current)
@@ -915,21 +929,21 @@ export function CampaignClientsTab({
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <Stack gap="xs" className="w-full sm:max-w-sm">
-          <ScopeFilter value={scope} onChange={changeScope} className="w-full" numbersOnly={isOwner} />
+          <ScopeFilter value={scope} onChange={setScope} className="w-full" numbersOnly={isOwner} />
           <CampaignFilterSelect
             campaign={campaign}
             filters={data?.filters}
             coverage={coverage}
             gap={gap}
             reason={reason}
-            onCoverage={changeCoverage}
-            onGap={changeGap}
-            onReason={changeReason}
+            onCoverage={value => changeFilters({ coverage: value })}
+            onGap={value => changeFilters({ gap: value })}
+            onReason={value => changeFilters({ reason: value })}
           />
           <Group gap="xs" wrap="nowrap">
             <Select
               value={status || ANY}
-              onChange={value => changeStatus(fromSelect(value) as OpportunityFilter | '')}
+              onChange={value => changeFilters({ status: STATUS_FILTERS.find(status => status === value) })}
               data={[
                 { value: ANY, label: 'Todos los estados' },
                 ...OPPORTUNITY_STATUS_ORDER.map(value => ({
@@ -947,7 +961,7 @@ export function CampaignClientsTab({
                 size="xs"
                 label="Solo las mías"
                 checked={mine}
-                onChange={e => changeMine(e.currentTarget.checked)}
+                onChange={e => changeFilters({ mine: e.currentTarget.checked })}
                 className="shrink-0"
               />
             )}
@@ -956,7 +970,7 @@ export function CampaignClientsTab({
             size="xs"
             label="Para escribir ahora"
             checked={due}
-            onChange={e => changeDue(e.currentTarget.checked)}
+            onChange={e => changeFilters({ due: e.currentTarget.checked })}
             wrapperProps={{ title: 'Solo quienes todavía no fueron contactados o tienen un seguimiento pendiente' }}
           />
           <TextInput

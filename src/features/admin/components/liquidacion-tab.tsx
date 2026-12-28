@@ -19,6 +19,7 @@ import { Alert, Badge, Button, Group, Paper, Skeleton, Table, Text } from '@mant
 import { ApiError } from '@/lib/api-client'
 import { saveBlob } from '@/lib/download'
 import type { SettlementAmounts, SettlementMonth, SettlementOrganization } from '@/types/api/billing'
+import { useMonthFilter } from '../hooks/use-month-filter'
 import { isSettlementNotConfigured, useCloseMonth, useSettlement } from '../hooks/use-settlement'
 import { monthLabel, settledTokensOf, settlementCsv, shareLabel } from '../lib/settlement-format'
 import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, usd } from './billing-ui'
@@ -157,7 +158,7 @@ function MonthStatus({ month }: { month: SettlementMonth }) {
 
 /** "Liquidación" (Developer): how each month's margin splits between Lumarsoft and its commercial partner (Nico). */
 export function LiquidacionTab() {
-  const [period, setPeriod] = useState(thisMonth)
+  const [period, setPeriod] = useMonthFilter()
   const { data, isLoading, isError, error } = useSettlement(period, period === thisMonth())
   const [printing, setPrinting] = useState(false)
   const totals = data?.totals

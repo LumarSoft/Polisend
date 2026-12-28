@@ -5,20 +5,20 @@ import { Button, Group, Menu } from '@mantine/core'
 import type { ClientEstadoFilter, ClientSort, RiskType } from '@/types/api/clients'
 import { RiskIcon } from '../lib/asegurados-ui'
 
-const RAMOS: { value: RiskType; label: string }[] = [
+export const RAMOS: { value: RiskType; label: string }[] = [
   { value: 'auto', label: 'Automotor' },
   { value: 'home', label: 'Hogar' },
   { value: 'life', label: 'AP y sepelio' },
   { value: 'commercial', label: 'Comercial' },
 ]
 
-const SORT_LABELS: Record<ClientSort, string> = {
+export const SORT_LABELS: Record<ClientSort, string> = {
   nombre_asc: 'Apellido (A–Z)',
   nombre_desc: 'Apellido (Z–A)',
   reciente: 'Más recientes',
 }
 
-const ESTADO_LABELS: Record<ClientEstadoFilter, string> = {
+export const ESTADO_LABELS: Record<ClientEstadoFilter, string> = {
   vigente: 'Con póliza vigente',
   por_vencer: 'Por vencer (30d)',
   vencida: 'Sin pólizas vigentes',

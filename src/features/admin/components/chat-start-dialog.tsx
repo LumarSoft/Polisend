@@ -20,6 +20,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { ChatStartClient } from '@/types/api/chat-start'
 import type { InboxConversation } from '@/types/api/inbox'
 import { useChatStartClients, useChatStartPreview, useChatStartSenders, useStartChat } from '../hooks/use-chat-start'
+import { useBackLayer } from '../hooks/use-back-layer'
 
 const SELECT =
   'h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring dark:bg-input/30'
@@ -65,6 +66,11 @@ export function ChatStartDialog({ conversation, onClose, onStarted }: Readonly<P
   // A chat goes out from its own number: only a new one picks the number and the phone.
   const canSend = !!client && (conversation ? true : senderId !== undefined && !!phone.trim())
 
+  const close = () => {
+    if (!start.isPending) onClose()
+  }
+  useBackLayer(true, close)
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     if (!canSend || !client || start.isPending) return
@@ -93,7 +99,7 @@ export function ChatStartDialog({ conversation, onClose, onStarted }: Readonly<P
   }
 
   return (
-    <Dialog open onOpenChange={open => !open && !start.isPending && onClose()}>
+    <Dialog open onOpenChange={open => !open && close()}>
       <DialogContent className="max-h-[90svh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{conversation ? '¿De quién es este chat?' : 'Nuevo chat'}</DialogTitle>

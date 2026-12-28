@@ -4,13 +4,14 @@ import { useState, type FormEvent } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { AlertCircle, Copy, RotateCw } from 'lucide-react'
 import { toast } from 'sonner'
-import { ActionIcon, Alert, Anchor, Button, Loader, Modal, Skeleton, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Alert, Anchor, Button, Loader, Skeleton, Text, TextInput } from '@mantine/core'
 import type { TwoFactorSetupResponse } from '@/types/api/two-factor'
 import type { TwoFactorEnrollment } from '../hooks/use-two-factor-enrollment'
 import { copyToClipboard } from '../lib/clipboard'
 import { AUTHENTICATOR_APPS, appCodeInput, formatSecret, isAppCode } from '../lib/two-factor'
 import { Crossfade } from './crossfade'
 import { TwoFactorRecoveryCodes } from './two-factor-recovery-codes'
+import { Modal } from './panel-modal'
 
 interface TwoFactorEnableDialogProps {
   email: string

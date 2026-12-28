@@ -66,7 +66,7 @@ export function AssistantPanel({
     })
   }
 
-  const { surfaceRef, close } = useSharedDialog(open, () => onOpenChange(false), shownAssistantLauncher)
+  const { surfaceRef, close } = useSharedDialog(open, () => onOpenChange(false), { backTo: shownAssistantLauncher })
 
   return (
     <Sheet open={open} onOpenChange={next => (next ? onOpenChange(true) : close())}>

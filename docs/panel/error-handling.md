@@ -9,6 +9,7 @@
 
 - Use Error Boundaries around route segments and heavy feature areas
 - Provide a fallback UI in every Error Boundary — never show a blank screen
+- The pages for a broken screen and a wrong address are listed in `docs/panel/navigation.md`
 
 ## Logging
 

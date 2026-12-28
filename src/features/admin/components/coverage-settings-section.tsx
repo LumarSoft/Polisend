@@ -3,12 +3,13 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Save, Star } from 'lucide-react'
 import { toast } from 'sonner'
-import { ActionIcon, Alert, Badge, Button, Group, Modal, Paper, Stack, Text, TextInput, Textarea } from '@mantine/core'
+import { ActionIcon, Alert, Badge, Button, Group, Paper, Stack, Text, TextInput, Textarea } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { CoverageSetting, UpdateCoverageSettingRequest } from '@/types/api/coverage-settings'
 import { useCoverageSettings, useCoverageSettingsActions } from '../hooks/use-coverage-settings'
 import { SuperAdminOnlyNote } from './super-admin-only-note'
 import { PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
 
 const rangeLabel = (from: number | null, to: number | null): string | null => {
   if (from === null && to === null) return null

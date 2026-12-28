@@ -1,18 +1,12 @@
 'use client'
 
-import { useState } from 'react'
 import { Play } from 'lucide-react'
 import { Button, Group, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
-import {
-  IMPROVEMENT_AREAS,
-  IMPROVEMENT_AREA_LABEL,
-  type Improvement,
-  type ImprovementArea,
-} from '@/types/api/improvements'
+import { IMPROVEMENT_AREAS, IMPROVEMENT_AREA_LABEL, type Improvement } from '@/types/api/improvements'
 import { useImprovements } from '../hooks/use-improvements'
 import { useImprovementsVisit } from '../hooks/use-improvements-visit'
-import { useListPage } from '../hooks/use-list-page'
+import { useListPage, useListPager } from '../hooks/use-list-page'
 import { useRole } from '../hooks/use-role'
 import { hasGuide, playGuide } from '../lib/improvement-guides'
 import { ImprovementCard } from './improvement-card'
@@ -21,8 +15,12 @@ import { ListPagination } from './list-pagination'
 import { Crossfade, listState } from './crossfade'
 import { useShownView } from '../hooks/use-shown-view'
 import { PanelState } from './panel-ui'
+import { optionalChoice } from '../lib/address-params'
+import { useAddressFilters } from '../hooks/use-address'
 
 const PAGE_SIZE = 10
+
+const ADDRESS_FILTERS = { area: optionalChoice('area', IMPROVEMENT_AREAS) }
 
 const MONTH_FORMAT = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 
@@ -50,29 +48,19 @@ function isNewSince(improvement: Improvement, previousVisitAt: string | null | u
 }
 
 export function MejorasView() {
-  const [area, setArea] = useState<ImprovementArea | ''>('')
-  const { page, goTo, reset, keepWithin, topRef } = useListPage()
-  const {
-    data: result,
-    isLoading,
-    isError,
-    isPlaceholderData,
-  } = useImprovements({ page, pageSize: PAGE_SIZE, area: area || undefined })
+  const [{ area }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
+  const page = useListPage()
+  const { data: result, isLoading, isError, isPlaceholderData } = useImprovements({ page, pageSize: PAGE_SIZE, area })
   // The "new" marks are per user: an Owner moving between principals would mix them, so it has none.
   const { isOwner } = useRole()
   const { previousVisitAt, newCount } = useImprovementsVisit(!isOwner)
-  keepWithin(result?.totalPages)
+  const { goTo, topRef } = useListPager(isPlaceholderData ? undefined : result?.totalPages)
   const shown = useShownView({ area, page }, isPlaceholderData)
 
   const improvements = result?.data ?? []
   const areaCounts = result?.areaCounts
   const totalPublished = areaCounts ? Object.values(areaCounts).reduce((sum, n) => sum + n, 0) : 0
   const areas = IMPROVEMENT_AREAS.filter(a => (areaCounts?.[a] ?? 0) > 0)
-
-  const chooseArea = (next: ImprovementArea | '') => {
-    setArea(next)
-    reset()
-  }
 
   return (
     <div ref={topRef} className="scroll-mt-20">
@@ -88,15 +76,15 @@ export function MejorasView() {
       {areas.length > 1 && (
         <Group gap={6} mb="md">
           {[
-            { key: '' as const, label: 'Todas', count: totalPublished },
+            { key: undefined, label: 'Todas', count: totalPublished },
             ...areas.map(a => ({ key: a, label: IMPROVEMENT_AREA_LABEL[a], count: areaCounts?.[a] ?? 0 })),
           ].map(chip => (
             <Button
-              key={chip.key || 'all'}
+              key={chip.key ?? 'all'}
               size="compact-sm"
               variant={area === chip.key ? 'light' : 'default'}
               aria-pressed={area === chip.key}
-              onClick={() => chooseArea(chip.key)}
+              onClick={() => setFilters({ area: chip.key })}
               fw={500}
               rightSection={<span className="font-mono tabular-nums opacity-70">{chip.count}</span>}
             >

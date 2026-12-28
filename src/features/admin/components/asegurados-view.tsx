@@ -4,16 +4,16 @@ import { useState } from 'react'
 import { ChevronRight, Phone, Search, ShieldAlert, Users } from 'lucide-react'
 import { Avatar, Badge, Button, Group, Paper, Skeleton, Table, Text, TextInput, ThemeIcon } from '@mantine/core'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
-import type { AdminClientSummary, ClientEstadoFilter, ClientSort, RiskType } from '@/types/api/clients'
+import type { AdminClientSummary, ClientEstadoFilter, ClientSort } from '@/types/api/clients'
 import { useAdminClients } from '../hooks/use-admin-clients'
 import { useRecordPrefetch } from '../hooks/use-record-prefetch'
+import { PAGE_PARAM, choice, optionalChoice } from '../lib/address-params'
 import { openShared } from '../lib/shared-element'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
-import type { ScopeFilterValue } from './scope-filter'
 import { SectionScopeFilter } from './section-scope-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
-import { useLinkedClient } from '../hooks/use-linked-client'
+import { useAddressFilters, useAddressRecord, useLastPage } from '../hooks/use-address'
 import { usePlanFeature } from '../hooks/use-billing'
 import { OverinsuranceModal } from './overinsurance-modal'
 import {
@@ -28,7 +28,7 @@ import {
   RiskIcon,
 } from '../lib/asegurados-ui'
 import { AseguradoSheet } from './asegurado-sheet'
-import { AseguradosFilters } from './asegurados-filters'
+import { AseguradosFilters, ESTADO_LABELS, RAMOS, SORT_LABELS } from './asegurados-filters'
 import { AseguradosStats } from './asegurados-stats'
 import { ListPagination } from './list-pagination'
 import { Crossfade, listState } from './crossfade'
@@ -36,6 +36,16 @@ import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
 const PAGE_SIZE = 20
+
+const FILTERS = {
+  riskType: optionalChoice(
+    'ramo',
+    RAMOS.map(ramo => ramo.value),
+  ),
+  estado: optionalChoice('estado', Object.keys(ESTADO_LABELS) as ClientEstadoFilter[]),
+  sort: choice('orden', Object.keys(SORT_LABELS) as ClientSort[], 'nombre_asc'),
+  page: PAGE_PARAM,
+}
 
 function PoliciesCell({ polizas }: { polizas: AdminClientSummary['policies'] }) {
   if (polizas.length === 0) {
@@ -173,14 +183,10 @@ function ClientRow({ client, onSelect }: { client: AdminClientSummary; onSelect:
 export function AseguradosView() {
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput, 350)
-  const [riskType, setRiskType] = useState<RiskType | undefined>()
-  const [estado, setEstado] = useState<ClientEstadoFilter | undefined>()
-  const [sort, setSort] = useState<ClientSort>('nombre_asc')
+  const [{ riskType, estado, sort, page }, setFilters] = useAddressFilters(FILTERS)
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
-  const [page, setPage] = useState(1)
-  // The open file; `?cliente=ID` (a link of the assistant) opens it too.
-  const { selectedId, open: setSelectedId, close: closeClient } = useLinkedClient()
+  const client = useAddressRecord('cliente')
   // «Sobreseguros»: every role of the organization, when its plan includes the report (known, never guessed). The API
   // gives an administrator only the policies of their own codes.
   const [overinsuranceOpen, setOverinsuranceOpen] = useState(false)
@@ -189,34 +195,18 @@ export function AseguradosView() {
   const overinsurance = usePlanFeature('overinsurance_report', tenantEnabled)
   const showOverinsurance = overinsurance.known && overinsurance.included
 
-  const handleScope = (value: ScopeFilterValue) => {
-    setScope(value)
-    setPage(1)
-  }
-
-  // Any filter/search change resets pagination back to the first page.
   const handleSearch = (value: string) => {
     setSearchInput(value)
-    setPage(1)
+    setFilters({ page: 1 })
   }
-  const handleRiskType = (value?: RiskType) => {
-    setRiskType(value)
-    setPage(1)
-  }
-  const handleEstado = (value?: ClientEstadoFilter) => {
-    setEstado(value)
-    setPage(1)
-  }
-  const handleSort = (value: ClientSort) => {
-    setSort(value)
-    setPage(1)
-  }
+  const handleEstado = (value?: ClientEstadoFilter) => setFilters({ estado: value })
 
   const { data, isLoading, isError, isPlaceholderData } = useAdminClients(
     { search, riskType, status: estado, sort, ...scope, page, pageSize: PAGE_SIZE },
     tenantEnabled,
   )
   const shown = useShownView({ riskType, estado, sort, scope, page }, isPlaceholderData)
+  useLastPage(page, isPlaceholderData ? undefined : data?.totalPages, next => setFilters({ page: next }))
 
   const clients = data?.data ?? []
   const total = data?.total ?? 0
@@ -230,7 +220,7 @@ export function AseguradosView() {
         description="Gestioná tu cartera de asegurados, sus pólizas y vencimientos."
         actions={
           <>
-            <SectionScopeFilter value={scope} onChange={handleScope} className="shrink-0" />
+            <SectionScopeFilter value={scope} onChange={setScope} className="shrink-0" />
             {showOverinsurance && (
               <Button
                 data-help="asegurados-sobreseguros"
@@ -263,9 +253,9 @@ export function AseguradosView() {
           riskType={riskType}
           estado={estado}
           sort={sort}
-          onRiskTypeChange={handleRiskType}
+          onRiskTypeChange={value => setFilters({ riskType: value })}
           onEstadoChange={handleEstado}
-          onSortChange={handleSort}
+          onSortChange={value => setFilters({ sort: value })}
         />
 
         <Crossfade swapKey={listState({ isLoading, isError, isEmpty: clients.length === 0 })}>
@@ -338,9 +328,7 @@ export function AseguradosView() {
                     )}
 
                     {!isLoading &&
-                      clients.map(client => (
-                        <ClientRow key={client.id} client={client} onSelect={() => setSelectedId(client.id)} />
-                      ))}
+                      clients.map(row => <ClientRow key={row.id} client={row} onSelect={() => client.open(row.id)} />)}
                   </Table.Tbody>
                 </Table>
               </Table.ScrollContainer>
@@ -354,22 +342,18 @@ export function AseguradosView() {
               total={total}
               totalPages={totalPages}
               noun={['asegurado', 'asegurados']}
-              onPageChange={setPage}
+              onPageChange={next => setFilters({ page: next })}
               className="mt-3"
             />
           )}
         </Crossfade>
 
-        <AseguradoSheet
-          clientId={selectedId}
-          known={clients.find(client => client.id === selectedId)}
-          onClose={closeClient}
-        />
+        <AseguradoSheet clientId={client.id} known={clients.find(row => row.id === client.id)} onClose={client.close} />
         {showOverinsurance && (
           <OverinsuranceModal
             opened={overinsuranceOpen}
             onClose={() => setOverinsuranceOpen(false)}
-            onOpenClient={setSelectedId}
+            onOpenClient={client.open}
           />
         )}
       </RequirePrincipal>

@@ -3,9 +3,10 @@
 import { useState, type FormEvent } from 'react'
 import { AlertCircle } from 'lucide-react'
 import { toast } from 'sonner'
-import { Alert, Button, Group, Loader, Modal, PasswordInput, Text, TextInput } from '@mantine/core'
+import { Alert, Button, Group, Loader, PasswordInput, Text, TextInput } from '@mantine/core'
 import { useTwoFactorActions } from '../hooks/use-two-factor'
 import { anyCodeInput, isAppCode, isRecoveryCode, twoFactorErrorCode, twoFactorErrorMessage } from '../lib/two-factor'
+import { Modal } from './panel-modal'
 
 interface TwoFactorDisableDialogProps {
   open: boolean

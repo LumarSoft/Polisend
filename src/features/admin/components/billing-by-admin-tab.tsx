@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ChevronDown, ChevronRight, PauseCircle, UserRound } from 'lucide-react'
 import { Badge, Group, Paper, Progress, Table, Text, UnstyledButton } from '@mantine/core'
 import type { AdminBilling, BillingNumber, PlanOffer } from '@/types/api/billing'
+import { useMonthFilter } from '../hooks/use-month-filter'
 import { useBillingByAdmin, useBillingOverview } from '../hooks/use-billing'
 import { numberLabel } from '../lib/number-label'
 import { tokens } from '../lib/tokens'
@@ -180,7 +181,7 @@ function AdminBlock({ title, subtitle, codes, numbers, plans }: BlockProps) {
  * whose code several Admins share shows under each of them; the numbers no Admin has close the list.
  */
 export function BillingByAdminTab() {
-  const [period, setPeriod] = useState(thisMonth)
+  const [period, setPeriod] = useMonthFilter()
   const { data, isLoading, isError } = useBillingByAdmin(period)
   // The catalog to choose from (the same for every number), only for the running month.
   const running = period === thisMonth()

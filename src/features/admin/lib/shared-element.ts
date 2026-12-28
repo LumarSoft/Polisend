@@ -60,7 +60,12 @@ function mark(side: Element | null, parts: string[]): void {
   if (surface) side.setAttribute(MOVING_ATTRIBUTE, surface)
 }
 
-function move(from: Element | null, parts: string[], update: () => Element | null | Promise<Element | null>): void {
+/** Resolves once `update` is done, before what travels gets there. */
+function move(
+  from: Element | null,
+  parts: string[],
+  update: () => Element | null | Promise<Element | null>,
+): Promise<void> {
   const root = document.documentElement
   mark(from, parts)
   root.setAttribute(MOVE_ATTRIBUTE, '')
@@ -75,6 +80,7 @@ function move(from: Element | null, parts: string[], update: () => Element | nul
     root.removeAttribute(MOVE_ATTRIBUTE)
   }
   transition.finished.then(end, end)
+  return transition.updateCallbackDone
 }
 
 /** Opens something out of `from` (a row, a thumbnail). With nothing to share, or nowhere to draw it, it just opens. */
@@ -102,19 +108,19 @@ export function openShared(from: Element, open: () => void): void {
 
 /**
  * Closes what `openShared` opened: its parts go back to where they came from, if that is still on screen. `backTo` finds
- * it when it was not there while the dialog was open (the assistant's button).
+ * it when it was not there while the dialog was open (the assistant's button). The promise is for when it is closed.
  */
 export function closeShared(
   surface: Element | null,
   from: SharedOrigin,
   close: () => void,
   backTo?: () => Element | null,
-): void {
+): void | Promise<void> {
   if (!canMove()) {
     close()
     return
   }
-  move(surface, from.parts, () => {
+  return move(surface, from.parts, () => {
     flushSync(close)
     return isShown(from.element) ? from.element : (backTo?.() ?? null)
   })

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { CheckCircle2, KeyRound, PlugZap } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, Group, Modal, Paper, PasswordInput, Text, TextInput } from '@mantine/core'
+import { Button, Group, Paper, PasswordInput, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { CodeTriunfoCredentialStatus } from '@/types/api/triunfo'
 import {
@@ -14,6 +14,7 @@ import {
 import { md5Hex } from '../lib/md5'
 import { TriunfoPasswordNote } from './triunfo-credential-form'
 import { PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
 
 const errorMessage = (error: Error) =>
   error instanceof ApiError ? error.message : 'No se pudo guardar. Intentá de nuevo.'
