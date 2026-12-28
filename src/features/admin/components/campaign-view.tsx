@@ -14,7 +14,7 @@ import { CampaignChips, CampaignHowItWorks, CampaignSwitch } from './campaign-co
 import { AskAssistantButton } from './assistant-launcher'
 import { CampaignClientsTab } from './campaign-clients-tab'
 import { CampaignMessageTab } from './campaign-message-tab'
-import { useUrlTab } from '../hooks/use-panel-link'
+import { useUrlTab } from '../hooks/use-address'
 import { CampaignResultsTab } from './campaign-results-tab'
 import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'

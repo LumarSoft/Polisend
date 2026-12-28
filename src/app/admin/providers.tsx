@@ -11,6 +11,7 @@ import { SupportProvider } from '@/features/admin/context/support-context'
 import { PanelToaster } from '@/features/admin/components/panel-toaster'
 import { PanelThemeProvider } from '@/features/admin/context/panel-theme-context'
 import { PanelMantineProvider } from '@/features/admin/components/panel-mantine-provider'
+import { panelHistory } from '@/features/admin/lib/panel-history'
 import { dismissUnsaved } from '@/features/admin/lib/shown-at-once'
 
 function makeQueryClient(): QueryClient {
@@ -74,7 +75,14 @@ function ScopedQueryClient({ seedProfile, children }: { seedProfile: AdminUser |
     if (seedProfile) scoped.setQueryData(QUERY_KEYS.admin.profile, seedProfile)
     return scoped
   })
-  // «Reintentar» of a change that was not saved belongs to this client: it would go out as someone else.
-  useEffect(() => () => dismissUnsaved(), [])
+  // «Reintentar» of a change that was not saved belongs to this client: it would go out as someone else. The menu would
+  // go back to a screen with filters of the other one, too.
+  useEffect(
+    () => () => {
+      dismissUnsaved()
+      panelHistory.forget()
+    },
+    [],
+  )
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }

@@ -1,7 +1,6 @@
 'use client'
 
 import { createContext, useContext, useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react'
-import { usePathname } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { onActingPrincipalInvalid, onActingPrincipalMismatch, setActingPrincipal } from '@/lib/api-client'
@@ -10,6 +9,7 @@ import { hierarchyService } from '@/services/hierarchy.service'
 import type { AdminUser } from '@/types/api/auth'
 import type { HierarchyPrincipal, HierarchyPrincipalCode } from '@/types/api/hierarchy'
 import { useProfile } from '../hooks/use-profile'
+import { PAGE_PARAM } from '../lib/address-params'
 import { clearStoredSelection, readStoredSelection, writeStoredSelection } from '../lib/acting-principal-storage'
 import {
   EMPTY_SELECTION,
@@ -21,6 +21,7 @@ import {
   type NetworkZone,
   type ZoneKey,
 } from '../lib/network'
+import { panelHistory, setUrlParams } from '../lib/panel-history'
 import { isOwnerRole } from '../lib/roles'
 import { useAuth } from './auth-context'
 
@@ -94,7 +95,6 @@ const noop = () => undefined
  * the list survive a change of principal. For every other role it is inert: no list, no header.
  */
 export function ActingPrincipalProvider({ children }: { children: ReactNode }) {
-  const pathname = usePathname()
   const { token } = useAuth()
   const profileQuery = useProfile()
   const profile = token ? profileQuery.data : undefined
@@ -132,9 +132,10 @@ export function ActingPrincipalProvider({ children }: { children: ReactNode }) {
     const remount = next.principalId !== selection.principalId
     setChosen({ userId, selection: next })
     writeStoredSelection(userId, next)
-    // Same tab, without the previous principal's URL params (an open client, a conversation…). History only, no
-    // navigation, and the content remounts by its key. Null state, so Next syncs useSearchParams (see setUrlParams).
-    if (remount && window.location.search) window.history.replaceState(null, '', pathname)
+    // Same tab, without the previous principal's address (its filters, an open client, a conversation…). No navigation:
+    // the content remounts by its key. Another productor is one more filter: back to the first page.
+    if (remount) panelHistory.reset()
+    else setUrlParams({ [PAGE_PARAM.name]: null })
   }
 
   const goHome = () => {

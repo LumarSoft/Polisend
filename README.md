@@ -44,6 +44,7 @@ src/
 ├── app/
 │   ├── (site)/             landing: layout raíz, página, privacidad, términos, imagen de Open Graph, globals.css
 │   ├── admin/              panel: layout raíz, login, (panel)/<sección>, fuentes, panel.css
+│   ├── global-not-found.tsx  404 fuera del panel (documento propio) y global-error.tsx, el último recurso
 │   └── …                   ícono, robots, sitemap, manifest y llms.txt (compartidos)
 ├── components/
 │   ├── brand/logo.tsx      isotipo (burbuja + "P" + escudo) y logotipo de la landing

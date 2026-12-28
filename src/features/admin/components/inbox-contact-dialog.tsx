@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { InboxConversation, UpdateInboxContactRequest } from '@/types/api/inbox'
+import { useBackLayer } from '../hooks/use-back-layer'
 
 interface Props {
   conversation: InboxConversation
@@ -31,6 +32,7 @@ interface Props {
 export function InboxContactDialog({ conversation, saving, onClose, onSave }: Readonly<Props>) {
   const [name, setName] = useState(conversation.contactNameManual ?? '')
   const [unlink, setUnlink] = useState(false)
+  useBackLayer(true, onClose)
   const client = conversation.client
 
   const handleSubmit = (event: FormEvent) => {

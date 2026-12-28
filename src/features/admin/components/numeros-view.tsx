@@ -10,7 +10,6 @@ import {
   Button,
   Group,
   Input,
-  Modal,
   Paper,
   Select,
   Skeleton,
@@ -31,14 +30,16 @@ import { numberLabel } from '../lib/number-label'
 import { NumberAssistantSheet } from './number-assistant-sheet'
 import { numberSetupFrom } from './number-setup-fields'
 import { useLastPresent } from '../hooks/use-last-present'
-import { useLinkedId } from '../hooks/use-panel-link'
+import { useAddressRecord } from '../hooks/use-address'
+import { useMonthFilter } from '../hooks/use-month-filter'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { NetworkFilter } from './network-filter'
 import { RequirePrincipal } from './require-principal'
-import { TokensHint } from './billing-ui'
+import { TokensHint, thisMonth } from './billing-ui'
 import { BotCodesPicker, botCodeIds, botCodesLabel } from './bot-codes-picker'
 import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
+import { Modal } from './panel-modal'
 
 const int = (n: number) => n.toLocaleString('es-AR')
 
@@ -341,8 +342,7 @@ function NumberForm({ existing, onDone }: { existing: AdminPhoneNumber | null; o
 export function NumerosView() {
   const { canManageOrg, isAdmin, isLoading: roleLoading } = useRole()
   const canView = canManageOrg || isAdmin
-  const currentMonth = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Argentina/Cordoba' }).slice(0, 7)
-  const [period, setPeriod] = useState(currentMonth)
+  const [period, setPeriod] = useMonthFilter()
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const tenantEnabled = useTenantQueriesEnabled()
   const { data: numbers, isLoading, isError } = usePhoneNumbers(canView && tenantEnabled, period)
@@ -353,15 +353,9 @@ export function NumerosView() {
   const [editing, setEditing] = useState<AdminPhoneNumber | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AdminPhoneNumber | null>(null)
   const shownDeleteTarget = useLastPresent(deleteTarget)
-  const [assistantId, setAssistantId] = useState<number | null>(null)
-  const [assistantOpen, setAssistantOpen] = useState(false)
+  const assistant = useAddressRecord('numero')
   // Read once per visit: the renewal window is counted in days.
   const [now] = useState(() => Date.now())
-  // ?numero=ID (the assistant's links) opens that number's assistant.
-  const clearLinkedNumber = useLinkedId('numero', id => {
-    setAssistantId(id)
-    setAssistantOpen(true)
-  })
 
   if (!roleLoading && !canView) {
     return (
@@ -467,7 +461,7 @@ export function NumerosView() {
             label="Mes de consumo"
             type="month"
             value={period}
-            max={currentMonth}
+            max={thisMonth()}
             onChange={event => {
               if (event.target.value) setPeriod(event.target.value)
             }}
@@ -671,10 +665,7 @@ export function NumerosView() {
                                 : 'Ver el asistente de este número'
                             }
                             data-help="numero-asistente"
-                            onClick={() => {
-                              setAssistantId(n.id)
-                              setAssistantOpen(true)
-                            }}
+                            onClick={() => assistant.open(n.id)}
                           >
                             Asistente
                           </Button>
@@ -728,14 +719,7 @@ export function NumerosView() {
         {dialogOpen && <NumberForm key={editing?.id ?? 'new'} existing={editing} onDone={() => setDialogOpen(false)} />}
       </Modal>
 
-      <NumberAssistantSheet
-        numberId={assistantId}
-        open={assistantOpen}
-        onOpenChange={open => {
-          setAssistantOpen(open)
-          if (!open) clearLinkedNumber()
-        }}
-      />
+      <NumberAssistantSheet numberId={assistant.id} onClose={assistant.close} />
 
       <Modal
         opened={!!deleteTarget}

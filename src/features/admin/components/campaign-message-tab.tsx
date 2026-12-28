@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { RefreshCw, Save } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Button, Checkbox, Group, Modal, Paper, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core'
+import { Badge, Button, Checkbox, Group, Paper, Stack, Switch, Text, Textarea, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { Campaign, CampaignTemplate } from '@/types/api/campaigns'
 import { pickedOptions, useCampaignEditor } from '../hooks/use-campaign-editor'
 import { REVIEW_COLORS, REVIEW_LABELS } from '../lib/campaigns-format'
+import { Modal } from './panel-modal'
 
 const failed = (error: unknown, fallback: string) =>
   toast.error(error instanceof ApiError && error.status < 500 ? error.message : fallback)

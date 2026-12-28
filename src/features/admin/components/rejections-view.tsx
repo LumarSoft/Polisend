@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { BanknoteX, FileSpreadsheet, Upload } from 'lucide-react'
 import { Alert, Button, Paper, ScrollArea, Text, UnstyledButton } from '@mantine/core'
 import { cn } from '@/lib/utils'
@@ -8,19 +8,28 @@ import { useRejectionImports } from '../hooks/use-rejections'
 import { useRejectionUpload } from '../hooks/use-rejection-upload'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { formatMoment } from '../lib/rejections-format'
-import { RejectionImportDetail } from './rejection-import-detail'
+import { RejectionImportDetail, type ReplyFilter } from './rejection-import-detail'
 import { NetworkFilter } from './network-filter'
 import { NoticeTextButton } from './notice-text-dialog'
 import { RequirePrincipal } from './require-principal'
 import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
+import { choice, idParam } from '../lib/address-params'
+import { useAddressFilters } from '../hooks/use-address'
+
+const ADDRESS_FILTERS = {
+  pickedId: idParam('excel'),
+  reply: choice<ReplyFilter>('respuesta', ['all', 'replied', 'unanswered'], 'all'),
+}
 
 export function RejectionsView() {
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
   const tenantEnabled = useTenantQueriesEnabled()
   const { data, isLoading, isError } = useRejectionImports(tenantEnabled)
-  const [pickedId, setPickedId] = useState<number | null>(null)
-  const { upload, busy } = useRejectionUpload(setPickedId)
+  const [{ pickedId, reply }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
+  // Which answers are shown is of the Excel on screen.
+  const pick = (id: number | null) => setFilters({ pickedId: id, reply: 'all' })
+  const { upload, busy } = useRejectionUpload(pick)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const imports = data?.imports ?? []
@@ -105,7 +114,7 @@ export function RejectionsView() {
                     return (
                       <li key={item.id} className="w-[240px] shrink-0">
                         <UnstyledButton
-                          onClick={() => setPickedId(item.id)}
+                          onClick={() => pick(item.id)}
                           aria-pressed={active}
                           className={cn(
                             'w-full rounded-md border px-3 py-2 transition-colors',
@@ -137,7 +146,13 @@ export function RejectionsView() {
                 className="min-w-0 overflow-hidden"
               >
                 {selectedId !== null && (
-                  <RejectionImportDetail key={selectedId} importId={selectedId} onDeleted={() => setPickedId(null)} />
+                  <RejectionImportDetail
+                    key={selectedId}
+                    importId={selectedId}
+                    replyFilter={reply}
+                    onReplyFilter={next => setFilters({ reply: next })}
+                    onDeleted={() => pick(null)}
+                  />
                 )}
               </Paper>
             </div>

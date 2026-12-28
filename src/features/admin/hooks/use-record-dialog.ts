@@ -16,11 +16,12 @@ export const RECORD_CLOSE = 'absolute top-3 right-3 z-10 touch:top-1.5 touch:rig
 
 /**
  * The dialog of a record (a client's file, a claim, a request): it opens out of its row (`useSharedDialog`) and the
- * assistant can open over it. `root` is for its `Modal.Root`, `surfaceRef` for its `Modal.Content`, `height` for what lays
- * out the inside. On a phone it takes the whole screen: there the record scrolls whole, not a strip under its header.
+ * assistant can open over it. The address names the record (`useAddressRecord`), so Back closes it. `root` is for its
+ * `Modal.Root`, `surfaceRef` for its `Modal.Content`, `height` for what lays out the inside. On a phone it takes the
+ * whole screen: there the record scrolls whole, not a strip under its header.
  */
 export function useRecordDialog(opened: boolean, onClose: () => void) {
-  const { shared, surfaceRef, close } = useSharedDialog(opened, onClose)
+  const { shared, surfaceRef, close } = useSharedDialog(opened, onClose, { ownStep: false })
   const { open: assistantOpen } = useAssistantPanel()
   const phone = useIsPhone()
 

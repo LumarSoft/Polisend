@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import dynamic from 'next/dynamic'
 import {
   ArrowDownRight,
@@ -21,6 +20,8 @@ import { useBalance } from '../hooks/use-balance'
 import { useIsPhone } from '../hooks/use-is-phone'
 import { useRole } from '../hooks/use-role'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
+import { useAddressFilters } from '../hooks/use-address'
+import { monthParam, numberChoice } from '../lib/address-params'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import {
   BACKFILL_NOTE,
@@ -51,7 +52,9 @@ const BalanceCharts = dynamic(() => import('./balance-charts').then(m => m.Balan
   ),
 })
 
-const MONTH_OPTIONS = [6, 12, 24].map(n => ({ value: String(n), label: `Últimos ${n} meses` }))
+const MONTHS = [6, 12, 24]
+const MONTH_OPTIONS = MONTHS.map(n => ({ value: String(n), label: `Últimos ${n} meses` }))
+const ADDRESS_FILTERS = { months: numberChoice('meses', MONTHS, 12) }
 /** The last month's numbers shown on top. */
 const HIGHLIGHTS: BalanceMetricKey[] = ['policiesInForce', 'policiesNew', 'quotes', 'claimsBlocked']
 
@@ -184,10 +187,13 @@ function BalanceTable({ months }: { months: BalanceMonth[] }) {
   )
 }
 
+const PHONE_FILTERS = { month: monthParam('mes') }
+
 /** A phone has room for one month: the one picked, with arrows to the ones next to it. */
 function BalanceByMonth({ months, latest }: { months: BalanceMonth[]; latest: BalanceMonth }) {
   const { active: support } = useSupport()
-  const [picked, setPicked] = useState(latest.period)
+  const [{ month: picked }, setFilters] = useAddressFilters(PHONE_FILTERS)
+  const pick = (period: string | null) => period && setFilters({ month: period === latest.period ? null : period })
   // The one picked can be out of a shorter range, or of another productor's months.
   const month = months.find(m => m.period === picked) ?? latest
   const at = months.indexOf(month)
@@ -199,7 +205,7 @@ function BalanceByMonth({ months, latest }: { months: BalanceMonth[]; latest: Ba
       aria-label={label}
       title={label}
       disabled={!to}
-      onClick={() => to && setPicked(to.period)}
+      onClick={() => pick(to?.period ?? null)}
     >
       <Icon className="size-5" />
     </ActionIcon>
@@ -226,7 +232,7 @@ function BalanceByMonth({ months, latest }: { months: BalanceMonth[]; latest: Ba
           data={[...months].reverse().map(m => ({ value: m.period, label: periodLabel(m.period) }))}
           allowDeselect={false}
           value={month.period}
-          onChange={value => value && setPicked(value)}
+          onChange={pick}
         />
         {step('Mes siguiente', months[at + 1], ChevronRight)}
       </Group>
@@ -283,7 +289,7 @@ function BalanceByMonth({ months, latest }: { months: BalanceMonth[]; latest: Ba
 function BalanceContent() {
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
-  const [months, setMonths] = useState(12)
+  const [{ months }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const tenantEnabled = useTenantQueriesEnabled()
   const { data, isLoading, isError, refetch } = useBalance({ months, ...scope }, tenantEnabled)
   const recorded = data?.months.filter(month => month.recorded) ?? []
@@ -306,7 +312,7 @@ function BalanceContent() {
               data={MONTH_OPTIONS}
               allowDeselect={false}
               value={String(months)}
-              onChange={value => value && setMonths(Number(value))}
+              onChange={value => value && setFilters({ months: Number(value) })}
             />
             <Button
               variant="default"

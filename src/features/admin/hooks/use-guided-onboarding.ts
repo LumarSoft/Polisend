@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useActingPrincipal } from '../context/acting-principal-context'
-import { setUrlParams } from './use-panel-link'
+import { setUrlParams } from '../lib/panel-history'
 
 const PARAM = 'alta'
 

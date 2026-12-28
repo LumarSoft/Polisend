@@ -14,10 +14,13 @@ import { OrganizationZoneSelect } from './organizacion-zona'
 import { PrincipalFormDialog, type PrincipalFormValues } from './principal-form-dialog'
 import { Crossfade } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
+import { useAddressFilters } from '../hooks/use-address'
+import { ZONE_PARAM } from '../hooks/use-network-list-filter'
+import { NO_ZONE } from '../lib/network'
 
 /** The zone filter: every zone, one of them, or the organizations in none. */
 const ALL_ZONES = 'all'
-const NO_ZONE = 'none'
+const ADDRESS_FILTERS = { zoneKey: ZONE_PARAM }
 
 const HEAD_ROW = 'text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium'
 const NUM = 'font-mono whitespace-nowrap tabular-nums'
@@ -26,10 +29,13 @@ export function OrganizacionesView() {
   const router = useRouter()
   const { isDeveloper, isLoading: roleLoading } = useRole()
   const { data: orgs, isLoading } = useOrganizations(isDeveloper)
-  const { data: zones = [] } = usePlatformZones(isDeveloper)
+  const { data: zones = [], isSuccess: zonesLoaded } = usePlatformZones(isDeveloper)
   const { create } = useOrganizationMutations()
   const [createOpen, setCreateOpen] = useState(false)
-  const [zoneFilter, setZoneFilter] = useState<string>(ALL_ZONES)
+  const [{ zoneKey: linkedZone }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
+  // A link may name a zone that is gone.
+  const zoneGone = typeof linkedZone === 'number' && zonesLoaded && !zones.some(zone => zone.id === linkedZone)
+  const zoneKey = zoneGone ? null : linkedZone
 
   if (!roleLoading && !isDeveloper) {
     return (
@@ -45,7 +51,7 @@ export function OrganizacionesView() {
   }
 
   const visible = (orgs ?? []).filter(org =>
-    zoneFilter === ALL_ZONES ? true : zoneFilter === NO_ZONE ? !org.zone : String(org.zone?.id) === zoneFilter,
+    zoneKey === null ? true : zoneKey === NO_ZONE ? !org.zone : org.zone?.id === zoneKey,
   )
 
   const createOrganization = (values: PrincipalFormValues) =>
@@ -93,8 +99,12 @@ export function OrganizacionesView() {
           size="sm"
           w={200}
           allowDeselect={false}
-          value={zoneFilter}
-          onChange={value => value !== null && setZoneFilter(value)}
+          value={zoneKey === null ? ALL_ZONES : String(zoneKey)}
+          onChange={value =>
+            setFilters({
+              zoneKey: value === null || value === ALL_ZONES ? null : value === NO_ZONE ? NO_ZONE : Number(value),
+            })
+          }
           data={[
             { value: ALL_ZONES, label: 'Todas' },
             ...zones.map(zone => ({ value: String(zone.id), label: zone.name })),

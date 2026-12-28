@@ -1,9 +1,10 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Group, Stack, Text, TextInput } from '@mantine/core'
 import type { CreateZoneRequest, Zone } from '@/types/api/hierarchy'
 import { CODE_HINT, isValidCode } from '../lib/producer-code'
+import { Modal } from './panel-modal'
 
 interface ZoneFormDialogProps {
   open: boolean

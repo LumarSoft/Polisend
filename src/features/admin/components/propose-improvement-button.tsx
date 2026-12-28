@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Lightbulb } from 'lucide-react'
-import { Button, Modal, Text, Tooltip } from '@mantine/core'
+import { Button, Text, Tooltip } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { ProposalForm } from './proposals-board'
+import { Modal } from './panel-modal'
 
 /**
  * "Proponer mejora" in the panel's top bar, on every screen. The board lives

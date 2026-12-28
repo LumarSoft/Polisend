@@ -3,19 +3,22 @@
 import { useState } from 'react'
 import { Eye, EyeOff, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { Badge, Button, Group, Modal, Text } from '@mantine/core'
+import { Badge, Button, Group, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { PlatformImprovement, PlatformImprovementFilter } from '@/types/api/improvements'
 import { guideScreenLabel } from '../lib/improvement-guides'
 import { usePlatformImprovementActions, usePlatformImprovements } from '../hooks/use-improvements'
 import { useLastPresent } from '../hooks/use-last-present'
-import { useListPage } from '../hooks/use-list-page'
+import { useListPage, useListPager } from '../hooks/use-list-page'
 import { useShownView } from '../hooks/use-shown-view'
 import { Crossfade, listState } from './crossfade'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementFormDialog } from './improvement-form-dialog'
 import { ListPagination } from './list-pagination'
 import { PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
+import { choice } from '../lib/address-params'
+import { useAddressFilters } from '../hooks/use-address'
 
 const PAGE_SIZE = 10
 
@@ -25,17 +28,25 @@ const FILTERS: { key: PlatformImprovementFilter; label: string }[] = [
   { key: 'published', label: 'Publicadas' },
 ]
 
+const ADDRESS_FILTERS = {
+  filter: choice(
+    'estado',
+    FILTERS.map(option => option.key),
+    'all',
+  ),
+}
+
 /** Lumar (OWNER) writes, previews and publishes the improvements the organizations read. */
 export function MejorasEditorView() {
-  const [filter, setFilter] = useState<PlatformImprovementFilter>('all')
-  const { page, goTo, reset, keepWithin, topRef } = useListPage()
+  const [{ filter }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
+  const page = useListPage()
   const {
     data: result,
     isLoading,
     isError,
     isPlaceholderData,
   } = usePlatformImprovements({ page, pageSize: PAGE_SIZE, filter })
-  keepWithin(result?.totalPages)
+  const { goTo, topRef } = useListPager(isPlaceholderData ? undefined : result?.totalPages)
   const shown = useShownView({ filter, page }, isPlaceholderData)
   const { update, remove } = usePlatformImprovementActions()
   const [editing, setEditing] = useState<PlatformImprovement | null>(null)
@@ -45,11 +56,6 @@ export function MejorasEditorView() {
 
   const visible = result?.data ?? []
   const drafts = result?.counts.drafts ?? 0
-
-  const chooseFilter = (next: PlatformImprovementFilter) => {
-    setFilter(next)
-    reset()
-  }
 
   const openForm = (improvement: PlatformImprovement | null) => {
     setEditing(improvement)
@@ -95,7 +101,7 @@ export function MejorasEditorView() {
             size="compact-sm"
             variant={filter === f.key ? 'light' : 'default'}
             aria-pressed={filter === f.key}
-            onClick={() => chooseFilter(f.key)}
+            onClick={() => setFilters({ filter: f.key })}
             fw={500}
             rightSection={<span className="font-mono tabular-nums opacity-70">{result?.counts[f.key] ?? 0}</span>}
           >

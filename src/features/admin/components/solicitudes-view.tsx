@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { ChevronRight, ClipboardList, Globe, Phone, Search } from 'lucide-react'
 import { Badge, Group, Paper, SegmentedControl, Select, Skeleton, Table, Text, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
@@ -11,6 +10,9 @@ import { ScopeFilter } from './scope-filter'
 import { SectionScopeFilter } from './section-scope-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
+import { useAddressFilters, useAddressParams, useSetAddress } from '../hooks/use-address'
+import { choice, optionalChoice, positiveInt } from '../lib/address-params'
+import { panelHistory } from '../lib/panel-history'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useRole } from '../hooks/use-role'
 import { useRecordPrefetch } from '../hooks/use-record-prefetch'
@@ -32,7 +34,7 @@ const STATUS_TABS: { value: StatusTab; label: string }[] = [
   { value: 'CLOSED', label: 'Cerradas' },
 ]
 
-/** The «all» option of the filters, which the state keeps as ''. */
+/** The «all» option of the filters, which the address leaves out. */
 const ALL = 'all'
 
 const PRODUCT_OPTIONS = [
@@ -123,22 +125,39 @@ function SolicitudTableRow({ item, onOpen }: { item: SolicitudListItem; onOpen: 
   )
 }
 
+const KINDS: SolicitudKind[] = ['cotizacion', 'lead']
+
+const ADDRESS_FILTERS = {
+  tab: choice(
+    'estado',
+    STATUS_TABS.map(option => option.value),
+    'todas',
+  ),
+  productType: optionalChoice('producto', Object.keys(PRODUCT_LABELS)),
+  // Not `kind`: a link to a request names it with `?kind=&id=`.
+  kind: optionalChoice('origen', KINDS),
+}
+
+/** The request open over the list, `?kind=lead&id=12`: requests are of two kinds, each with its own ids. */
+function useOpenRequest() {
+  const params = useAddressParams()
+  const setAddress = useSetAddress()
+  const kind = KINDS.find(value => value === params.get('kind'))
+  const id = positiveInt(params.get('id'))
+  return {
+    target: kind && id !== null ? { kind, id } : null,
+    open: (item: { kind: SolicitudKind; id: number }) => panelHistory.open({ kind: item.kind, id: String(item.id) }),
+    close: () => setAddress({ kind: null, id: null }),
+  }
+}
+
 export function SolicitudesView() {
-  const searchParams = useSearchParams()
-  const linkedKind = searchParams.get('kind')
-  const linkedId = Number(searchParams.get('id'))
-  const [tab, setTab] = useState<StatusTab>('todas')
-  const [productType, setProductType] = useState<string>('')
-  const [kind, setKind] = useState<SolicitudKind | ''>('')
+  const [{ tab, productType, kind }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput, 350)
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
-  const [target, setTarget] = useState<{ kind: SolicitudKind; id: number } | null>(() =>
-    (linkedKind === 'lead' || linkedKind === 'cotizacion') && Number.isInteger(linkedId) && linkedId > 0
-      ? { kind: linkedKind, id: linkedId }
-      : null,
-  )
+  const { target, open, close } = useOpenRequest()
 
   const status = tab === 'todas' ? undefined : tab
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
@@ -149,10 +168,7 @@ export function SolicitudesView() {
     isLoading,
     isError,
     isPlaceholderData,
-  } = useSolicitudes(
-    { status, productType: productType || undefined, kind: kind || undefined, search, ...scope, pageSize: 50 },
-    tenantEnabled,
-  )
+  } = useSolicitudes({ status, productType, kind, search, ...scope, pageSize: 50 }, tenantEnabled)
 
   const shown = useShownView({ tab, productType, kind, scope }, isPlaceholderData)
 
@@ -186,7 +202,7 @@ export function SolicitudesView() {
             <SegmentedControl
               size="sm"
               value={tab}
-              onChange={value => setTab(value as StatusTab)}
+              onChange={value => setFilters({ tab: value as StatusTab })}
               data={STATUS_TABS}
               classNames={{ label: 'max-[359px]:px-1' }}
               className="lg:shrink-0"
@@ -204,7 +220,7 @@ export function SolicitudesView() {
               <Select
                 size="sm"
                 value={productType || ALL}
-                onChange={value => setProductType(!value || value === ALL ? '' : value)}
+                onChange={value => setFilters({ productType: !value || value === ALL ? undefined : value })}
                 data={PRODUCT_OPTIONS}
                 allowDeselect={false}
                 className="sm:w-48"
@@ -212,7 +228,7 @@ export function SolicitudesView() {
               <Select
                 size="sm"
                 value={kind || ALL}
-                onChange={value => setKind(!value || value === ALL ? '' : (value as SolicitudKind))}
+                onChange={value => setFilters({ kind: KINDS.find(item => item === value) })}
                 data={KIND_OPTIONS}
                 allowDeselect={false}
                 className="sm:w-44"
@@ -279,11 +295,7 @@ export function SolicitudesView() {
                             </Table.Tr>
                           ))
                         : items.map(item => (
-                            <SolicitudTableRow
-                              key={`${item.kind}-${item.id}`}
-                              item={item}
-                              onOpen={i => setTarget({ kind: i.kind, id: i.id })}
-                            />
+                            <SolicitudTableRow key={`${item.kind}-${item.id}`} item={item} onOpen={open} />
                           ))}
                     </Table.Tbody>
                   </Table>
@@ -297,7 +309,7 @@ export function SolicitudesView() {
       <SolicitudDialog
         target={target}
         known={items.find(item => item.kind === target?.kind && item.id === target.id)}
-        onClose={() => setTarget(null)}
+        onClose={close}
       />
     </PageContainer>
   )

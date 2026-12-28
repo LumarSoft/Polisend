@@ -11,13 +11,15 @@ import {
   type PlatformProposalFilter,
   type ProposalStatus,
 } from '@/types/api/improvements'
-import { useListPage } from '../hooks/use-list-page'
+import { useListPage, useListPager } from '../hooks/use-list-page'
 import { usePlatformProposals, useUpdateProposal } from '../hooks/use-proposals'
 import { useShownView } from '../hooks/use-shown-view'
 import { Crossfade, listState } from './crossfade'
 import { ListPagination } from './list-pagination'
 import { ProposalCard } from './proposal-card'
 import { PanelState } from './panel-ui'
+import { choice } from '../lib/address-params'
+import { useAddressFilters } from '../hooks/use-address'
 
 const PAGE_SIZE = 10
 
@@ -65,25 +67,22 @@ function ProposalAnswer({ proposal }: { proposal: PlatformProposal }) {
   )
 }
 
+const ADDRESS_FILTERS = { filter: choice<PlatformProposalFilter>('ver', ['open', 'all'], 'open') }
+
 /** Lumar (OWNER): every organization's proposals, to answer and move through the statuses. */
 export function PlatformProposalsView() {
-  const [filter, setFilter] = useState<PlatformProposalFilter>('open')
-  const { page, goTo, reset, keepWithin, topRef } = useListPage()
+  const [{ filter }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
+  const page = useListPage()
   const {
     data: result,
     isLoading,
     isError,
     isPlaceholderData,
   } = usePlatformProposals({ page, pageSize: PAGE_SIZE, filter })
-  keepWithin(result?.totalPages)
+  const { goTo, topRef } = useListPager(isPlaceholderData ? undefined : result?.totalPages)
   const shown = useShownView({ filter, page }, isPlaceholderData)
 
   const visible = result?.data ?? []
-
-  const chooseFilter = (next: PlatformProposalFilter) => {
-    setFilter(next)
-    reset()
-  }
 
   return (
     <div ref={topRef} className="flex scroll-mt-20 flex-col gap-3">
@@ -102,7 +101,7 @@ export function PlatformProposalsView() {
             size="compact-sm"
             variant={filter === chip.key ? 'light' : 'default'}
             aria-pressed={filter === chip.key}
-            onClick={() => chooseFilter(chip.key)}
+            onClick={() => setFilters({ filter: chip.key })}
             fw={500}
             rightSection={<span className="font-mono tabular-nums opacity-70">{chip.count}</span>}
           >

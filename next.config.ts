@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
+    // The landing and the panel have a root layout each: a 404 of neither needs a document of its own.
+    globalNotFound: true,
     // Every production build starts from scratch. From the previous build's cache, three deploys went out with the new
     // code and the old panel.css: Tailwind's loader keeps the first text it gets for a stylesheet, and the cache seems to
     // hand it the one it remembers before the one on disk. It costs a few seconds per deploy.

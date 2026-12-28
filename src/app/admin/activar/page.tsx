@@ -4,7 +4,7 @@ import { ActivateAccountView } from '@/features/admin/components/activate-accoun
 // Public: outside the (panel) group, so the panel's session gate never runs here, like /admin/login. The link's
 // token must not leak to other sites (next.config.ts also sends Referrer-Policy: no-referrer for this path).
 export const metadata: Metadata = {
-  title: 'Elegí tu contraseña · Polisend',
+  title: 'Elegí tu contraseña',
   referrer: 'no-referrer',
 }
 

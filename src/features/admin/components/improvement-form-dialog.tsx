@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { Button, Group, Modal, Select, Text, TextInput, Textarea } from '@mantine/core'
+import { Button, Group, Select, Text, TextInput, Textarea } from '@mantine/core'
 import {
   IMPROVEMENT_AREAS,
   IMPROVEMENT_AREA_LABEL,
@@ -16,6 +16,7 @@ import { useOrganizations } from '../hooks/use-organizations'
 import { ImprovementCard } from './improvement-card'
 import { ImprovementGuideFields, ImprovementGuidePreview } from './improvement-guide-fields'
 import { PanelState } from './panel-ui'
+import { Modal } from './panel-modal'
 
 interface ImprovementFormDialogProps {
   /** Null = new improvement. */

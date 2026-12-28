@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useSearchParams } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { setUrlParams } from '../hooks/use-panel-link'
+import { setUrlParams } from '../lib/panel-history'
 
 /** How long to wait for the section to show up and settle (a tab, a sheet, data loading). */
 const FIND_FOR_MS = 8000

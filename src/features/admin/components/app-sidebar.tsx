@@ -10,7 +10,7 @@ import {
   type SVGProps,
 } from 'react'
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   AdjustmentsHorizontalIcon,
@@ -56,6 +56,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '../context/auth-context'
 import { usePanelBrand } from '../hooks/use-panel-brand'
 import { OrgMark } from './org-mark'
+import { useBackLayer } from '../hooks/use-back-layer'
 import { useProfile } from '../hooks/use-profile'
 import { useNovedadesStats } from '../hooks/use-novedades-stats'
 import { useInboxConversations } from '../hooks/use-inbox-conversations'
@@ -68,6 +69,7 @@ import { useTaskStats } from '../hooks/use-tasks'
 import { useIntegrationStatus } from '../hooks/use-integration-status'
 import { failingNames } from '../lib/integration-status'
 import { CAMPAIGN_PAGES, campaignHref } from '../lib/campaign-pages'
+import { panelHistory } from '../lib/panel-history'
 import { ROLES, roleLabel } from '../lib/roles'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { useRole } from '../hooks/use-role'
@@ -365,6 +367,7 @@ function NavRow({
   iconsOnly: boolean
 }) {
   const { isMobile, setOpenMobile } = useSidebar()
+  const router = useRouter()
   const Icon = item.icon
   return (
     <Tooltip label={item.label} position="right" offset={10} disabled={!iconsOnly} openDelay={150}>
@@ -376,6 +379,13 @@ function NavRow({
         aria-label={iconsOnly ? item.label : undefined}
         // On a phone the menu covers the page it opens.
         onClick={() => isMobile && setOpenMobile(false)}
+        // Back to a screen as it was left, with its tab and its filters. From the screen itself, it starts over.
+        onNavigate={event => {
+          const left = panelHistory.leftAt(item.href)
+          if (left === item.href || window.location.pathname === item.href) return
+          event.preventDefault()
+          router.push(left)
+        }}
         className={cn(
           'group/row relative isolate flex h-[30px] items-center gap-2.5 rounded-md text-[13px] text-sidebar-foreground/70 transition-colors outline-none touch:h-[44px] touch:gap-3 touch:text-[16px]',
           'hover:bg-sidebar-accent/60 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ember-ring',
@@ -629,8 +639,10 @@ export function AppSidebar() {
     saveOpenGroups({ ...openGroups, [key]: !openGroups[key] })
   }
 
-  const { state, isMobile } = useSidebar()
+  const { state, isMobile, openMobile, setOpenMobile } = useSidebar()
   const iconsOnly = state === 'collapsed' && !isMobile
+  // On a phone the menu covers the screen: Back puts it away.
+  useBackLayer(isMobile && openMobile, () => setOpenMobile(false))
   const magnify = useMagnify()
 
   return (

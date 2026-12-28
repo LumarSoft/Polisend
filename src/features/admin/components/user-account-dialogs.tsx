@@ -1,7 +1,7 @@
 'use client'
 
 import { toast } from 'sonner'
-import { Button, Group, Loader, Modal, Text } from '@mantine/core'
+import { Button, Group, Loader, Text } from '@mantine/core'
 import type { NetworkUser } from '@/types/api/hierarchy'
 import { useNetworkUserActions } from '../hooks/use-hierarchy'
 import { useLastPresent } from '../hooks/use-last-present'
@@ -9,6 +9,7 @@ import { useRole } from '../hooks/use-role'
 import { apiErrorMessage } from '../lib/api-error-message'
 import { roleLabel } from '../lib/roles'
 import { shownRole } from '../lib/network-users'
+import { Modal } from './panel-modal'
 
 interface TargetDialogProps {
   user: NetworkUser | null

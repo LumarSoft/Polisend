@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowRightLeft, Info, MailCheck, Send, ShieldOff } from 'lucide-react'
 import { toast } from 'sonner'
-import { Alert, Button, Group, Loader, Modal, Text } from '@mantine/core'
+import { Alert, Button, Group, Loader, Text } from '@mantine/core'
 import type { NetworkUser, NetworkUserRole } from '@/types/api/hierarchy'
 import type { ZoneKey } from '../lib/network'
 import { useNetworkUserForm, type NetworkUserFormState, type SavedResult } from '../hooks/use-network-user-form'
@@ -23,6 +23,7 @@ import type { AccountAccessAction } from '../hooks/use-account-access'
 import { AccountAccessDialog } from './account-access-dialog'
 import { PanelState } from './panel-ui'
 import { UserDataFields } from './user-data-fields'
+import { Modal } from './panel-modal'
 
 interface UserFormDialogProps {
   /** Null = "Nuevo usuario". */

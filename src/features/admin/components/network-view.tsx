@@ -19,6 +19,7 @@ import { PrincipalFormDialog, type PrincipalFormValues } from './principal-form-
 import { ZoneFormDialog } from './zone-form-dialog'
 import { Crossfade } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
+import { useNetworkListFilter } from '../hooks/use-network-list-filter'
 
 /** A block of "Mi red": one of the Owner's zones, or its own principal when it is in none of them. */
 interface NetworkGroup {
@@ -79,7 +80,7 @@ export function NetworkView() {
   const { createZone, updateZone, removeZone } = useZoneActions()
   const { createPrincipal } = usePrincipalActions()
 
-  const [filter, setFilter] = useState<NetworkListFilterValue>(EMPTY_NETWORK_FILTER)
+  const [filter, setFilter] = useNetworkListFilter()
   const [zoneDialog, setZoneDialog] = useState<{ zone: Zone | null } | null>(null)
   const [principalDialog, setPrincipalDialog] = useState<{ zoneId: number | null } | null>(null)
   const [zoneToDelete, setZoneToDelete] = useState<NetworkTreeZone | null>(null)

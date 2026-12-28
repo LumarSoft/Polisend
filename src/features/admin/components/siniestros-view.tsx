@@ -32,13 +32,13 @@ import { EstadoBadge, formatOccurredDate, tipoLabel } from '../lib/siniestros-ui
 import { useAdminSiniestros } from '../hooks/use-admin-siniestros'
 import { useAdminSiniestrosStats } from '../hooks/use-admin-siniestros-stats'
 import { SiniestroSheet } from './siniestro-sheet'
-import type { ScopeFilterValue } from './scope-filter'
 import { SectionScopeFilter } from './section-scope-filter'
 import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
-import { useLinkedId } from '../hooks/use-panel-link'
+import { useAddressFilters, useAddressRecord, useLastPage } from '../hooks/use-address'
 import { useRecordPrefetch } from '../hooks/use-record-prefetch'
+import { PAGE_PARAM, choice } from '../lib/address-params'
 import { openShared } from '../lib/shared-element'
 import { ClaimCoverageBadge } from './claim-coverage-banner'
 import { Crossfade, listState } from './crossfade'
@@ -198,30 +198,28 @@ function filterCount(
   }
 }
 
+const ADDRESS_FILTERS = {
+  filter: choice(
+    'estado',
+    FILTERS.map(option => option.value),
+    'pending',
+  ),
+  page: PAGE_PARAM,
+}
+
 // ─── Main view ────────────────────────────────────────────────────────────────
 
 export function SiniestrosView() {
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput, 350)
-  const [filter, setFilter] = useState<SiniestroEstadoFilter>('pending')
+  const [{ filter, page }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
-  const [page, setPage] = useState(1)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  // ?siniestro=ID (the assistant's links) opens that claim.
-  const clearLinkedClaim = useLinkedId('siniestro', setSelectedId)
+  const claim = useAddressRecord('siniestro')
 
   const handleSearch = (value: string) => {
     setSearchInput(value)
-    setPage(1)
-  }
-  const handleFilter = (value: SiniestroEstadoFilter) => {
-    setFilter(value)
-    setPage(1)
-  }
-  const handleScope = (value: ScopeFilterValue) => {
-    setScope(value)
-    setPage(1)
+    setFilters({ page: 1 })
   }
 
   // Nothing loads while an Owner's zone change left it without a principal (RequirePrincipal shows why).
@@ -232,6 +230,7 @@ export function SiniestrosView() {
   )
   const { data: stats } = useAdminSiniestrosStats(tenantEnabled)
   const shown = useShownView({ filter, scope, page }, isPlaceholderData)
+  useLastPage(page, isPlaceholderData ? undefined : data?.totalPages, next => setFilters({ page: next }))
 
   const rows = data?.data ?? []
   const total = data?.total ?? 0
@@ -247,7 +246,7 @@ export function SiniestrosView() {
         description="Seguí las denuncias de tu cartera, cargá el número de compañía y actualizá su estado."
         actions={
           <div className="flex w-full max-w-md flex-wrap items-center gap-2">
-            <SectionScopeFilter value={scope} onChange={handleScope} className="shrink-0" />
+            <SectionScopeFilter value={scope} onChange={setScope} className="shrink-0" />
             {tenantEnabled && (
               <TextInput
                 size="sm"
@@ -290,7 +289,7 @@ export function SiniestrosView() {
                 size="compact-sm"
                 variant={active ? 'light' : 'default'}
                 aria-pressed={active}
-                onClick={() => handleFilter(option.value)}
+                onClick={() => setFilters({ filter: option.value })}
                 fw={500}
                 rightSection={
                   <span className="font-mono font-semibold tabular-nums">{filterCount(stats, option.value)}</span>
@@ -376,7 +375,7 @@ export function SiniestrosView() {
                         <SiniestroRow
                           key={siniestro.id}
                           siniestro={siniestro}
-                          onSelect={() => setSelectedId(siniestro.id)}
+                          onSelect={() => claim.open(siniestro.id)}
                         />
                       ))}
                   </Table.Tbody>
@@ -403,7 +402,7 @@ export function SiniestrosView() {
                     size="xs"
                     variant="default"
                     disabled={page <= 1}
-                    onClick={() => setPage(p => Math.max(1, p - 1))}
+                    onClick={() => setFilters({ page: page - 1 })}
                     leftSection={<ChevronLeft className="size-4" />}
                   >
                     Anterior
@@ -417,7 +416,7 @@ export function SiniestrosView() {
                     size="xs"
                     variant="default"
                     disabled={page >= totalPages}
-                    onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                    onClick={() => setFilters({ page: page + 1 })}
                     rightSection={<ChevronRight className="size-4" />}
                   >
                     Siguiente
@@ -430,12 +429,9 @@ export function SiniestrosView() {
       </RequirePrincipal>
 
       <SiniestroSheet
-        siniestroId={selectedId}
-        known={rows.find(siniestro => siniestro.id === selectedId)}
-        onClose={() => {
-          setSelectedId(null)
-          clearLinkedClaim()
-        }}
+        siniestroId={claim.id}
+        known={rows.find(siniestro => siniestro.id === claim.id)}
+        onClose={claim.close}
       />
     </PageContainer>
   )

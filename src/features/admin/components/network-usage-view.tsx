@@ -26,9 +26,13 @@ import { numberLabel } from '../lib/number-label'
 import { tokens } from '../lib/tokens'
 import { PlanSelect } from './billing-number-parts'
 import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, TokensHint } from './billing-ui'
-import { EMPTY_NETWORK_FILTER, NetworkFilter, type NetworkListFilterValue } from './network-filter'
+import { NetworkFilter, type NetworkListFilterValue } from './network-filter'
 import { Crossfade, listState } from './crossfade'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
+import { choice, flag } from '../lib/address-params'
+import { useAddressFilters } from '../hooks/use-address'
+import { useMonthFilter } from '../hooks/use-month-filter'
+import { useNetworkListFilter } from '../hooks/use-network-list-filter'
 
 interface UsageGroup {
   key: ZoneKey
@@ -81,6 +85,16 @@ const STATE_OPTIONS: Array<{ value: UsageState; label: string }> = [
   { value: 'pausado', label: 'Asistente pausado' },
   { value: 'sin-consumo', label: 'Sin consumo' },
 ]
+
+const ADDRESS_FILTERS = {
+  state: choice(
+    'estado',
+    STATE_OPTIONS.map(option => option.value),
+    'todos',
+  ),
+  // The principals without a number (a zone's productores, offices without a line yet) only on request.
+  showEmpty: flag('sin-numeros'),
+}
 
 function matchesState(row: NetworkUsageNumber, state: UsageState): boolean {
   if (state === 'con-consumo') return row.consumedMessages > 0
@@ -370,12 +384,10 @@ function PrincipalRows({
 /** `billing`: the Owner's Administración › Facturación, the same tokens under its own title. */
 export function NetworkUsageView({ variant = 'usage' }: { variant?: 'usage' | 'billing' }) {
   const { isOwner, isDeveloper, isLoading: roleLoading } = useRole()
-  const [period, setPeriod] = useState(thisMonth)
-  const [filter, setFilter] = useState<NetworkListFilterValue>(EMPTY_NETWORK_FILTER)
+  const [period, setPeriod] = useMonthFilter()
+  const [filter, setFilter] = useNetworkListFilter()
   const [search, setSearch] = useState('')
-  const [state, setState] = useState<UsageState>('todos')
-  // The principals without a number (a zone's productores, offices without a line yet) only on request.
-  const [showEmpty, setShowEmpty] = useState(false)
+  const [{ state, showEmpty }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const { data, isLoading, isError } = useNetworkUsage(period, isOwner)
   // The Productor level: a number belongs to the productor it is billed to (its responsible code).
   const { data: principals = [] } = useHierarchyPrincipals(isOwner)
@@ -433,7 +445,7 @@ export function NetworkUsageView({ variant = 'usage' }: { variant?: 'usage' | 'b
           placeholder="Todos los números"
           value={state}
           data={STATE_OPTIONS}
-          onChange={raw => raw && setState(raw as UsageState)}
+          onChange={raw => raw && setFilters({ state: raw as UsageState })}
           allowDeselect={false}
           size="sm"
           w={256}
@@ -441,7 +453,7 @@ export function NetworkUsageView({ variant = 'usage' }: { variant?: 'usage' | 'b
         <Checkbox
           size="xs"
           checked={showEmpty}
-          onChange={event => setShowEmpty(event.currentTarget.checked)}
+          onChange={event => setFilters({ showEmpty: event.currentTarget.checked })}
           label="Mostrar principales sin números"
         />
       </Group>

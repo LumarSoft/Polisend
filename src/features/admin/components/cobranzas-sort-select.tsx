@@ -2,9 +2,10 @@ import type { ReactNode } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button, Group, Select, Text } from '@mantine/core'
 import type { CobranzaSort } from '@/types/api/cobranzas'
+import { choice } from '../lib/address-params'
 
-/** What both cobranzas worklists open with: what fell due last on top. */
-export const DEFAULT_COBRANZA_SORT: CobranzaSort = 'recent'
+/** The order of both cobranzas worklists, in the address. They open with what fell due last on top. */
+export const COBRANZA_SORT_PARAM = choice<CobranzaSort>('orden', ['recent', 'oldest'], 'recent')
 
 const SORTS: { value: CobranzaSort; label: string }[] = [
   { value: 'recent', label: 'Vencidas hace poco' },

@@ -2,21 +2,22 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
 import { Network, Plus, Search, ShieldCheck, Sparkles, Users } from 'lucide-react'
-import { Button, Checkbox, Group, Modal, Tabs, Text, TextInput } from '@mantine/core'
+import { Button, Checkbox, Group, Tabs, Text, TextInput } from '@mantine/core'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { HierarchyPrincipal, NetworkUser, NetworkUserRole, NetworkUsersQuery } from '@/types/api/hierarchy'
 import type { AccountAccessAction } from '../hooks/use-account-access'
 import { useGuidedOnboarding, type GuidedPrincipal } from '../hooks/use-guided-onboarding'
 import { useHierarchyPrincipals, useNetworkTree, useNetworkUsers } from '../hooks/use-hierarchy'
-import { setUrlParams, useLinkedId, useUrlTab } from '../hooks/use-panel-link'
+import { useAddressFilters, useAddressParams, useSetAddress, useUrlTab } from '../hooks/use-address'
+import { useNetworkListFilter } from '../hooks/use-network-list-filter'
 import { useProfile } from '../hooks/use-profile'
 import { useRole } from '../hooks/use-role'
 import { useShownView } from '../hooks/use-shown-view'
 import { useSupport } from '../context/support-context'
 import { NO_ZONE, zoneKeyOf } from '../lib/network'
-import { USERS_GROUP_PARAM, USERS_NEW_PARAM, USERS_NEW_SUPERADMIN, USERS_PRINCIPAL_PARAM } from '../lib/network-links'
+import { USERS_NEW_PARAM, USERS_NEW_SUPERADMIN } from '../lib/network-links'
+import { choice, flag, optionalChoice } from '../lib/address-params'
 import {
   isManagedUser,
   isReadOnlyUser,
@@ -29,7 +30,7 @@ import {
 import { ROLES, roleLabel } from '../lib/roles'
 import { AccountAccessDialog } from './account-access-dialog'
 import { BranchOnboardingDialog } from './branch-onboarding-dialog'
-import { EMPTY_NETWORK_FILTER, NetworkFilter, type NetworkListFilterValue } from './network-filter'
+import { NetworkFilter, type NetworkListFilterValue } from './network-filter'
 import { NetworkUsersTable } from './network-users-table'
 import { Crossfade } from './crossfade'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
@@ -38,6 +39,7 @@ import { OptionSelect, type SelectOption } from './user-access-fields'
 import { DeleteUserDialog } from './user-account-dialogs'
 import { UserFormDialog } from './user-form-dialog'
 import { TabsList } from './tabs-list'
+import { Modal } from './panel-modal'
 
 const ALL = 'all'
 const TABS = ['usuarios', 'productores'] as const
@@ -56,6 +58,13 @@ const TWO_FACTOR_OPTIONS: Array<{ value: TwoFactorFilter; label: string }> = [
   { value: 'con', label: 'Con dos pasos' },
   { value: 'sin', label: 'Sin dos pasos' },
 ]
+
+const ADDRESS_FILTERS = {
+  role: optionalChoice<NetworkUserRole>('rol', [ROLES.superAdmin, ROLES.admin]),
+  twoFactor: choice<TwoFactorFilter>('dos-pasos', [ALL, 'con', 'sin'], ALL),
+  // The Owner's read-only rows (Lumarsoft, the other Owners of its zones) only on request: they are not its network.
+  showReadOnly: flag('solo-lectura'),
+}
 
 /**
  * By zone, heading (the principal, or the groups of a zone's productores), role (SuperAdmin first) and name: the table
@@ -174,35 +183,18 @@ function UsersScreen() {
   const guided = useGuidedOnboarding()
   const [tab, setTab] = useUrlTab(TABS, 'usuarios')
 
-  const [filter, setFilter] = useState<NetworkListFilterValue>(EMPTY_NETWORK_FILTER)
-  const [role, setRole] = useState<NetworkUserRole | null>(null)
-  const [twoFactor, setTwoFactor] = useState<TwoFactorFilter>(ALL)
-  // The Owner's read-only rows (Lumarsoft, the other Owners of its zones) only on request: they are not its network.
-  const [showReadOnly, setShowReadOnly] = useState(false)
+  // `?principal=<id>` (Mi red's "Ver usuarios", an organization's detail) preselects the principal, and `&grupo=<id>`
+  // one of its groups (a zone's principal).
+  const [filter, setFilter] = useNetworkListFilter()
+  const [{ role, twoFactor, showReadOnly }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const [searchInput, setSearchInput] = useState('')
   const search = useDebouncedValue(searchInput.trim(), 300)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<NetworkUser | null>(null)
-  /** The role "Nuevo usuario" starts with when a link asked for one (`&nuevo=superadmin`). */
-  const [linkedRole, setLinkedRole] = useState<NetworkUserRole | undefined>(undefined)
-  const params = useSearchParams()
-  // `?principal=<id>` (Mi red's "Ver usuarios", an organization's detail) preselects the principal, and `&grupo=<id>`
-  // one of its groups (a zone's principal); with `&nuevo=superadmin` (Mi red's «Sin SuperAdmin · crear uno») it also
-  // opens "Nuevo usuario" as its SuperAdmin.
-  const clearPrincipalLink = useLinkedId(USERS_PRINCIPAL_PARAM, id => {
-    const groupId = Number(params.get(USERS_GROUP_PARAM))
-    setFilter({ zoneKey: null, principalId: id, groupId: groupId > 0 ? groupId : null, producerCodeId: null })
-    if (params.get(USERS_NEW_PARAM) === USERS_NEW_SUPERADMIN) {
-      setEditing(null)
-      setLinkedRole(ROLES.superAdmin)
-      setFormOpen(true)
-    }
-  })
-  const changeFilter = (next: NetworkListFilterValue) => {
-    setFilter(next)
-    clearPrincipalLink()
-    if (params.get(USERS_GROUP_PARAM)) setUrlParams({ [USERS_GROUP_PARAM]: null })
-  }
+  const setAddress = useSetAddress()
+  // With `&nuevo=superadmin` (Mi red's «Sin SuperAdmin · crear uno») the link also opens "Nuevo usuario" as the
+  // principal's SuperAdmin.
+  const linkedNew = useAddressParams().get(USERS_NEW_PARAM) === USERS_NEW_SUPERADMIN
 
   const filtered = filter.zoneKey !== null || filter.principalId !== null || filter.producerCodeId !== null
   // An Owner's read-only rows (Lumarsoft, the other Owners of its zones) have no principal, zone, codes or managed
@@ -251,16 +243,12 @@ function UsersScreen() {
 
   const openCreate = () => {
     setEditing(null)
-    setLinkedRole(undefined)
     setFormOpen(true)
   }
 
   const changeFormOpen = (open: boolean) => {
     setFormOpen(open)
-    if (!open && linkedRole) {
-      setLinkedRole(undefined)
-      setUrlParams({ [USERS_NEW_PARAM]: null })
-    }
+    if (!open) setAddress({ [USERS_NEW_PARAM]: null })
   }
 
   const startGuided = () => {
@@ -356,11 +344,11 @@ function UsersScreen() {
                       hint: code.holderName ?? undefined,
                     })),
                   ]}
-                  onChange={raw => changeFilter({ ...filter, producerCodeId: raw === ALL ? null : Number(raw) })}
+                  onChange={raw => setFilter({ ...filter, producerCodeId: raw === ALL ? null : Number(raw) })}
                   className="w-64"
                 />
               ) : (
-                <NetworkFilter mode="network" value={filter} onChange={changeFilter} expandGroups />
+                <NetworkFilter mode="network" value={filter} onChange={setFilter} expandGroups />
               )}
               <OptionSelect
                 inline
@@ -368,7 +356,7 @@ function UsersScreen() {
                 placeholder="Todos los roles"
                 value={role ?? ALL}
                 options={ROLE_OPTIONS}
-                onChange={raw => setRole(raw === ALL ? null : (raw as NetworkUserRole))}
+                onChange={raw => setFilters({ role: raw === ALL ? undefined : (raw as NetworkUserRole) })}
                 className="w-48"
               />
               <OptionSelect
@@ -377,7 +365,7 @@ function UsersScreen() {
                 placeholder="Todos"
                 value={twoFactor}
                 options={TWO_FACTOR_OPTIONS}
-                onChange={raw => setTwoFactor(raw as TwoFactorFilter)}
+                onChange={raw => setFilters({ twoFactor: raw as TwoFactorFilter })}
                 className="w-52"
               />
               <TextInput
@@ -395,7 +383,7 @@ function UsersScreen() {
                 size="xs"
                 mb="sm"
                 checked={showReadOnly}
-                onChange={event => setShowReadOnly(event.currentTarget.checked)}
+                onChange={event => setFilters({ showReadOnly: event.currentTarget.checked })}
                 label="Mostrar también las cuentas de Lumarsoft y de los otros Owner de tus zonas"
                 classNames={{ label: 'text-[13px] text-ink-3' }}
               />
@@ -427,11 +415,11 @@ function UsersScreen() {
 
       <UserFormDialog
         user={editing}
-        open={formOpen}
+        open={formOpen || linkedNew}
         onOpenChange={changeFormOpen}
         defaultPrincipalId={filter.principalId}
         defaultZoneKey={filter.zoneKey}
-        defaultRole={linkedRole}
+        defaultRole={linkedNew ? ROLES.superAdmin : undefined}
         onEditCodes={isSuperAdmin ? () => setTab('productores') : undefined}
       />
       <DeleteUserDialog user={deleteTarget} onClose={() => setDeleteTarget(null)} />

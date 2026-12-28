@@ -7,7 +7,6 @@ import {
   Button,
   Checkbox,
   Group,
-  Modal,
   Paper,
   ScrollArea,
   Select,
@@ -29,6 +28,7 @@ import { isManagedUser } from '../lib/network-users'
 import { roleLabel } from '../lib/roles'
 import { Crossfade } from './crossfade'
 import { TabsList } from './tabs-list'
+import { Modal } from './panel-modal'
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 

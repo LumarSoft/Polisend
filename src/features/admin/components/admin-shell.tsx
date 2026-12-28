@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, ViewTransition, useEffect, type ReactNode } from 'react'
+import { Suspense, ViewTransition, useEffect, useRef, type ReactNode } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
@@ -11,8 +11,6 @@ import { useActingPrincipal } from '../context/acting-principal-context'
 import { useAuth } from '../context/auth-context'
 import { useRole } from '../hooks/use-role'
 import { useLeaveGuard } from '../hooks/use-leave-guard'
-import { SAME_SCREEN } from '../hooks/use-panel-link'
-import { useScreenTop } from '../hooks/use-screen-top'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import {
   DEVELOPER_PATHS,
@@ -21,7 +19,9 @@ import {
   SCREENS_WITH_NETWORK_FILTER,
   matchesPath,
 } from '../lib/panel-areas'
-import { CAMPAIGN_PAGES, campaignHref } from '../lib/campaign-pages'
+import { SAME_SCREEN } from '../lib/panel-history'
+import { screenTitle } from '../lib/screen-titles'
+import { AddressSync } from './address-sync'
 import { AppSidebar } from './app-sidebar'
 import { AssistantFab, AssistantLauncher } from './assistant-launcher'
 import { ImprovementAnnouncement } from './improvement-announcement'
@@ -34,34 +34,6 @@ import { SectionFocus } from './section-focus'
 import { SupportBanner } from './support-banner'
 import { DemoTour } from '../demo-tour/demo-tour'
 import { useDemoTour } from '../demo-tour/demo-tour-store'
-
-const TITLES: Record<string, string> = {
-  '/admin': 'Inicio',
-  '/admin/metricas': 'Métricas',
-  '/admin/balance': 'Balance mensual',
-  '/admin/novedades': 'Asuntos pendientes',
-  '/admin/tareas': 'Tareas',
-  '/admin/solicitudes': 'Solicitudes de cotización',
-  '/admin/asegurados': 'Asegurados',
-  '/admin/siniestros': 'Siniestros',
-  '/admin/cobranzas': 'Cobranzas',
-  '/admin/rechazos': 'Rechazos',
-  '/admin/inbox': 'Whatsapp',
-  '/admin/usuarios': 'Usuarios',
-  '/admin/numeros': 'Números',
-  '/admin/facturacion': 'Facturación',
-  '/admin/funciones': 'Funciones por plan',
-  '/admin/plantillas': 'Plantillas',
-  '/admin/organizaciones': 'Organizaciones',
-  '/admin/configuracion': 'Configuración',
-  '/admin/mejoras': 'Mejoras',
-  '/admin/status': 'Status',
-  '/admin/owners': 'Owners y zonas',
-  '/admin/red': 'Mi red',
-  '/admin/red/consumo': 'Consumo de la red',
-  '/admin/cuenta': 'Mi cuenta',
-  ...Object.fromEntries(CAMPAIGN_PAGES.map(page => [campaignHref(page), page.label])),
-}
 
 function ShellLoading() {
   return (
@@ -79,7 +51,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { hasPrincipal, zone } = useActingPrincipal()
   const tenant = useTenantQueriesEnabled()
   const demo = useDemoTour()
-  const scrollerRef = useScreenTop(pathname)
+  const scrollerRef = useRef<HTMLElement>(null)
   useLeaveGuard()
   // A pasted cartera URL: the Developer never enters one.
   const developerOutside = isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)
@@ -103,8 +75,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return <ShellLoading />
   }
 
-  const title =
-    TITLES[pathname] ?? (pathname.startsWith('/admin/organizaciones/') ? 'Organización' : undefined) ?? 'Panel'
+  const title = screenTitle(pathname)
   // The Whatsapp section fills the whole screen, like WhatsApp Web, and carries
   // the menu button in its own header.
   const fullScreen = pathname === '/admin/inbox'
@@ -166,6 +137,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           {/* ?seccion= of a link: the exact section lights up once it shows. */}
           <Suspense fallback={null}>
             <SectionFocus />
+          </Suspense>
+          <Suspense fallback={null}>
+            <AddressSync scroller={scrollerRef} />
           </Suspense>
         </SidebarProvider>
       </AssistantProvider>

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { Bot, Power, PowerOff } from 'lucide-react'
 import { toast } from 'sonner'
-import { Alert, Badge, Button, Group, Modal, Paper, Select, Text, TextInput } from '@mantine/core'
+import { Alert, Badge, Button, Group, Paper, Select, Text, TextInput } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import { WEEKDAY_LABEL } from '@/types/api/business-hours'
@@ -29,6 +29,7 @@ import { NumberClosures } from './number-closures'
 import { NumberOpportunityAlerts } from './number-opportunity-alerts'
 import { NumberTransferFields } from './number-transfer-fields'
 import { WeeklyScheduleFields } from './weekly-schedule-fields'
+import { Modal } from './panel-modal'
 
 /**
  * Marks a confirmation opened over the number's drawer: Mantine sends Escape to every open overlay, so the drawer
