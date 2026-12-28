@@ -33,7 +33,7 @@ const STATUS_OPTIONS = (Object.keys(TASK_STATUS_LABEL) as TaskStatus[]).map(stat
 }))
 
 export function TaskCard({ task, isNew, unseenByAssignee, canDelete, onEdit, onDelete }: Props) {
-  const { update, comment } = useTaskActions()
+  const { setStatus, comment } = useTaskActions()
   const [showComments, setShowComments] = useState(isNew && task.comments.length > 0)
   const [reply, setReply] = useState('')
   const done = task.status === 'DONE'
@@ -41,18 +41,6 @@ export function TaskCard({ task, isNew, unseenByAssignee, canDelete, onEdit, onD
   const lastComment = task.comments.at(-1)
   const replyFromOthers = lastComment !== undefined && lastComment.user.id !== task.assignedTo.id
   const due = task.dueDate && !done ? dueLabel(task.dueDate) : null
-
-  function setStatus(status: TaskStatus) {
-    update.mutate(
-      { id: task.id, data: { status } },
-      {
-        onSuccess: () => {
-          if (status === 'DONE') toast.success('Tarea hecha')
-        },
-        onError: () => toast.error('No se pudo cambiar el estado'),
-      },
-    )
-  }
 
   function sendReply() {
     const body = reply.trim()
@@ -69,8 +57,7 @@ export function TaskCard({ task, isNew, unseenByAssignee, canDelete, onEdit, onD
   return (
     <li className={cn('flex gap-3 px-4 py-3', isNew && 'bg-ember-soft/30')}>
       <ActionIcon
-        onClick={() => setStatus(done ? 'PENDING' : 'DONE')}
-        disabled={update.isPending}
+        onClick={() => setStatus(task, done ? 'PENDING' : 'DONE')}
         aria-label={done ? 'Marcar como pendiente' : 'Marcar como hecha'}
         title={done ? 'Marcar como pendiente' : 'Marcar como hecha'}
         variant={done ? 'filled' : 'default'}
@@ -127,8 +114,7 @@ export function TaskCard({ task, isNew, unseenByAssignee, canDelete, onEdit, onD
               data={STATUS_OPTIONS}
               allowDeselect={false}
               value={task.status}
-              disabled={update.isPending}
-              onChange={value => value && setStatus(value as TaskStatus)}
+              onChange={value => value && setStatus(task, value as TaskStatus)}
               leftSection={
                 <span
                   className="size-2 rounded-full"

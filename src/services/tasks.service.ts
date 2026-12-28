@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api-client'
+import { apiRequest, type PanelIdentity } from '@/lib/api-client'
 import type { SaveTaskRequest, Task, TaskPerson, TaskStats, TasksQuery, UpdateTaskRequest } from '@/types/api/tasks'
 
 export const tasksService = {
@@ -23,8 +23,9 @@ export const tasksService = {
     return apiRequest<Task>('/admin/tasks', { method: 'POST', token, body: data })
   },
 
-  update(token: string, id: number, data: UpdateTaskRequest): Promise<Task> {
-    return apiRequest<Task>(`/admin/tasks/${id}`, { method: 'PATCH', token, body: data })
+  /** `startedIn`: a change that waits for the one before it (see api-client.ts). */
+  update(token: string, id: number, data: UpdateTaskRequest, startedIn?: PanelIdentity): Promise<Task> {
+    return apiRequest<Task>(`/admin/tasks/${id}`, { method: 'PATCH', token, body: data, startedIn })
   },
 
   remove(token: string, id: number): Promise<{ ok: boolean }> {

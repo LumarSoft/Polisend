@@ -13,6 +13,7 @@ import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useRole } from '../hooks/use-role'
+import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { openShared } from '../lib/shared-element'
 import { SolicitudDialog } from './solicitud-dialog'
 import { SolicitudIcon } from './solicitud-icon'
@@ -47,12 +48,14 @@ const KIND_OPTIONS = [
 
 function SolicitudTableRow({ item, onOpen }: { item: SolicitudListItem; onOpen: (i: SolicitudListItem) => void }) {
   const online = item.kind === 'cotizacion'
+  const prefetch = useRecordPrefetch()
   return (
     <Table.Tr
       role="button"
       tabIndex={0}
       data-help="solicitud-fila"
       onClick={e => openShared(e.currentTarget, () => onOpen(item))}
+      {...prefetch.solicitud(item.kind, item.id)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()

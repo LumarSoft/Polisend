@@ -38,6 +38,7 @@ import { RequirePrincipal } from './require-principal'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useLinkedId } from '../hooks/use-panel-link'
+import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { openShared } from '../lib/shared-element'
 import { ClaimCoverageBadge } from './claim-coverage-banner'
 import { Crossfade, listState } from './crossfade'
@@ -50,6 +51,7 @@ const PAGE_SIZE = 25
 
 function SiniestroRow({ siniestro, onSelect }: { siniestro: AdminSiniestroDetail; onSelect: () => void }) {
   const fullName = `${siniestro.client.lastName}, ${siniestro.client.firstName}`
+  const prefetch = useRecordPrefetch()
   const vehiculo = siniestro.policy.vehicle
   const vehiculoLabel = vehiculo ? [vehiculo.brand, vehiculo.model].filter(Boolean).join(' ') : ''
 
@@ -61,6 +63,7 @@ function SiniestroRow({ siniestro, onSelect }: { siniestro: AdminSiniestroDetail
       aria-label={`Gestionar siniestro de ${fullName}`}
       className="group cursor-pointer focus-visible:bg-ember-soft/40 focus-visible:outline-none"
       onClick={e => openShared(e.currentTarget, onSelect)}
+      {...prefetch.siniestro(siniestro.id)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()

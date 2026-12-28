@@ -27,6 +27,8 @@ import {
 import { cn } from '@/lib/utils'
 import { useInboxMessages } from '../hooks/use-inbox-messages'
 import { useInboxActions } from '../hooks/use-inbox-actions'
+import { useInboxOutbox } from '../hooks/use-inbox-outbox'
+import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { useChatScroll } from '../hooks/use-chat-scroll'
 import type { InboxConversation, InboxMessage, UpdateInboxContactRequest } from '@/types/api/inbox'
 import { consultedClientLabel, contactDisplayName, formatPhone, hasContactName } from '../lib/inbox-contact'
@@ -52,14 +54,6 @@ import { ChatStartDialog } from './chat-start-dialog'
 import { CHAT_START_NEEDS_POLICY, useStartChat } from '../hooks/use-chat-start'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
-
-/**
- * Why a reply did not go out. The API explains a disconnected number (409) and a
- * send WhatsApp rejected (502) in the agent's words; anything else gets the fallback.
- */
-function sendFailureMessage(error: Error, fallback: string): string {
-  return error instanceof ApiError && (error.status === 409 || error.status === 502) ? error.message : fallback
-}
 
 const EMOJIS = [
   '😀',
@@ -112,9 +106,12 @@ interface Props {
 export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
   const { data: loadedMessages, isLoading, isError, isFetching, refetch } = useInboxMessages(conversation.id)
   const messages = loadedMessages ?? EMPTY_MESSAGES
-  const { takeover, release, sendMessage, sendMedia, updateContact } = useInboxActions(conversation.id)
+  const { takeover, release, send, updateContact } = useInboxActions(conversation)
+  // The chat as shown: its messages and, at the end, the ones just sent.
+  const { items, retry, discard } = useInboxOutbox(conversation.id, messages)
   const { containerProps, contentRef, anchorRef, atBottom, unseen, scrollToBottom, scrollToMessage } = useChatScroll(
-    messages.length,
+    // The chat opens where it has to once its messages are here, whatever was written meanwhile.
+    loadedMessages ? items.length : 0,
   )
   const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
@@ -133,6 +130,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
   const [appReplyAgo, setAppReplyAgo] = useState<string | null>(null)
   const [resuming, setResuming] = useState(false)
   const resume = useStartChat()
+  const prefetch = useRecordPrefetch()
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [attachment, setAttachment] = useState<File | null>(null)
@@ -176,7 +174,6 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
   const humanAttention = conversation.botPaused || !!conversation.numberBotDisabled
   const hasClientMessage = messages.some(m => m.role === 'user')
   const canSend = humanAttention && !windowExpired
-  const isSending = sendMessage.isPending
 
   /**
    * Sends the approved message to this chat, from its own number, naming its
@@ -210,17 +207,16 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
     )
   }
 
+  const lastMessageId = loadedMessages ? (messages[messages.length - 1]?.id ?? 0) : null
+
   function handleSend() {
     const trimmed = text.trim()
-    if (!trimmed || isSending) return
-    sendMessage.mutate(trimmed, {
-      onSuccess: () => {
-        setText('')
-        scrollToBottom()
-      },
-      onError: error =>
-        toast.error(sendFailureMessage(error, 'No se pudo enviar el mensaje por WhatsApp. Probá de nuevo.')),
-    })
+    if (!trimmed || !canSend) return
+    send(trimmed, null, lastMessageId)
+    setText('')
+    scrollToBottom()
+    // Sent from the keyboard on the button, which goes off with nothing to send: the next one is written in the box.
+    if (document.activeElement instanceof HTMLButtonElement) inputRef.current?.focus()
   }
 
   /** A search result: scroll to the message and flash it for a moment. */
@@ -241,22 +237,16 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
   }
 
   function sendAttachment(caption: string) {
-    if (!attachment || sendMedia.isPending) return
-    sendMedia.mutate(
-      { file: attachment, caption },
-      {
-        onSuccess: () => {
-          setAttachment(null)
-          scrollToBottom()
-        },
-        onError: error =>
-          toast.error(
-            error instanceof ApiError && error.status === 413
-              ? 'El archivo supera los 16 MB.'
-              : sendFailureMessage(error, 'No se pudo enviar el archivo por WhatsApp. Probá de nuevo.'),
-          ),
-      },
-    )
+    if (!attachment) return
+    if (!canSend) {
+      // The 24 h ran out, or the chat went back to the bot, with the photo open.
+      toast.error('Ya no se puede escribir en este chat.')
+      return
+    }
+    send(caption.trim(), attachment, lastMessageId)
+    setAttachment(null)
+    scrollToBottom()
+    inputRef.current?.focus()
   }
 
   function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
@@ -338,6 +328,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
           <button
             type="button"
             onClick={() => (client ? onOpenClient(client.id) : setEditingContact(true))}
+            {...(client && prefetch.client(client.id))}
             title={client ? 'Ver ficha del asegurado' : 'Editar contacto'}
             className="flex min-w-0 flex-1 items-center gap-[15px] text-left"
           >
@@ -353,11 +344,10 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
               <button
                 type="button"
                 data-help="chat-tomar"
-                onClick={() => takeover.mutate()}
-                disabled={takeover.isPending}
-                className="flex h-9 items-center gap-1.5 rounded-full bg-(--wa-green) px-4 text-[14px] font-medium text-(--wa-on-green) transition-colors hover:bg-(--wa-green-dark) disabled:opacity-60"
+                onClick={takeover}
+                className="flex h-9 items-center gap-1.5 rounded-full bg-(--wa-green) px-4 text-[14px] font-medium text-(--wa-on-green) transition-colors hover:bg-(--wa-green-dark)"
               >
-                {takeover.isPending ? <Loader2 className="size-4 animate-spin" /> : <UserCheck className="size-4" />}
+                <UserCheck className="size-4" />
                 Tomar
               </button>
             )}
@@ -393,11 +383,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                 {conversation.botPaused && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      data-help="chat-devolver"
-                      onSelect={() => release.mutate()}
-                      disabled={release.isPending}
-                    >
+                    <DropdownMenuItem data-help="chat-devolver" onSelect={release}>
                       <UserX className="size-4" /> Devolver al bot
                     </DropdownMenuItem>
                   </>
@@ -437,16 +423,18 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                       <Loader2 className="size-5 animate-spin text-(--wa-icon)" />
                     </div>
                   )}
-                  {!isLoading && !isError && messages.length === 0 && (
+                  {!isLoading && !isError && items.length === 0 && (
                     <InboxNotice>Todavía no hay mensajes en esta conversación.</InboxNotice>
                   )}
-                  {messages.map((msg, i) => {
-                    const prev = messages[i - 1]
-                    const newDay = !prev || !isSameDay(prev.createdAt, msg.createdAt)
+                  {items.map(({ key, message: msg, outbox }, i) => {
+                    const prev = items[i - 1]?.message
+                    // One that did not go out stays at the end: yesterday's is not a new day under today's.
+                    const newDay =
+                      !prev || (!isSameDay(prev.createdAt, msg.createdAt) && prev.createdAt < msg.createdAt)
                     const unreadStart = msg.id === unreadFromId
                     const first = newDay || unreadStart || messageSender(prev) !== messageSender(msg)
                     return (
-                      <Fragment key={msg.id}>
+                      <Fragment key={key}>
                         {newDay && <DayDivider iso={msg.createdAt} />}
                         {unreadStart && (
                           <div ref={anchorRef} className="mt-3 flex justify-center bg-(--wa-band) py-1.5">
@@ -460,6 +448,9 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                           first={first}
                           highlight={searching || flashId !== null ? query : ''}
                           flash={msg.id === flashId}
+                          outbox={outbox}
+                          onRetry={outbox && canSend ? () => retry(outbox.mutationId) : undefined}
+                          onDiscard={outbox ? () => discard(outbox.mutationId) : undefined}
                         />
                       </Fragment>
                     )
@@ -585,7 +576,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                 value={text}
                 onChange={e => setText(e.target.value)}
                 onKeyDown={handleKeyDown}
-                disabled={!canSend || isSending}
+                disabled={!canSend}
                 placeholder={
                   windowExpired
                     ? hasClientMessage
@@ -599,7 +590,9 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
               <button
                 type="button"
                 onClick={handleSend}
-                disabled={!canSend || !text.trim() || isSending}
+                // The focus stays in the box: on a phone, losing it closes the keyboard.
+                onMouseDown={e => e.preventDefault()}
+                disabled={!canSend || !text.trim()}
                 aria-label="Enviar"
                 className={cn(
                   'mb-px flex size-10 shrink-0 items-center justify-center rounded-full transition-colors',
@@ -609,7 +602,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                   'disabled:cursor-not-allowed',
                 )}
               >
-                {isSending ? <Loader2 className="size-5 animate-spin" /> : <SendHorizontal className="size-5" />}
+                <SendHorizontal className="size-5" />
               </button>
             </div>
           </footer>
@@ -619,11 +612,9 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
             <button
               type="button"
               data-help="chat-tomar"
-              onClick={() => takeover.mutate()}
-              disabled={takeover.isPending}
-              className="flex items-center gap-1.5 text-[14px] font-medium text-(--wa-green-dark) hover:underline disabled:opacity-60"
+              onClick={takeover}
+              className="text-[14px] font-medium text-(--wa-green-dark) hover:underline"
             >
-              {takeover.isPending && <Loader2 className="size-4 animate-spin" />}
               Tomar la conversación para escribir
             </button>
           </footer>
@@ -641,7 +632,6 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
           <InboxAttachmentPreview
             key={`${attachment.name}-${attachment.lastModified}`}
             file={attachment}
-            sending={sendMedia.isPending}
             onCancel={() => setAttachment(null)}
             onSend={sendAttachment}
           />

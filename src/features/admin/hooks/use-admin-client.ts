@@ -1,14 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { adminClientsService } from '@/services/admin-clients.service'
-import { QUERY_KEYS } from '@/lib/query-keys'
 import { useAuth } from '../context/auth-context'
+import { clientRecord } from '../lib/record-queries'
 
 export function useAdminClient(id: number | null) {
   const { token } = useAuth()
 
   return useQuery({
-    queryKey: QUERY_KEYS.admin.client(id ?? 0),
-    queryFn: () => adminClientsService.get(id as number, token as string),
+    ...clientRecord(id ?? 0, token),
     enabled: !!token && id !== null,
   })
 }

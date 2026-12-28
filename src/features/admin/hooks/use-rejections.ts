@@ -1,3 +1,4 @@
+import type { PanelIdentity } from '@/lib/api-client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { rejectionsService } from '@/services/rejections.service'
 import { QUERY_KEYS } from '@/lib/query-keys'
@@ -34,7 +35,7 @@ export function useRejectionActions() {
   }
 
   const create = useMutation({
-    mutationFn: ({ data, startedIn }: { data: CreateRejectionImportRequest; startedIn: number | null }) =>
+    mutationFn: ({ data, startedIn }: { data: CreateRejectionImportRequest; startedIn: PanelIdentity }) =>
       rejectionsService.create(token as string, data, startedIn),
     onSuccess: settle,
   })

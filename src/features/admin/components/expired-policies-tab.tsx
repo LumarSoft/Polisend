@@ -36,6 +36,7 @@ import { InboxMessageText } from './inbox-message-text'
 import { Crossfade, listState } from './crossfade'
 import { useLastPresent } from '../hooks/use-last-present'
 import { useShownView } from '../hooks/use-shown-view'
+import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { openShared } from '../lib/shared-element'
 import { PanelState } from './panel-ui'
 
@@ -182,6 +183,7 @@ function ExpiredPolicyRow({
   const label = policyName({ riskType: policy.riskType, product: policy.product })
   const canTick = !showingHidden && policy.notice?.status !== 'SENDING'
   const hideLabel = showingHidden ? 'Volver a mostrar' : 'Ocultar: no se renueva'
+  const prefetch = useRecordPrefetch()
   return (
     <Table.Tr
       role="button"
@@ -193,6 +195,7 @@ function ExpiredPolicyRow({
         !showingHidden && 'fold:[--fold-columns:auto_minmax(0,1fr)_auto]',
       )}
       onClick={e => openShared(e.currentTarget, onSelect)}
+      {...prefetch.client(policy.client.id)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()

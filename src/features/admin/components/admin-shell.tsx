@@ -10,6 +10,7 @@ import { AssistantProvider } from '../context/assistant-context'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { useAuth } from '../context/auth-context'
 import { useRole } from '../hooks/use-role'
+import { useLeaveGuard } from '../hooks/use-leave-guard'
 import { SAME_SCREEN } from '../hooks/use-panel-link'
 import { useScreenTop } from '../hooks/use-screen-top'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
@@ -79,6 +80,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const tenant = useTenantQueriesEnabled()
   const demo = useDemoTour()
   const scrollerRef = useScreenTop(pathname)
+  useLeaveGuard()
   // A pasted cartera URL: the Developer never enters one.
   const developerOutside = isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)
   // A pasted URL of a screen the Owner does not use goes back to Inicio.

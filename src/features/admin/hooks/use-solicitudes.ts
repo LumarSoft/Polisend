@@ -1,15 +1,21 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { solicitudesService } from '@/services/solicitudes.service'
-import { QUERY_KEYS } from '@/lib/query-keys'
+import { MUTATION_KEYS, QUERY_KEYS } from '@/lib/query-keys'
 import type { SolicitudesQuery, SolicitudKind } from '@/types/api/solicitudes'
 import { useAuth } from '../context/auth-context'
+import { applySolicitudChange, type SolicitudChange } from '../lib/record-changes'
+import { solicitudRecord } from '../lib/record-queries'
+import { pageWithChanges, withItsChanges } from '../lib/shown-at-once'
+import { usePendingChanges } from './use-pending-changes'
 
 export function useSolicitudes(params: SolicitudesQuery, enabled = true) {
   const { token } = useAuth()
+  const changes = usePendingChanges<SolicitudChange>(MUTATION_KEYS.solicitud)
 
   return useQuery({
     queryKey: QUERY_KEYS.admin.solicitudes(params),
     queryFn: () => solicitudesService.list(params, token as string),
+    select: page => pageWithChanges(page, changes, applySolicitudChange),
     enabled: !!token && enabled,
     placeholderData: keepPreviousData,
     // A solicitud the bot just created shows up without reloading: the list is
@@ -35,10 +41,11 @@ export function useNewSolicitudesCount(enabled = true) {
 
 export function useSolicitud(kind: SolicitudKind | null, id: number | null) {
   const { token } = useAuth()
+  const changes = usePendingChanges<SolicitudChange>(MUTATION_KEYS.solicitud)
 
   return useQuery({
-    queryKey: QUERY_KEYS.admin.solicitud(kind ?? '', id ?? 0),
-    queryFn: () => solicitudesService.get(kind as SolicitudKind, id as number, token as string),
+    ...solicitudRecord(kind ?? 'lead', id ?? 0, token),
+    select: solicitud => withItsChanges(solicitud, changes, applySolicitudChange),
     enabled: !!token && !!kind && !!id,
   })
 }

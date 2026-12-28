@@ -1,12 +1,7 @@
 'use client'
 
-import { Camera, ChevronDown, Clock, FileText, Headset, MessageCircle, Mic, Trash2 } from 'lucide-react'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { AlertTriangle, Camera, ChevronDown, Clock, FileText, Headset, MessageCircle, Mic, Trash2 } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import type { InboxConversation, InboxLastMessage } from '@/types/api/inbox'
 import { contactDisplayName, formatPhone } from '../lib/inbox-contact'
@@ -16,6 +11,8 @@ import { BlockedClaimBadge } from './blocked-claim-badge'
 
 interface Props {
   conversations: InboxConversation[]
+  /** Those with a message of ours that did not go out. */
+  unsentChats: Set<number>
   selectedId: number | null
   onSelect: (id: number) => void
   onDelete: (conversation: InboxConversation) => void
@@ -43,7 +40,7 @@ function Preview({ message }: { message: InboxLastMessage }) {
   )
 }
 
-export function InboxList({ conversations, selectedId, onSelect, onDelete }: Props) {
+export function InboxList({ conversations, unsentChats, selectedId, onSelect, onDelete }: Props) {
   if (conversations.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center gap-2 px-8 py-16 text-center text-(--wa-text-2)">
@@ -113,7 +110,12 @@ export function InboxList({ conversations, selectedId, onSelect, onDelete }: Pro
                       isUnread ? 'text-(--wa-text)' : 'text-(--wa-text-2)',
                     )}
                   >
-                    {conv.lastMessage ? (
+                    {unsentChats.has(conv.id) ? (
+                      <>
+                        <AlertTriangle className="size-4 shrink-0 text-destructive" />
+                        <span className="truncate text-destructive">Mensaje sin enviar</span>
+                      </>
+                    ) : conv.lastMessage ? (
                       <Preview message={conv.lastMessage} />
                     ) : (
                       <span className="truncate">{formatPhone(conv.waId)}</span>

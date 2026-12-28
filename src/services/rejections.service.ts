@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api-client'
+import { apiRequest, type PanelIdentity } from '@/lib/api-client'
 import type { CreateRejectionImportRequest, RejectionImport, RejectionImportList } from '@/types/api/rejections'
 
 export const rejectionsService = {
@@ -10,8 +10,8 @@ export const rejectionsService = {
     return apiRequest<RejectionImport>(`/admin/rejections/${id}`, { token })
   },
 
-  /** `startedIn`: the acting principal the upload began in; nothing is sent if the Owner left it meanwhile. */
-  create(token: string, data: CreateRejectionImportRequest, startedIn?: number | null): Promise<RejectionImport> {
+  /** `startedIn`: whose panel the upload began in; nothing is sent if the Owner left it meanwhile. */
+  create(token: string, data: CreateRejectionImportRequest, startedIn?: PanelIdentity): Promise<RejectionImport> {
     return apiRequest<RejectionImport>('/admin/rejections', { method: 'POST', token, body: data, startedIn })
   },
 

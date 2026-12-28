@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api-client'
+import { apiRequest, type PanelIdentity } from '@/lib/api-client'
 import type {
   NovedadesPage,
   NovedadesQuery,
@@ -35,11 +35,16 @@ export const novedadesService = {
     apiRequest<NovedadesStats>(`/admin/novedades/stats${buildQuery(scope)}`, { token }),
   visit: (token: string) =>
     apiRequest<{ previousVisitAt: string | null }>('/admin/novedades/visit', { method: 'POST', token }),
-  updateMatter: (id: number, changes: { category?: MatterCategory; status?: MatterStatus }, token: string) =>
-    apiRequest<NovedadItem>(`/admin/novedades/${id}/matter`, { method: 'PATCH', token, body: changes }),
+  /** `startedIn`, here and in markRead: a change that waits for the one before it (see api-client.ts). */
+  updateMatter: (
+    id: number,
+    changes: { category?: MatterCategory; status?: MatterStatus },
+    token: string,
+    startedIn: PanelIdentity,
+  ) => apiRequest<NovedadItem>(`/admin/novedades/${id}/matter`, { method: 'PATCH', token, body: changes, startedIn }),
   clearAll: (token: string) => apiRequest<{ clearedCount: number }>('/admin/novedades', { method: 'DELETE', token }),
-  markRead: (id: number, token: string) =>
-    apiRequest<NovedadItem>(`/admin/novedades/${id}/read`, { method: 'PATCH', token }),
+  markRead: (id: number, token: string, startedIn: PanelIdentity) =>
+    apiRequest<NovedadItem>(`/admin/novedades/${id}/read`, { method: 'PATCH', token, startedIn }),
   markAllRead: (type: NovedadType | undefined, token: string) =>
     apiRequest<{ updated: number }>(`/admin/novedades/read-all${type ? `?type=${type}` : ''}`, {
       method: 'PATCH',

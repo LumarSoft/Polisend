@@ -25,6 +25,8 @@ export function useChatScroll(messageCount: number) {
 
   const scrollToBottom = (behavior: ScrollBehavior = 'smooth') => {
     anchoredRef.current = false
+    // What comes next (the message just sent) is followed too, also while this is still scrolling.
+    atBottomRef.current = true
     const el = containerRef.current
     if (el) el.scrollTo({ top: el.scrollHeight, behavior })
   }

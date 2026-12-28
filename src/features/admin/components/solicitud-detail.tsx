@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { FileText, MessageCircle, ClipboardList } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button, Group, Paper, SimpleGrid, Skeleton, Stack, Tabs, Text, Textarea, ThemeIcon } from '@mantine/core'
 import { WhatsAppIcon } from '@/components/ui/brand-icons'
 import { cn } from '@/lib/utils'
@@ -16,7 +15,7 @@ import type {
 } from '@/types/api/solicitudes'
 import { adjuntoUrl, type Adjunto } from '@/services/siniestros.service'
 import { useSolicitud } from '../hooks/use-solicitudes'
-import { useSolicitudActions } from '../hooks/use-solicitud-actions'
+import { useSaveSolicitud } from '../hooks/use-solicitud-actions'
 import { usePanelBrand } from '../hooks/use-panel-brand'
 import { viewPhoto } from '../lib/photo-viewer'
 import { buildSolicitudWhatsappUrl, productLabel, STATUS_LABELS, STATUS_ORDER, timeAgo } from '../lib/solicitudes-ui'
@@ -141,27 +140,20 @@ function SolicitudEditor({
   target,
   onClose,
 }: Readonly<{ data: SolicitudDetail; target: { kind: SolicitudKind; id: number }; onClose: () => void }>) {
-  const { update } = useSolicitudActions()
+  const save = useSaveSolicitud()
   const brand = usePanelBrand()
   const [status, setStatus] = useState<SolicitudStatus>(data.status)
   const [notes, setNotes] = useState(data.notes ?? '')
 
-  const handleSave = () => {
-    update.mutate(
-      { kind: target.kind, id: target.id, data: { status, notes } },
-      {
-        onSuccess: () => {
-          toast.success('Solicitud actualizada')
-          onClose()
-        },
-        onError: () => toast.error('No se pudo guardar. Intentá de nuevo.'),
-      },
-    )
-  }
-
   const contactName = data.kind === 'lead' ? data.contactName : fullName(data)
   const contactPhone = data.kind === 'lead' ? data.phone : data.applicantPhone
   const whatsappUrl = buildSolicitudWhatsappUrl(contactPhone, contactName, detailProductType(data), brand.signature)
+
+  // What was written is safe with the dialog closed: if it cannot be saved, a notice offers to try again.
+  const handleSave = () => {
+    save({ ...target, contactName, data: { status, notes } })
+    onClose()
+  }
 
   return (
     <Stack gap="lg" p="md" className="mx-auto max-w-2xl">
@@ -250,7 +242,6 @@ function SolicitudEditor({
           data-help="solicitud-guardar"
           className="touch:h-[44px] max-sm:w-full"
           onClick={handleSave}
-          loading={update.isPending}
         >
           Guardar cambios
         </Button>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Loader2, MoreVertical, Search, SquarePen, Trash2 } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -23,6 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { useInboxConversations } from '../hooks/use-inbox-conversations'
+import { useUnsentChats } from '../hooks/use-inbox-outbox'
 import { Crossfade } from './crossfade'
 import { InboxList } from './inbox-list'
 import { InboxLoadError } from './inbox-load-error'
@@ -38,6 +39,7 @@ import { useRole } from '../hooks/use-role'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import type { InboxConversation } from '@/types/api/inbox'
 import { contactDisplayName } from '../lib/inbox-contact'
+import { inboxConversationHref, onGoToChat } from '../lib/open-chat'
 import { AssistantLauncher } from './assistant-launcher'
 import { useAssistantRecord } from '../context/assistant-context'
 
@@ -73,11 +75,6 @@ function InboxListSkeleton() {
   )
 }
 
-/** Link to the inbox with a conversation already open (used by Novedades). */
-export function inboxConversationHref(conversationId: number): string {
-  return `/admin/inbox?conversation=${conversationId}`
-}
-
 export function InboxView() {
   const { token } = useAuth()
   const queryClient = useQueryClient()
@@ -91,10 +88,12 @@ export function InboxView() {
   // Switching chats is local state, so it is instant and never depends on a
   // Next navigation round-trip. The URL only mirrors it (replaceState, no
   // navigation) so a reload or a shared link reopens the same chat.
-  const selectConversation = (id: number) => {
+  const selectConversation = useCallback((id: number) => {
     setPickedId(id)
     window.history.replaceState(window.history.state, '', inboxConversationHref(id))
-  }
+  }, [])
+  // «Ver chat» of a notice about another chat.
+  useEffect(() => onGoToChat(selectConversation), [selectConversation])
   const clearSelection = () => {
     setPickedId(null)
     window.history.replaceState(window.history.state, '', '/admin/inbox')
@@ -145,6 +144,7 @@ export function InboxView() {
     onError: () => toast.error('No se pudieron borrar los chats. Intentá nuevamente.'),
   })
 
+  const unsentChats = useUnsentChats()
   const filtered = conversations.filter(c => matchesFilter(c, filter))
   const selected = conversations.find(c => c.id === selectedId) ?? null
   // A link to a chat, before the list it comes in has loaded.
@@ -281,6 +281,7 @@ export function InboxView() {
             ) : isError && loaded === undefined ? null : (
               <InboxList
                 conversations={filtered}
+                unsentChats={unsentChats}
                 selectedId={selectedId}
                 onSelect={selectConversation}
                 onDelete={setDeleteTarget}

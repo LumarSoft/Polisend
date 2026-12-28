@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { actingPrincipalFor, ApiError } from '@/lib/api-client'
+import { panelIdentityFor, ApiError } from '@/lib/api-client'
 import { useAuth } from '../context/auth-context'
 import { readRejectionsExcel, RejectionsExcelError } from '../lib/rejections-excel'
 import { useRejectionActions } from './use-rejections'
@@ -14,7 +14,7 @@ export function useRejectionUpload(onLoaded: (importId: number) => void) {
   async function upload(file: File) {
     // Reading a big Excel takes a while and the Owner may switch principal meanwhile: the rows go to the principal
     // the upload began in, or nowhere.
-    const startedIn = actingPrincipalFor(token)
+    const startedIn = panelIdentityFor(token)
     setReading(true)
     try {
       const data = await readRejectionsExcel(file)
