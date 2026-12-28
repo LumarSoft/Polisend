@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { PANEL_THEME_SCRIPT } from '@/features/admin/lib/panel-theme'
 import { Providers } from './providers'
@@ -7,21 +6,7 @@ import './panel.css'
 
 // The panel has its own root layout (fonts, theme and styles apart from the landing's), so going from the landing
 // to /admin is a full page load and neither stylesheet leaks into the other.
-const manrope = localFont({
-  src: './fonts/Manrope.ttf',
-  variable: '--font-manrope',
-  weight: '200 800',
-  display: 'swap',
-})
-
-const inter = localFont({
-  src: './fonts/Inter.ttf',
-  variable: '--font-inter',
-  weight: '400 900',
-  display: 'swap',
-})
-
-// The panel's type in every palette (panel.css points the panel's fonts at these).
+// The panel's type, in every palette.
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' })
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' })
 
@@ -37,11 +22,7 @@ export const metadata: Metadata = {
 
 export default function AdminRootLayout({ children }: LayoutProps<'/admin'>) {
   return (
-    <html
-      lang="es"
-      className={`${manrope.variable} ${inter.variable} ${geist.variable} ${geistMono.variable}`}
-      suppressHydrationWarning
-    >
+    <html lang="es" className={`${geist.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: PANEL_THEME_SCRIPT }} />
       </head>
