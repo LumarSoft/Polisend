@@ -38,6 +38,7 @@ import {
   PhoneIcon,
   ReceiptRefundIcon,
   RectangleStackIcon,
+  ScaleIcon,
   ShieldCheckIcon,
   SignalIcon,
   SparklesIcon,
@@ -188,7 +189,8 @@ const DEVELOPER_NAV: NavEntry[] = [
     key: 'facturacion',
     label: 'Facturación',
     items: [
-      { label: 'Tablero', href: '/admin/facturacion?tab=tablero', icon: Squares2X2Icon, defaultTab: true },
+      { label: 'Costos reales', href: '/admin/facturacion?tab=costos', icon: ScaleIcon, defaultTab: true },
+      { label: 'Tablero', href: '/admin/facturacion?tab=tablero', icon: Squares2X2Icon },
       { label: 'Liquidación', href: '/admin/facturacion?tab=liquidacion', icon: CalculatorIcon },
       { label: 'Planes', href: '/admin/facturacion?tab=planes', icon: RectangleStackIcon },
     ],
@@ -203,6 +205,20 @@ const DEVELOPER_NAV: NavEntry[] = [
     items: [
       { label: 'Mejoras', href: '/admin/mejoras', icon: SparklesIcon },
       { label: 'Status', href: '/admin/status', icon: SignalIcon },
+    ],
+  },
+  { label: 'Mi cuenta', href: '/admin/cuenta', icon: UserCircleIcon },
+]
+
+/** The menu of Lumar's partner (Nico): the platform's Facturación and its own account (see PARTNER_PATHS). */
+const PARTNER_NAV: NavEntry[] = [
+  {
+    key: 'facturacion',
+    label: 'Facturación',
+    items: [
+      { label: 'Tablero', href: '/admin/facturacion?tab=tablero', icon: Squares2X2Icon, defaultTab: true },
+      { label: 'Liquidación', href: '/admin/facturacion?tab=liquidacion', icon: CalculatorIcon },
+      { label: 'Planes', href: '/admin/facturacion?tab=planes', icon: RectangleStackIcon },
     ],
   },
   { label: 'Mi cuenta', href: '/admin/cuenta', icon: UserCircleIcon },
@@ -538,12 +554,13 @@ function NavSectionBlock({
   )
 }
 
-/** The menu of the role: the Developer's platform, the Owner's network plus its principal, or the office's. */
+/** The menu of the role: the Developer's platform, its partner's Facturación, the Owner's network plus its principal, or the office's. */
 function useNavSections(): NavSection[] {
-  const { isDeveloper, isOwner, canManageOrg } = useRole()
+  const { isDeveloper, isPartner, isOwner, canManageOrg } = useRole()
   const { hasPrincipal, group } = useActingPrincipal()
   const brand = usePanelBrand()
   if (isDeveloper) return [{ key: 'platform', label: 'Plataforma', entries: DEVELOPER_NAV }]
+  if (isPartner) return [{ key: 'platform', label: 'Plataforma', entries: PARTNER_NAV }]
   const office = filterNav(PRINCIPAL_NAV, item => !item.manageOnly || canManageOrg)
   if (!isOwner) return [{ key: 'office', label: 'Navegación', entries: office }]
   return [
@@ -596,9 +613,9 @@ function useAlertCounts(): (href: string) => number {
 
 /** Under the brand: where the person stands. An Owner always sees its zone and principal. */
 function useHeaderCaption(): string {
-  const { isDeveloper, isOwner } = useRole()
+  const { isDeveloper, isPartner, isOwner } = useRole()
   const { hasPrincipal, zone, isLoading } = useActingPrincipal()
-  if (isDeveloper) return 'Panel de la plataforma'
+  if (isDeveloper || isPartner) return 'Panel de la plataforma'
   if (!isOwner) return 'Panel · Polisend'
   if (isLoading) return 'Cargando tu red…'
   if (!hasPrincipal) return zone ? `${zone.name} · sin principal elegido` : 'Sin principal elegido'

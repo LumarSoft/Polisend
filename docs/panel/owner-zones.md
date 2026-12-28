@@ -11,12 +11,14 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 | `OWNER` | Owner of a network of zones | "Mi red", "Usuarios" and Administración (Facturación, Configuración) of the whole network, then a trimmed SuperAdmin menu of the acting principal (Inicio, Tareas, Asegurados, Cobranzas, Balance mensual, Ayuda). Never sees an amount. |
 | `SUPERADMIN` | Runs one principal | As before. "Usuarios" adds a "Productores" tab. |
 | `ADMIN` | Works some codes of one principal | Unchanged. |
+| `NICO` | Lumar's commercial partner | Facturación (Tablero, Liquidación, Planes) and Mi cuenta, read-only. Sees money. |
 
 - No role literal outside `lib/roles.ts` and `src/types/api/`. An ESLint rule enforces it. Use `useRole()`
-  (`isDeveloper`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`, `seesMoney`) or `ROLES`.
-- Labels: `Lumarsoft · Developer`, `Owner`, `SuperAdmin`, `Admin` (`roleLabel`).
+  (`isDeveloper`, `isPartner`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`, `seesMoney`) or `ROLES`.
+- Labels: `Lumarsoft · Developer`, `Nico · Socio`, `Owner`, `SuperAdmin`, `Admin` (`roleLabel`).
 - Money (`USD`, price, cost, margin, profit, budget) renders only when `seesMoney` is true, that is, for the
-  Developer. The Owner, SuperAdmin and Admin see plans and consumption in tokens (see «Tokens» below).
+  Developer and its partner. A button that changes something in Facturación, and
+  «Costos reales», need `isDeveloper`: the API answers 403 to the partner. The Owner, SuperAdmin and Admin see plans and consumption in tokens (see «Tokens» below).
 
 ## Acting principal (Owner)
 
@@ -62,7 +64,8 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 | `/admin/recuperar` | Public | «¿Olvidaste tu contraseña?»: a 6-digit code by e-mail, then a new password. Outside `(panel)`. |
 
 - `DEVELOPER_PATHS` (`lib/panel-areas.ts`) is the Developer's whole panel. Any other path, a pasted cartera URL
-  included, goes back to Organizaciones, and no tenant request fires.
+  included, goes back to Organizaciones, and no tenant request fires. `PARTNER_PATHS` is the partner's, back to
+  Facturación.
 
 ## What changed for each role
 
@@ -151,14 +154,20 @@ Plan: `docs/PLAN-TOKENS-Y-RECUPERACION.md` in the `john/` folder above (§1 deci
   `GET /public/plans` → `{ plans: [{ name, tokens, isTrial? }], blockTokens? }`, and falls back to `messages` /
   `blockMessages` of an older API; a price is never read). The structured data has no offers.
 
-### Developer's Facturación
+### Developer's and partner's Facturación
 
+- Costos reales (Developer only, its first tab; `real-costs-tab.tsx`, `GET /platform/real-costs`): the
+  providers' costs next to the Costo Lumarsoft, by kind of use and by organization and number. It loads as its own
+  chunk. The badge of each number says where its Meta cost comes from: «Meta» (what it charged in USD), «Lista» (its
+  count at list price) or «Polisend» (our record at list price).
+- The partner sees Tablero, Liquidación and Planes as the Developer does, without «Cerrar mes» nor the catalog's
+  buttons.
 - Tablero: cards Facturado, Costo Lumarsoft, Margen de ganancia, Margen Lumarsoft and Margen Nico; the table, grouped
   Owner › Zona › Organización › Número, has exactly Tokens usados, Tokens del plan, Costo Lumarsoft, Margen de
   ganancia, Margen Lumarsoft and Margen Nico (`settledTokens`, `planTokens`, `costUsd`, `marginUsd`,
   `lumarsoftMarginUsd`, `nicoMarginUsd`; a null amount renders «—»). An Owner's row sums its zones with the API's rule
   (`sumBillingTotals`, `lib/platform-billing-groups.ts`): an amount is null as soon as one part is null, and an empty
-  group sums to 0. The real Meta and OpenAI cost is shown nowhere, the organization's detail included.
+  group sums to 0. The provider costs are shown only in Costos reales.
 - Liquidación: Costo Lumarsoft (per token), Margen de ganancia, Margen Lumarsoft, Margen Nico and Total Lumarsoft
   (the API's settlement fields keep their names). Planes: «Tokens» and «Por token».
 

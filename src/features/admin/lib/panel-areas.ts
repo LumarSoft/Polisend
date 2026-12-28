@@ -16,6 +16,9 @@ export const DEVELOPER_PATHS = [
   '/admin/cuenta',
 ] as const
 
+/** The whole panel of Lumar's partner (Nico). Anything else redirects to Facturación. */
+export const PARTNER_PATHS = ['/admin/facturacion', '/admin/cuenta'] as const
+
 /**
  * An Owner's screens of the whole network (and its own account): not tied to the acting principal. Its Facturación is
  * the network's (every zone, principal and productor) and its Configuración is global (account, logo, web-service user).

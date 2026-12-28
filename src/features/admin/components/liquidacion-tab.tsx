@@ -20,6 +20,7 @@ import { ApiError } from '@/lib/api-client'
 import { saveBlob } from '@/lib/download'
 import type { SettlementAmounts, SettlementMonth, SettlementOrganization } from '@/types/api/billing'
 import { useMonthFilter } from '../hooks/use-month-filter'
+import { useRole } from '../hooks/use-role'
 import { isSettlementNotConfigured, useCloseMonth, useSettlement } from '../hooks/use-settlement'
 import { monthLabel, settledTokensOf, settlementCsv, shareLabel } from '../lib/settlement-format'
 import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, usd } from './billing-ui'
@@ -111,6 +112,7 @@ function OrganizationRows({ org }: { org: SettlementOrganization }) {
 
 /** Whether the month's figures are frozen, live, or a past month still computed with today's plans. */
 function MonthStatus({ month }: { month: SettlementMonth }) {
+  const { isDeveloper } = useRole()
   const close = useCloseMonth()
   if (month.live)
     return (
@@ -134,29 +136,32 @@ function MonthStatus({ month }: { month: SettlementMonth }) {
           Este mes todavía no está cerrado: se calcula con el plan que hoy tiene cada número. Al cerrarlo, las cifras
           quedan fijas.
         </Text>
-        <Button
-          size="xs"
-          variant="default"
-          loading={close.isPending}
-          leftSection={<Lock className="size-3.5" />}
-          onClick={() =>
-            close.mutate(month.period, {
-              onSuccess: () => toast.success('Mes cerrado'),
-              onError: error =>
-                toast.error(
-                  error instanceof ApiError && error.status < 500 ? error.message : 'No se pudo cerrar el mes',
-                ),
-            })
-          }
-        >
-          Cerrar mes
-        </Button>
+        {/* Closing is Lumarsoft's; its partner reads the month as it is. */}
+        {isDeveloper && (
+          <Button
+            size="xs"
+            variant="default"
+            loading={close.isPending}
+            leftSection={<Lock className="size-3.5" />}
+            onClick={() =>
+              close.mutate(month.period, {
+                onSuccess: () => toast.success('Mes cerrado'),
+                onError: error =>
+                  toast.error(
+                    error instanceof ApiError && error.status < 500 ? error.message : 'No se pudo cerrar el mes',
+                  ),
+              })
+            }
+          >
+            Cerrar mes
+          </Button>
+        )}
       </Group>
     </Alert>
   )
 }
 
-/** "Liquidación" (Developer): how each month's margin splits between Lumarsoft and its commercial partner (Nico). */
+/** "Liquidación" (Developer and its partner): how each month's margin splits between Lumarsoft and its commercial partner (Nico). */
 export function LiquidacionTab() {
   const [period, setPeriod] = useMonthFilter()
   const { data, isLoading, isError, error } = useSettlement(period, period === thisMonth())

@@ -355,3 +355,89 @@ export interface CloseMonthResult {
   backfilled: boolean
   closedAt: string | null
 }
+
+// ─── Costos reales (Developer) ───────────────────────────────────────────────────
+
+/** Where a number's Meta cost comes from: charged by Meta in USD, Meta's count at list price, or Polisend's record. */
+export type MetaCostSource = 'charged' | 'list' | 'recorded'
+
+/** What a number, an organization or the month used and cost. */
+export interface RealFigures {
+  /** Meta's count (plus today's, recorded by Polisend). */
+  metaMessages: number
+  /** Written by the API, shown under that count. */
+  messagesNote: string
+  /** Polisend's count, the one the plan and the settlement use. */
+  recordedMessages: number
+  campaigns: { messages: number }
+  metaCostUsd: number
+  botAi: { calls: number; inputTokens: number; cachedInputTokens: number; outputTokens: number; costUsd: number }
+  /** The panel assistant's answers drawn from a plan. */
+  assistant: { answers: number; costUsd: number }
+  /** Meta + the bot's AI + the panel assistant. */
+  realCostUsd: number
+  settledTokens: number
+  billedUsd: number
+  /** Costo Lumarsoft as the partner sees it. Null without settlement terms, like every figure below. */
+  informedCostUsd: number | null
+  /** Informed − real. */
+  differenceUsd: number | null
+  lumarsoftMarginUsd: number | null
+  nicoMarginUsd: number | null
+  /** The difference plus Lumarsoft's margin. */
+  lumarsoftProfitUsd: number | null
+}
+
+export interface RealCostsSource {
+  metaSource: MetaCostSource
+  /** What Meta charged, in the WhatsApp account's own currency, up to `meta.through`. Null when it does not say. */
+  metaCharged: { currency: string; amount: number } | null
+  /** Written by the API, shown under the number. */
+  usageNote: string
+}
+
+/** One line of what the month's cost is made of. The API writes its texts. */
+export interface RealCostsConcept {
+  key: string
+  label: string
+  hint: string
+  count: number
+  realUsd: number
+  informedUsd: number | null
+}
+
+export interface RealCostsNumber extends RealFigures, RealCostsSource {
+  id: number
+  number: string
+  branchName: string | null
+  isActive: boolean
+  responsibleCode: { code: string; holderName: string | null } | null
+}
+
+export interface RealCostsOrganization {
+  id: number
+  name: string
+  isActive: boolean
+  numbers: RealCostsNumber[]
+  totals: RealFigures
+  /** Assistant answers no plan paid for (Lumarsoft's or an Owner's use): their cost is not recorded. */
+  unpricedAnswers: number
+}
+
+export interface RealCostsMonth {
+  period: string
+  live: boolean
+  closed: boolean
+  informedTokenUsd: number | null
+  meta: {
+    readAt: string
+    /** Meta's count ends here; later messages are the ones Polisend recorded. */
+    through: string
+    failed: Array<{ wabaId: string; numbers: string[]; error: string }>
+  }
+  organizations: RealCostsOrganization[]
+  /** Numbers the month's dashboard does not list (removed since), whose use was charged all the same. */
+  unlistedNumbers: Array<RealFigures & RealCostsSource & { id: number; number: string; organizationName: string }>
+  totals: RealFigures & { unpricedAnswers: number }
+  concepts: RealCostsConcept[]
+}

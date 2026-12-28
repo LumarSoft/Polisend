@@ -12,9 +12,9 @@ import { demoTourStore, useDemoTour } from './demo-tour-store'
  */
 export function DemoTourButton() {
   const { active, step, minimized } = useDemoTour()
-  const { isDeveloper, isOwner } = useRole()
+  const { isDeveloper, isPartner, isOwner } = useRole()
   const { state, isMobile, setOpenMobile } = useSidebar()
-  if (isDeveloper || isOwner) return null
+  if (isDeveloper || isPartner || isOwner) return null
 
   const iconsOnly = state === 'collapsed' && !isMobile
   const label = active ? 'Recorrido en curso' : 'Recorrido por el panel'

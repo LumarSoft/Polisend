@@ -4,6 +4,7 @@ import {
   isAdminRole,
   isDeveloperRole,
   isOwnerRole,
+  isPartnerRole,
   isSuperAdminRole,
   seesMoneyRole,
 } from '../lib/roles'
@@ -13,13 +14,15 @@ export interface RoleFlags {
   role: AdminRole | null
   /** Lumar: the platform screens only (Organizaciones, Owners y zonas, Facturación, …), never a cartera. */
   isDeveloper: boolean
+  /** Lumar's commercial partner (Nico): the platform's Facturación, read-only, and its own account. */
+  isPartner: boolean
   /** The owner of a network: "Mi red" plus the SuperAdmin screens of its acting principal. */
   isOwner: boolean
   isSuperAdmin: boolean
   isAdmin: boolean
   /** Manages the principal it is in (users, numbers, plans, settings): SuperAdmin, or Owner inside a principal. */
   canManageOrg: boolean
-  /** Sees amounts in USD: only the Developer. */
+  /** Sees amounts in USD: the Developer and its partner. */
   seesMoney: boolean
   isLoading: boolean
 }
@@ -31,6 +34,7 @@ export function useRole(): RoleFlags {
   return {
     role,
     isDeveloper: isDeveloperRole(role),
+    isPartner: isPartnerRole(role),
     isOwner: isOwnerRole(role),
     isSuperAdmin: isSuperAdminRole(role),
     isAdmin: isAdminRole(role),
