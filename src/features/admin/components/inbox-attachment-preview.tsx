@@ -1,14 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { FileText, Loader2, SendHorizontal, X } from 'lucide-react'
+import { FileText, SendHorizontal, X } from 'lucide-react'
 import { useImagePreview } from '../hooks/use-image-preview'
 import { fileSize } from '../lib/inbox-format'
 import { FadeImage } from './fade-image'
 
 interface Props {
   file: File
-  sending: boolean
   onCancel: () => void
   onSend: (caption: string) => void
 }
@@ -17,17 +16,17 @@ interface Props {
  * Full-panel preview of a photo or PDF before it goes to the customer, like
  * WhatsApp Web: the file in the middle and a caption box with the send button.
  */
-export function InboxAttachmentPreview({ file, sending, onCancel, onSend }: Props) {
+export function InboxAttachmentPreview({ file, onCancel, onSend }: Props) {
   const [caption, setCaption] = useState('')
   const preview = useImagePreview(file)
   const isImage = file.type.startsWith('image/')
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Enter' && !sending) {
+    if (e.key === 'Enter') {
       e.preventDefault()
       onSend(caption)
     }
-    if (e.key === 'Escape' && !sending) onCancel()
+    if (e.key === 'Escape') onCancel()
   }
 
   return (
@@ -36,9 +35,8 @@ export function InboxAttachmentPreview({ file, sending, onCancel, onSend }: Prop
         <button
           type="button"
           onClick={onCancel}
-          disabled={sending}
           aria-label="Cancelar envío"
-          className="rounded-full p-1.5 text-(--wa-icon) hover:bg-(--wa-tint) disabled:opacity-40"
+          className="rounded-full p-1.5 text-(--wa-icon) hover:bg-(--wa-tint)"
         >
           <X className="size-6" />
         </button>
@@ -76,11 +74,10 @@ export function InboxAttachmentPreview({ file, sending, onCancel, onSend }: Prop
         <button
           type="button"
           onClick={() => onSend(caption)}
-          disabled={sending}
           aria-label="Enviar archivo"
-          className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-(--wa-green) text-(--wa-on-green) shadow-md hover:bg-(--wa-green-dark) disabled:opacity-60"
+          className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-(--wa-green) text-(--wa-on-green) shadow-md hover:bg-(--wa-green-dark)"
         >
-          {sending ? <Loader2 className="size-6 animate-spin" /> : <SendHorizontal className="size-6" />}
+          <SendHorizontal className="size-6" />
         </button>
       </div>
     </div>

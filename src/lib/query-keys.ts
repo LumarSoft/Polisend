@@ -17,6 +17,14 @@ import type { TasksQuery } from '@/types/api/tasks'
 import type { AdminSiniestrosQuery } from '@/services/siniestros.service'
 
 export const QUERY_KEYS = {
+  /** Every loaded page of a list, whatever its filters. */
+  lists: {
+    inbox: ['admin', 'inbox', 'list'] as const,
+    novedades: ['admin', 'novedades', 'list'] as const,
+    siniestros: ['admin', 'siniestros', 'list'] as const,
+    solicitudes: ['admin', 'solicitudes', 'list'] as const,
+    tasks: ['admin', 'tasks', 'list'] as const,
+  },
   inbox: {
     conversations: (status?: string, search?: string, scope?: { producerCodeId?: number; phoneNumberId?: number }) =>
       ['admin', 'inbox', 'list', status ?? 'all', search ?? '', scope ?? {}] as const,
@@ -140,4 +148,18 @@ export const QUERY_KEYS = {
     /** The public /admin/activar page (the token itself never goes in a key). */
     passwordSetup: ['auth', 'password-setup'] as const,
   },
+} as const
+
+/** Changes the panel shows before the API confirms them (`features/admin/lib/shown-at-once.ts`), read by these keys. */
+export const MUTATION_KEYS = {
+  /** Every message on its way or not sent; with an id, those of one chat. */
+  inboxSendAll: ['admin', 'inbox', 'send'] as const,
+  inboxSend: (conversationId: number) => ['admin', 'inbox', 'send', conversationId] as const,
+  /** Taking a chat or giving it back to the bot. */
+  inboxAttend: ['admin', 'inbox', 'attend'] as const,
+  taskStatus: ['admin', 'tasks', 'status'] as const,
+  siniestro: ['admin', 'siniestros', 'save'] as const,
+  solicitud: ['admin', 'solicitudes', 'save'] as const,
+  /** Asuntos pendientes: read, category or state. */
+  matter: ['admin', 'novedades', 'save'] as const,
 } as const

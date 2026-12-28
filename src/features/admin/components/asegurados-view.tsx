@@ -6,6 +6,7 @@ import { Avatar, Badge, Button, Group, Paper, Skeleton, Table, Text, TextInput, 
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { AdminClientSummary, ClientEstadoFilter, ClientSort, RiskType } from '@/types/api/clients'
 import { useAdminClients } from '../hooks/use-admin-clients'
+import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { openShared } from '../lib/shared-element'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import type { ScopeFilterValue } from './scope-filter'
@@ -103,12 +104,14 @@ function NextExpiryCell({ polizas }: { polizas: AdminClientSummary['policies'] }
 function ClientRow({ client, onSelect }: { client: AdminClientSummary; onSelect: () => void }) {
   const status = clientStatus(client.policies)
   const pagoStatus = cuotaPaymentStatus(client.installmentStats)
+  const prefetch = useRecordPrefetch()
 
   return (
     <Table.Tr
       data-help="asegurado-fila"
       className="group cursor-pointer"
       onClick={e => openShared(e.currentTarget, onSelect)}
+      {...prefetch.client(client.id)}
     >
       <Table.Td pl="md">
         <Group gap="sm" wrap="nowrap">

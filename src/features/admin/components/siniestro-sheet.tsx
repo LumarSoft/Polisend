@@ -1,7 +1,6 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { toast } from 'sonner'
 import { CalendarDays, Car, FileText, Paperclip } from 'lucide-react'
 import {
   Avatar,
@@ -34,7 +33,7 @@ import {
   occurredHour,
   tipoLabel,
 } from '../lib/siniestros-ui'
-import { useAdminSiniestro, useUpdateAdminSiniestro } from '../hooks/use-admin-siniestro'
+import { useAdminSiniestro, useSaveSiniestro } from '../hooks/use-admin-siniestro'
 import { useLastPresent } from '../hooks/use-last-present'
 import { RECORD_CLOSE, useRecordDialog } from '../hooks/use-record-dialog'
 import { useWhileOpen } from '../hooks/use-while-open'
@@ -197,20 +196,11 @@ function SiniestroContent({
   onEstadoChange: (estado: SiniestroEstado) => void
   phone: boolean
 }) {
-  const update = useUpdateAdminSiniestro(siniestro.id)
+  const save = useSaveSiniestro()
   const [nro, setNro] = useState(siniestro.insurerClaimNumber ?? '')
 
+  // Nothing to save as soon as it is saved (`siniestro` already has the change), and again if it could not be.
   const dirty = estado !== siniestro.status || nro.trim() !== (siniestro.insurerClaimNumber ?? '')
-
-  const handleSave = () => {
-    update.mutate(
-      { status: estado, insurerClaimNumber: nro.trim() },
-      {
-        onSuccess: () => toast.success('Siniestro actualizado'),
-        onError: () => toast.error('No se pudo actualizar el siniestro'),
-      },
-    )
-  }
 
   const vehiculo = siniestro.policy.vehicle
   const vehiculoLabel = vehiculo ? [vehiculo.brand, vehiculo.model].filter(Boolean).join(' ') : ''
@@ -345,8 +335,7 @@ function SiniestroContent({
               fullWidth
               className="touch:h-[44px]"
               disabled={!dirty}
-              loading={update.isPending}
-              onClick={handleSave}
+              onClick={() => save(siniestro.id, { status: estado, insurerClaimNumber: nro.trim() })}
             >
               Guardar cambios
             </Button>

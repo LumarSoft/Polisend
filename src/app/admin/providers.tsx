@@ -1,7 +1,7 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 import { QUERY_KEYS } from '@/lib/query-keys'
 import type { AdminUser } from '@/types/api/auth'
@@ -11,6 +11,7 @@ import { SupportProvider } from '@/features/admin/context/support-context'
 import { PanelToaster } from '@/features/admin/components/panel-toaster'
 import { PanelThemeProvider } from '@/features/admin/context/panel-theme-context'
 import { PanelMantineProvider } from '@/features/admin/components/panel-mantine-provider'
+import { dismissUnsaved } from '@/features/admin/lib/shown-at-once'
 
 function makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -73,5 +74,7 @@ function ScopedQueryClient({ seedProfile, children }: { seedProfile: AdminUser |
     if (seedProfile) scoped.setQueryData(QUERY_KEYS.admin.profile, seedProfile)
     return scoped
   })
+  // «Reintentar» of a change that was not saved belongs to this client: it would go out as someone else.
+  useEffect(() => () => dismissUnsaved(), [])
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>
 }

@@ -33,9 +33,9 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 - A dropped response (no echo, or another principal's) asks for `/users/me` again: an Owner the Developer took back
   to SuperAdmin gets answers without the echo, and only its profile ends the Owner session (the content remounts on
   its own principal, «Tu cuenta ya no es Owner»).
-- A write created after slow work in the browser (reading an Excel) passes `startedIn: actingPrincipalFor(token)`,
-  taken when the person acted: if the Owner switched principal meanwhile, `apiRequest` does not send it
-  (`ACTING_PRINCIPAL_CHANGED`).
+- A write sent only later (after reading an Excel, or after the changes before it) passes
+  `startedIn: panelIdentityFor(token)`, taken when the person acted: if the Owner switched principal, or entered or left
+  support, meanwhile, `apiRequest` does not send it (`PANEL_IDENTITY_CHANGED`).
 
 ## Cascading filter
 

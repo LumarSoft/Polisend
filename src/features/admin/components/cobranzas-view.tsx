@@ -37,6 +37,7 @@ import {
   RISK_LABELS,
   RiskIcon,
 } from '../lib/asegurados-ui'
+import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { openShared } from '../lib/shared-element'
 import { AseguradoSheet, type KnownClient } from './asegurado-sheet'
 import { COBRANZAS_HEAD_ROW, CobranzasPager, CobranzasSortSelect, DEFAULT_COBRANZA_SORT } from './cobranzas-sort-select'
@@ -151,6 +152,7 @@ function ContactLink({
 function CobranzaRow({ client, onSelect }: { client: CobranzaCliente; onSelect: () => void }) {
   const fullName = `${client.lastName}, ${client.firstName}`
   const { signature } = usePanelBrand()
+  const prefetch = useRecordPrefetch()
   return (
     <Table.Tr
       role="button"
@@ -158,6 +160,7 @@ function CobranzaRow({ client, onSelect }: { client: CobranzaCliente; onSelect: 
       aria-label={`Ver detalle de ${fullName}`}
       className="group cursor-pointer focus-visible:bg-(--mantine-primary-color-light) focus-visible:outline-none"
       onClick={e => openShared(e.currentTarget, onSelect)}
+      {...prefetch.client(client.id)}
       onKeyDown={e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault()

@@ -107,7 +107,7 @@ export function setActingPrincipal(binding: ActingPrincipalBinding | null): void
 }
 
 /** The principal a request made with this token would carry, or null. */
-export function actingPrincipalFor(token: string | null | undefined): number | null {
+function actingPrincipalFor(token: string | null | undefined): number | null {
   return token && actingPrincipal?.token === token ? actingPrincipal.principalId : null
 }
 
@@ -137,6 +137,17 @@ export function setSupportUser(binding: SupportBinding | null): void {
 /** The user a request made with this token would be answered as, or null. */
 export function supportUserFor(token: string | null | undefined): number | null {
   return token && supportUser?.token === token ? supportUser.userId : null
+}
+
+/** Whose panel it is: the user's given support to, an Owner's acting principal, or (null) the session's own. */
+export type PanelIdentity = `support-${number}` | `principal-${number}` | null
+
+/** Whose panel a request made with this token would work in now. */
+export function panelIdentityFor(token: string | null | undefined): PanelIdentity {
+  const support = supportUserFor(token)
+  if (support !== null) return `support-${support}`
+  const principal = actingPrincipalFor(token)
+  return principal === null ? null : `principal-${principal}`
 }
 
 /** For GET /users/me, which answers a refused support user with `supportInvalid: true` instead of a 403. */
@@ -241,19 +252,20 @@ async function ensureResponse(
   }
 }
 
-/** `code` of the request the panel did not send because the Owner changed principal after starting it. */
-export const ACTING_PRINCIPAL_CHANGED = 'ACTING_PRINCIPAL_CHANGED'
+/** `code` of the request the panel did not send because the Owner changed principal (or support) after starting it. */
+export const PANEL_IDENTITY_CHANGED = 'PANEL_IDENTITY_CHANGED'
 
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   token?: string | null
   body?: unknown
   /**
-   * The acting principal the action was started in (`actingPrincipalFor(token)` when the person acted), for a write
-   * created only after slow work in the browser (reading a file). If the Owner changed principal in between, the
-   * request is not sent: it would carry the new principal and land one principal's data in another.
+   * Whose panel the action was started in (`panelIdentityFor(token)` when the person acted), for a write sent only
+   * later: after slow work in the browser (reading a file), or after the ones before it (`inOrder`). If the Owner
+   * changed principal, or entered or left support, in between, the request is not sent: it would go out as someone
+   * else and land one principal's data in another.
    */
-  startedIn?: number | null
+  startedIn?: PanelIdentity
   /**
    * An Owner's request about one principal of its network other than the acting one (Consumo de la red: a number's
    * plan). Sent in X-Acting-Principal instead of the acting principal for this request only, so the panel stays on its
@@ -268,11 +280,13 @@ async function send(path: string, options: RequestOptions, checkPrincipal: boole
   // Content-Type with its boundary.
   const isForm = body instanceof FormData
   const prepared = prepareRequest(token, isForm ? {} : { 'Content-Type': 'application/json' }, forPrincipal)
-  if (startedIn !== undefined && actingPrincipalFor(token) !== startedIn) {
+  if (startedIn !== undefined && panelIdentityFor(token) !== startedIn) {
     throw new ApiError(
       0,
-      'Cambiaste de principal antes de que terminara: no se guardó nada. Hacelo de nuevo en este principal.',
-      ACTING_PRINCIPAL_CHANGED,
+      startedIn?.startsWith('support-')
+        ? 'Saliste del soporte antes de que terminara: no se guardó nada.'
+        : 'Cambiaste de principal antes de que terminara: no se guardó nada. Hacelo de nuevo en este principal.',
+      PANEL_IDENTITY_CHANGED,
     )
   }
   const res = await fetch(`${API_URL}${path}`, {

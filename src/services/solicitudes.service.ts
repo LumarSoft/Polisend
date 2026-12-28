@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api-client'
+import { apiRequest, type PanelIdentity } from '@/lib/api-client'
 import type { InboxMessage } from '@/types/api/inbox'
 import type {
   SolicitudDetail,
@@ -33,6 +33,7 @@ export const solicitudesService = {
   messages: (kind: SolicitudKind, id: number, token: string) =>
     apiRequest<InboxMessage[]>(`/admin/solicitudes/${kind}/${id}/messages`, { token }),
 
-  update: (kind: SolicitudKind, id: number, data: UpdateSolicitudRequest, token: string) =>
-    apiRequest<{ ok: boolean }>(`/admin/solicitudes/${kind}/${id}`, { method: 'PATCH', token, body: data }),
+  /** `startedIn`: a change that waits for the one before it (see api-client.ts). */
+  update: (kind: SolicitudKind, id: number, data: UpdateSolicitudRequest, token: string, startedIn: PanelIdentity) =>
+    apiRequest<{ ok: boolean }>(`/admin/solicitudes/${kind}/${id}`, { method: 'PATCH', token, body: data, startedIn }),
 }

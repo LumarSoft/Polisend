@@ -1,6 +1,6 @@
 'use client'
 
-import { AlertTriangle, Check, CheckCheck, CornerUpLeft, FileText, Info } from 'lucide-react'
+import { AlertTriangle, Check, CheckCheck, Clock, CornerUpLeft, FileText, Info } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { InboxMessage } from '@/types/api/inbox'
 import { adjuntoUrl } from '@/services/siniestros.service'
@@ -14,6 +14,7 @@ import {
   type MessageSender,
   splitReplyButtons,
 } from '../lib/inbox-format'
+import type { OutboxState } from '../lib/inbox-outbox'
 import { viewPhoto } from '../lib/photo-viewer'
 import { FadeImage } from './fade-image'
 import { InboxAudio } from './inbox-audio'
@@ -38,12 +39,21 @@ const SENDER_COLOR: Record<MessageSender, string> = {
 
 /**
  * What became of an outgoing message, as WhatsApp draws it next to the time:
- * one tick when Meta took it, two when the phone got it, two blue when it was
- * read, and a warning with the reason when WhatsApp refused or could not
- * deliver it. Nothing for incoming messages and for ones older than this.
+ * a clock until the API takes it, one tick when Meta took it, two when the
+ * phone got it, two blue when it was read, and a warning with the reason when
+ * WhatsApp refused or could not deliver it. Nothing for incoming messages.
  */
-export function DeliveryTicks({ message }: { message: InboxMessage }) {
+function DeliveryTicks({ message, outbox }: { message: InboxMessage; outbox: OutboxState | null }) {
   if (message.role === 'user') return null
+  // One that did not go out says so under its bubble.
+  if (outbox?.failure) return null
+  if (outbox) {
+    return (
+      <span className="ml-0.5 inline-flex items-center" title="Enviando" aria-label="Enviando">
+        <Clock className="mx-0.5 size-3" />
+      </span>
+    )
+  }
   if (message.failedAt) {
     return (
       <span
@@ -97,6 +107,9 @@ function mediaUrl(media: NonNullable<InboxMessage['media']>): string {
   })
 }
 
+const OUTBOX_ACTION =
+  'rounded-[6px] bg-(--wa-surface) px-2 py-0.5 font-medium hover:underline touch:h-[44px] touch:px-4'
+
 /** The little notch on the first bubble of a group. */
 function BubbleTail({ outgoing }: { outgoing: boolean }) {
   return (
@@ -118,15 +131,24 @@ export function InboxMessageBubble({
   first,
   highlight,
   flash,
+  outbox = null,
+  onRetry,
+  onDiscard,
 }: {
   message: InboxMessage
   first: boolean
   highlight: string
   flash: boolean
+  /** A message sent from here that the API has not confirmed. */
+  outbox?: OutboxState | null
+  /** Sends again one that did not go out; absent while this chat cannot be written in. */
+  onRetry?: () => void
+  onDiscard?: () => void
 }) {
   const outgoing = message.role !== 'user'
   const isImage = message.media?.mimeType.startsWith('image/') ?? false
   const isAudio = message.media?.mimeType.startsWith('audio/') ?? false
+  const isFile = message.media !== null && !isImage && !isAudio
   const caption = isMediaPlaceholder(message.content) ? '' : message.content
   const sender = messageSender(message)
   const { body, buttons } = sender === 'bot' ? splitReplyButtons(caption) : { body: caption, buttons: [] }
@@ -142,7 +164,7 @@ export function InboxMessageBubble({
         flash && 'bg-(--wa-green)/25',
       )}
     >
-      <div className="flex max-w-[min(65%,560px)] flex-col gap-0.5">
+      <div className={cn('flex max-w-[min(65%,560px)] flex-col gap-0.5', isFile && 'min-w-[min(65%,250px)]')}>
         <div
           className={cn(
             'relative rounded-[7.5px] text-[14.2px] leading-[19px] text-(--wa-text) shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]',
@@ -154,13 +176,7 @@ export function InboxMessageBubble({
           {first && <BubbleTail outgoing={outgoing} />}
 
           {first && outgoing && (
-            <p
-              className={cn(
-                'text-[12.8px] font-medium leading-[22px]',
-                SENDER_COLOR[sender],
-                isImage && 'px-1.5',
-              )}
-            >
+            <p className={cn('text-[12.8px] font-medium leading-[22px]', SENDER_COLOR[sender], isImage && 'px-1.5')}>
               {senderLabel(message)}
             </p>
           )}
@@ -191,7 +207,7 @@ export function InboxMessageBubble({
                 {!caption && (
                   <span className="absolute inset-x-0 bottom-0 flex h-7 items-end justify-end rounded-b-[6px] bg-linear-to-t from-black/40 to-transparent px-2 pb-1 text-[11px] text-white">
                     {time}
-                    <DeliveryTicks message={message} />
+                    <DeliveryTicks message={message} outbox={outbox} />
                   </span>
                 )}
               </a>
@@ -201,7 +217,7 @@ export function InboxMessageBubble({
                   <span className={cn('inline-block', outgoing ? 'w-16' : 'w-12')} />
                   <span className="absolute bottom-1 right-2 inline-flex items-center text-[11px] leading-[15px] text-(--wa-text-2)">
                     {time}
-                    <DeliveryTicks message={message} />
+                    <DeliveryTicks message={message} outbox={outbox} />
                   </span>
                 </p>
               )}
@@ -217,7 +233,7 @@ export function InboxMessageBubble({
                     target="_blank"
                     rel="noreferrer"
                     title="Abrir el archivo"
-                    className="-mx-1 flex min-w-[240px] items-center gap-3 rounded-[6px] bg-(--wa-tint) px-3 py-2.5 hover:bg-(--wa-tint-strong)"
+                    className="-mx-1 flex items-center gap-3 rounded-[6px] bg-(--wa-tint) px-3 py-2.5 hover:bg-(--wa-tint-strong)"
                   >
                     <FileText className="size-8 shrink-0 text-[#e2574c]" strokeWidth={1.5} />
                     <span className="min-w-0">
@@ -242,7 +258,7 @@ export function InboxMessageBubble({
               <span className={cn('inline-block', outgoing ? 'w-16' : 'w-12')} />
               <span className="absolute -bottom-1 right-0 inline-flex items-center text-[11px] leading-[15px] text-(--wa-text-2)">
                 {time}
-                <DeliveryTicks message={message} />
+                <DeliveryTicks message={message} outbox={outbox} />
               </span>
             </div>
           )}
@@ -256,6 +272,24 @@ export function InboxMessageBubble({
             {label}
           </div>
         ))}
+        {outbox?.failure && (
+          <div role="alert" className="flex flex-col items-end gap-0.5 pt-0.5 text-right text-[12.5px] leading-[18px]">
+            <span className="flex items-start gap-1 rounded-[6px] bg-(--wa-surface) px-2 py-0.5 text-left text-destructive">
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+              {outbox.failure}
+            </span>
+            <span className="flex gap-1">
+              {onRetry && (
+                <button type="button" onClick={onRetry} className={cn(OUTBOX_ACTION, 'text-(--wa-green-dark)')}>
+                  Reintentar
+                </button>
+              )}
+              <button type="button" onClick={onDiscard} className={cn(OUTBOX_ACTION, 'text-(--wa-text-2)')}>
+                Descartar
+              </button>
+            </span>
+          </div>
+        )}
       </div>
     </div>
   )

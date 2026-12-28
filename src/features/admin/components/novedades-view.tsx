@@ -41,8 +41,9 @@ import { useRole } from '../hooks/use-role'
 import { SiniestroSheet } from './siniestro-sheet'
 import { AseguradoSheet } from './asegurado-sheet'
 import { BlockedClaimBadge } from './blocked-claim-badge'
-import { inboxConversationHref } from './inbox-view'
+import { inboxConversationHref } from '../lib/open-chat'
 import { Crossfade, listState } from './crossfade'
+import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { useShownView } from '../hooks/use-shown-view'
 import { PageContainer, PageHeader, PanelState, StatStrip } from './panel-ui'
 
@@ -101,6 +102,7 @@ export function NovedadesView() {
   const { data: stats } = useNovedadesStats(scope, tenantEnabled)
   const shown = useShownView({ category, paymentProof, status, sinceVisit, scope, page: pageNumber }, isPlaceholderData)
   const { markRead, updateMatter, clearAll } = useNovedadesActions()
+  const prefetch = useRecordPrefetch()
 
   useEffect(() => {
     if (!token || !tenantEnabled || isOwner || visitStarted.current) return
@@ -114,7 +116,7 @@ export function NovedadesView() {
   }, [token, tenantEnabled, isOwner])
 
   const handleOpen = (matter: NovedadItem) => {
-    if (!matter.readAt) markRead.mutate(matter.id, { onError: () => toast.error('No se pudo marcar como leído') })
+    if (!matter.readAt) markRead(matter)
     // A Triunfo outage has nothing to open: the notice says it all and resolves itself when it ends.
     if (matter.type === 'triunfo') return
     if (matter.type === 'siniestro') setSelectedSiniestroId(matter.refId)
@@ -123,17 +125,18 @@ export function NovedadesView() {
       router.push(inboxConversationHref(matter.refId))
     else router.push(`/admin/solicitudes?kind=${matter.type === 'lead' ? 'lead' : 'cotizacion'}&id=${matter.refId}`)
   }
-  const changeMatter = (id: number, changes: { category?: MatterCategory; status?: MatterStatus }) => {
-    updateMatter.mutate(
-      { id, ...changes },
-      {
-        onError: () => toast.error('No se pudo actualizar el asunto'),
-        onSuccess: () => {
-          if (page?.data.length === 1 && pageNumber > 1) setPageNumber(n => n - 1)
-        },
-      },
-    )
+  /** What `handleOpen` opens, unless it is a chat: reading it would mark it as read. */
+  const prefetchMatter = ({ type, refId }: NovedadItem) => {
+    if (type === 'siniestro') return prefetch.siniestro(refId)
+    if (type === 'lead') return prefetch.solicitud('lead', refId)
+    if (type === 'solicitud') return prefetch.solicitud('cotizacion', refId)
+    return {}
   }
+  // The last matter of the last page was resolved: the page is gone, back to the one before.
+  if (page && !isPlaceholderData && pageNumber > Math.max(1, page.totalPages)) {
+    setPageNumber(Math.max(1, page.totalPages))
+  }
+  const loading = isLoading || (isPlaceholderData && !page?.data.length)
   const resetPage = () => setPageNumber(1)
 
   const runClearAll = () =>
@@ -267,10 +270,10 @@ export function NovedadesView() {
               className="w-full sm:ml-auto sm:w-72"
             />
           </Group>
-          <Crossfade swapKey={listState({ isLoading, isError, isEmpty: !page?.data.length })}>
+          <Crossfade swapKey={listState({ isLoading: loading, isError, isEmpty: !page?.data.length })}>
             {isError ? (
               <PanelState kind="error" bare title="No se pudieron cargar los asuntos." />
-            ) : isLoading ? (
+            ) : loading ? (
               <PanelState kind="loading" skeleton="rows" title="Cargando asuntos…" />
             ) : !page?.data.length ? (
               <PanelState kind="empty" bare title="No hay asuntos que coincidan con estos filtros." />
@@ -285,6 +288,7 @@ export function NovedadesView() {
                       <div className="min-w-0 flex-1 basis-64">
                         <UnstyledButton
                           onClick={() => handleOpen(matter)}
+                          {...prefetchMatter(matter)}
                           className="text-left text-[14px] font-semibold text-ink hover:text-ember-2"
                         >
                           {!matter.readAt && (
@@ -323,6 +327,7 @@ export function NovedadesView() {
                           {matter.client && (
                             <UnstyledButton
                               onClick={() => setSelectedClientId(matter.client!.id)}
+                              {...prefetch.client(matter.client.id)}
                               className="text-[11.5px] text-muted-foreground hover:text-ember-2"
                             >
                               DNI <span className="font-mono tabular-nums">{matter.client.dni}</span>
@@ -343,8 +348,7 @@ export function NovedadesView() {
                           data={CATEGORY_OPTIONS}
                           allowDeselect={false}
                           value={matter.category}
-                          disabled={updateMatter.isPending}
-                          onChange={value => value && changeMatter(matter.id, { category: value as MatterCategory })}
+                          onChange={value => value && updateMatter(matter, { category: value as MatterCategory })}
                         />
                         <Select
                           data-help="asunto-estado"
@@ -354,11 +358,15 @@ export function NovedadesView() {
                           data={STATUS_OPTIONS}
                           allowDeselect={false}
                           value={matter.status}
-                          disabled={updateMatter.isPending}
-                          onChange={value => value && changeMatter(matter.id, { status: value as MatterStatus })}
+                          onChange={value => value && updateMatter(matter, { status: value as MatterStatus })}
                         />
                         {matter.type !== 'triunfo' && (
-                          <Button size="xs" variant="default" onClick={() => handleOpen(matter)}>
+                          <Button
+                            size="xs"
+                            variant="default"
+                            onClick={() => handleOpen(matter)}
+                            {...prefetchMatter(matter)}
+                          >
                             {matter.type === 'handoff' || matter.type === 'baja_poliza'
                               ? 'Ver chat'
                               : matter.type === 'plan'

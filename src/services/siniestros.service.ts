@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api-client'
+import { apiRequest, type PanelIdentity } from '@/lib/api-client'
 import type { RiskType } from '@/types/api/clients'
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001'
@@ -19,7 +19,8 @@ export interface Adjunto {
 
 // Resolves a stored attachment URL (which is API-relative) to an absolute URL.
 export function adjuntoUrl(adjunto: Adjunto): string {
-  return adjunto.url.startsWith('http') ? adjunto.url : `${API_URL}${adjunto.url}`
+  // A photo still being sent is only in this browser (blob:).
+  return /^(https?|blob):/.test(adjunto.url) ? adjunto.url : `${API_URL}${adjunto.url}`
 }
 
 export interface AdminSiniestroVehiculo {
@@ -123,6 +124,7 @@ export const adminSiniestrosService = {
     apiRequest<AdminSiniestrosPage>(`/admin/siniestros${buildSiniestrosQuery(params)}`, { token }),
   stats: (token: string) => apiRequest<AdminSiniestrosStats>('/admin/siniestros/stats', { token }),
   get: (id: number, token: string) => apiRequest<AdminSiniestroDetail>(`/admin/siniestros/${id}`, { token }),
-  update: (id: number, input: UpdateSiniestroInput, token: string) =>
-    apiRequest<AdminSiniestroDetail>(`/admin/siniestros/${id}`, { method: 'PATCH', token, body: input }),
+  /** `startedIn`: a change that waits for the one before it (see api-client.ts). */
+  update: (id: number, input: UpdateSiniestroInput, token: string, startedIn: PanelIdentity) =>
+    apiRequest<AdminSiniestroDetail>(`/admin/siniestros/${id}`, { method: 'PATCH', token, body: input, startedIn }),
 }

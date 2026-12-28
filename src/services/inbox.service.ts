@@ -1,4 +1,4 @@
-import { apiRequest } from '@/lib/api-client'
+import { apiRequest, type PanelIdentity } from '@/lib/api-client'
 import type { InboxConversation, InboxMessage, UpdateInboxContactRequest } from '@/types/api/inbox'
 
 export const inboxService = {
@@ -39,36 +39,47 @@ export const inboxService = {
     })
   },
 
-  takeover(conversationId: number, token: string): Promise<InboxConversation> {
+  /** `startedIn`, here and below: these wait for what was asked before in the same chat (see api-client.ts). */
+  takeover(conversationId: number, token: string, startedIn: PanelIdentity): Promise<InboxConversation> {
     return apiRequest<InboxConversation>(`/admin/inbox/${conversationId}/takeover`, {
       method: 'POST',
       token,
+      startedIn,
     })
   },
 
-  release(conversationId: number, token: string): Promise<{ ok: boolean }> {
+  release(conversationId: number, token: string, startedIn: PanelIdentity): Promise<{ ok: boolean }> {
     return apiRequest<{ ok: boolean }>(`/admin/inbox/${conversationId}/release`, {
       method: 'POST',
       token,
+      startedIn,
     })
   },
 
-  sendMessage(conversationId: number, text: string, token: string): Promise<InboxMessage> {
+  sendMessage(conversationId: number, text: string, token: string, startedIn: PanelIdentity): Promise<InboxMessage> {
     return apiRequest<InboxMessage>(`/admin/inbox/${conversationId}/message`, {
       method: 'POST',
       token,
+      startedIn,
       body: { text },
     })
   },
 
   /** A photo (JPEG/PNG) or PDF for the customer, with an optional caption. */
-  sendMedia(conversationId: number, file: File, caption: string, token: string): Promise<InboxMessage> {
+  sendMedia(
+    conversationId: number,
+    file: File,
+    caption: string,
+    token: string,
+    startedIn: PanelIdentity,
+  ): Promise<InboxMessage> {
     const form = new FormData()
     form.append('file', file)
     if (caption.trim()) form.append('caption', caption.trim())
     return apiRequest<InboxMessage>(`/admin/inbox/${conversationId}/media`, {
       method: 'POST',
       token,
+      startedIn,
       body: form,
     })
   },

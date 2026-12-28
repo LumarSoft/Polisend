@@ -3,16 +3,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import type { InboxConversation } from '@/types/api/inbox'
 import { contactDisplayName } from '../lib/inbox-contact'
-
-const INBOX_PATH = '/admin/inbox'
-
-/** The chat on screen right now: its thread already says someone is answering from the app. */
-function isOpenChat(conversationId: number): boolean {
-  return (
-    window.location.pathname === INBOX_PATH &&
-    new URLSearchParams(window.location.search).get('conversation') === String(conversationId)
-  )
-}
+import { goToChat, isOpenChat } from '../lib/open-chat'
 
 /**
  * Tells whoever took a chat in the panel that someone else has just answered it from the number's
@@ -49,7 +40,7 @@ export function useAppReplyNotice(conversations: InboxConversation[] | undefined
         id: `app-reply-${conversation.id}`,
         description: 'Vos tenés tomado este chat en el panel. Fijate antes de responder.',
         duration: 15_000,
-        action: { label: 'Ver chat', onClick: () => router.push(`${INBOX_PATH}?conversation=${conversation.id}`) },
+        action: { label: 'Ver chat', onClick: () => goToChat(conversation.id, href => router.push(href)) },
       })
     }
   }, [conversations, userId, router])
