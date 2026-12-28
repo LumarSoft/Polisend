@@ -11,6 +11,7 @@ import type {
   OrganizationFeatures,
   PlanFeatureKey,
   PlatformBilling,
+  RealCostsMonth,
   SettlementMonth,
   SettlementSeries,
   UpdatePlanRequest,
@@ -61,7 +62,12 @@ export const billingService = {
     return apiRequest<PlatformBilling>(`/platform/billing${periodQuery(period)}`, { token })
   },
 
-  /** How a month's billing splits with the commercial partner (Developer). */
+  /** A month's provider costs, next to its Costo Lumarsoft (Developer only). */
+  realCosts(token: string, period: string): Promise<RealCostsMonth> {
+    return apiRequest<RealCostsMonth>(`/platform/real-costs${periodQuery(period)}`, { token })
+  },
+
+  /** How a month's billing splits with the commercial partner (Developer and the partner). */
   settlement(token: string, period?: string): Promise<SettlementMonth> {
     return apiRequest<SettlementMonth>(`/platform/settlement${periodQuery(period)}`, { token })
   },

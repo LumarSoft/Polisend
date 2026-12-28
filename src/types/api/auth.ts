@@ -1,5 +1,5 @@
 /** A panel account's role (see `features/admin/lib/roles.ts` for what each one means). */
-export type AdminRole = 'DEVELOPER' | 'OWNER' | 'SUPERADMIN' | 'ADMIN'
+export type AdminRole = 'DEVELOPER' | 'OWNER' | 'SUPERADMIN' | 'ADMIN' | 'NICO'
 
 export interface AdminUserProducerCode {
   producerCode: { id: number; code: string; holderName: string | null }

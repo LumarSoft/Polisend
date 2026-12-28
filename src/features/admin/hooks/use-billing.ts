@@ -7,6 +7,9 @@ import { useAuth } from '../context/auth-context'
 /** How often the consumption bars follow Meta's deliveries. */
 const LIVE_REFRESH_MS = 10_000
 
+/** How often the running month's real costs follow. */
+const REAL_COSTS_REFRESH_MS = 60_000
+
 /** Every number's plan and month, refreshed while the screen is open. */
 export function useBillingOverview(period?: string, enabled = true) {
   const { token } = useAuth()
@@ -159,7 +162,21 @@ export function usePlatformBilling(period?: string, enabled = true) {
   })
 }
 
-/** The platform's catalog (Developer). */
+/** A month's provider costs (Developer only). */
+export function useRealCosts(period: string, live: boolean) {
+  const { token } = useAuth()
+
+  return useQuery({
+    queryKey: QUERY_KEYS.platform.realCosts(period),
+    queryFn: () => billingService.realCosts(token as string, period),
+    enabled: !!token,
+    placeholderData: keepPreviousData,
+    // The API reads Meta once every ten minutes: asking more often only moves today's messages.
+    refetchInterval: live ? REAL_COSTS_REFRESH_MS : false,
+  })
+}
+
+/** The platform's catalog (Developer; its partner reads it). */
 export function usePlatformPlans(enabled = true) {
   const { token } = useAuth()
 

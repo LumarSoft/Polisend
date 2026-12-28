@@ -17,10 +17,12 @@ import {
   DEVELOPER_PATHS,
   OWNER_HIDDEN_PATHS,
   OWNER_NETWORK_PATHS,
+  PARTNER_PATHS,
   SCREENS_WITH_NETWORK_FILTER,
   matchesPath,
 } from '../lib/panel-areas'
 import { SAME_SCREEN } from '../lib/panel-history'
+import { homePathFor } from '../lib/roles'
 import { screenTitle } from '../lib/screen-titles'
 import { AddressSync } from './address-sync'
 import { AppSidebar } from './app-sidebar'
@@ -49,15 +51,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const { isAuthenticated, hydrated } = useAuth()
-  const { role, isDeveloper, isOwner, isLoading: roleLoading } = useRole()
+  const { role, isDeveloper, isPartner, isOwner, isLoading: roleLoading } = useRole()
   const { hasPrincipal, zone } = useActingPrincipal()
   const tenant = useTenantQueriesEnabled()
   const demo = useDemoTour()
   const { open: greetingOpen } = useNewYearGreeting()
   const scrollerRef = useRef<HTMLElement>(null)
   useLeaveGuard()
-  // A pasted cartera URL: the Developer never enters one.
-  const developerOutside = isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)
+  // A pasted cartera URL: neither the Developer nor its partner ever enters one.
+  const platformOutside =
+    (isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)) || (isPartner && !matchesPath(pathname, PARTNER_PATHS))
   // A pasted URL of a screen the Owner does not use goes back to Inicio.
   const ownerOutside = isOwner && matchesPath(pathname, OWNER_HIDDEN_PATHS)
 
@@ -66,15 +69,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, [hydrated, isAuthenticated, router])
 
   useEffect(() => {
-    if (developerOutside) router.replace('/admin/organizaciones')
-  }, [developerOutside, router])
+    if (platformOutside) router.replace(homePathFor(role))
+  }, [platformOutside, role, router])
 
   useEffect(() => {
     if (ownerOutside) router.replace('/admin')
   }, [ownerOutside, router])
 
-  // Nothing renders (nothing loads) until the role is known, nor a screen the Developer is being taken out of.
-  if (!hydrated || !isAuthenticated || (roleLoading && !role) || developerOutside || ownerOutside) {
+  // Nothing renders (nothing loads) until the role is known, nor a screen the person is being taken out of.
+  if (!hydrated || !isAuthenticated || (roleLoading && !role) || platformOutside || ownerOutside) {
     return <ShellLoading />
   }
 
@@ -114,8 +117,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     <Separator orientation="vertical" className="mr-1 h-4! self-center!" />
                     <span className="font-display text-[14.5px] tracking-[-0.01em] text-ink">{title}</span>
                     <div className="ml-auto flex items-center gap-2">
-                      {/* The Developer answers proposals, it does not send them. */}
-                      {!isDeveloper && <ProposeImprovementButton screen={title} />}
+                      {/* The Developer answers proposals, it does not send them; its partner has no Mejoras. */}
+                      {!isDeveloper && !isPartner && <ProposeImprovementButton screen={title} />}
                       <AssistantLauncher />
                     </div>
                   </header>

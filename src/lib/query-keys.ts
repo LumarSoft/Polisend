@@ -119,6 +119,7 @@ export const QUERY_KEYS = {
     templates: ['platform', 'templates'] as const,
     billingAll: ['platform', 'billing'] as const,
     billing: (period?: string) => ['platform', 'billing', period ?? 'current'] as const,
+    realCosts: (period: string) => ['platform', 'real-costs', period] as const,
     settlementAll: ['platform', 'settlement'] as const,
     settlement: (period?: string) => ['platform', 'settlement', 'month', period ?? 'current'] as const,
     settlementSeries: ['platform', 'settlement', 'series'] as const,

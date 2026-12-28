@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Button, Group, Paper, Skeleton, Table, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { SettlementSeriesMonth } from '@/types/api/billing'
+import { useRole } from '../hooks/use-role'
 import { useCloseMonth, useSettlementSeries } from '../hooks/use-settlement'
 import { capitalized, monthLabel } from '../lib/settlement-format'
 import { HEAD_ROW, int, NUM, usd } from './billing-ui'
@@ -33,6 +34,8 @@ function money(n: number) {
 export function SettlementSeriesCard() {
   const { data, isLoading, isError } = useSettlementSeries()
   const close = useCloseMonth()
+  // Its partner reads the months; closing them is Lumarsoft's.
+  const { isDeveloper } = useRole()
   const [closingAll, setClosingAll] = useState(false)
   const months = data?.months ?? []
   const pending = months.filter(isPending)
@@ -65,7 +68,7 @@ export function SettlementSeriesCard() {
             estaban en servicio el mes anterior y ese mes no.
           </Text>
         </div>
-        {pending.length > 0 && (
+        {isDeveloper && pending.length > 0 && (
           <Button size="xs" onClick={closePending} loading={closingAll} leftSection={<Lock className="size-3.5" />}>
             Cerrar {pending.length === 1 ? 'el mes pendiente' : `los ${pending.length} meses pendientes`}
           </Button>

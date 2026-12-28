@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import {
   ArrowUpRight,
@@ -371,7 +372,14 @@ function PlanDialog({
   )
 }
 
-function PlatformPlansTab() {
+/** Its own chunk: only the Developer's browser downloads it. */
+const RealCostsTab = dynamic(() => import('./real-costs-tab').then(m => m.RealCostsTab), {
+  ssr: false,
+  loading: () => <Skeleton h={104} radius="md" />,
+})
+
+/** The platform's catalog: the Developer edits it, its partner only reads it (`readOnly`). */
+function PlatformPlansTab({ readOnly = false }: { readOnly?: boolean }) {
   const { data, isLoading } = usePlatformPlans()
   const { createPlan, updatePlan, removePlan } = usePlanActions()
   const [editing, setEditing] = useState<CatalogPlan | null>(null)
@@ -422,16 +430,23 @@ function PlatformPlansTab() {
           (1 mensaje = 1 token, un mensaje de campaña = 2, una respuesta del asistente del panel = 1) y sin precio. El
           SuperAdmin o el Owner eligen el plan de cada número. Al llegar al límite, el bot del número y el asistente del
           panel se pausan hasta que la organización lo pase al plan siguiente o empiece el mes. Pasado el plan más
-          grande, se suman bloques de {int(data?.blockMessages ?? 1000)} tokens al precio por token de ese plan. Qué
-          funciones incluye cada plan se elige en{' '}
-          <Anchor component={Link} href="/admin/funciones" inherit fw={500}>
-            Funciones por plan
-          </Anchor>
-          .
+          grande, se suman bloques de {int(data?.blockMessages ?? 1000)} tokens al precio por token de ese plan.
+          {!readOnly && (
+            <>
+              {' '}
+              Qué funciones incluye cada plan se elige en{' '}
+              <Anchor component={Link} href="/admin/funciones" inherit fw={500}>
+                Funciones por plan
+              </Anchor>
+              .
+            </>
+          )}
         </Text>
-        <Button size="xs" onClick={() => setCreating(true)} leftSection={<Plus className="size-3.5" />}>
-          Nuevo plan
-        </Button>
+        {!readOnly && (
+          <Button size="xs" onClick={() => setCreating(true)} leftSection={<Plus className="size-3.5" />}>
+            Nuevo plan
+          </Button>
+        )}
       </Group>
 
       <Paper withBorder radius="md" className="overflow-hidden">
@@ -445,9 +460,11 @@ function PlatformPlansTab() {
                 Por token
               </Table.Th>
               <Table.Th>Estado</Table.Th>
-              <Table.Th ta="right" pr="md">
-                Acciones
-              </Table.Th>
+              {!readOnly && (
+                <Table.Th ta="right" pr="md">
+                  Acciones
+                </Table.Th>
+              )}
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
@@ -462,7 +479,7 @@ function PlatformPlansTab() {
             {!isLoading && plans.length === 0 && (
               <Table.Tr>
                 <Table.Td colSpan={6} ta="center" py="xl" c="dimmed">
-                  Todavía no hay planes. Creá el primero.
+                  {readOnly ? 'Todavía no hay planes.' : 'Todavía no hay planes. Creá el primero.'}
                 </Table.Td>
               </Table.Tr>
             )}
@@ -496,38 +513,46 @@ function PlatformPlansTab() {
                     : '—'}
                 </Table.Td>
                 <Table.Td>
-                  <Button
-                    size="compact-xs"
-                    radius="xl"
-                    variant="light"
-                    color={plan.isActive ? 'green' : 'gray'}
-                    onClick={() => toggle(plan)}
-                  >
-                    {plan.isActive ? 'Activo' : 'Apagado'}
-                  </Button>
-                </Table.Td>
-                <Table.Td pr="md">
-                  <Group gap={4} justify="flex-end" wrap="nowrap">
-                    <ActionIcon
-                      variant="subtle"
-                      color="gray"
-                      onClick={() => setEditing(plan)}
-                      aria-label="Editar"
-                      title="Editar"
+                  {readOnly ? (
+                    <Badge variant="light" color={plan.isActive ? 'green' : 'gray'} size="sm" radius="sm">
+                      {plan.isActive ? 'Activo' : 'Apagado'}
+                    </Badge>
+                  ) : (
+                    <Button
+                      size="compact-xs"
+                      radius="xl"
+                      variant="light"
+                      color={plan.isActive ? 'green' : 'gray'}
+                      onClick={() => toggle(plan)}
                     >
-                      <Pencil className="size-4" />
-                    </ActionIcon>
-                    <ActionIcon
-                      variant="subtle"
-                      color="red"
-                      onClick={() => setRetiring(plan)}
-                      aria-label="Retirar"
-                      title="Retirar"
-                    >
-                      <Trash2 className="size-4" />
-                    </ActionIcon>
-                  </Group>
+                      {plan.isActive ? 'Activo' : 'Apagado'}
+                    </Button>
+                  )}
                 </Table.Td>
+                {!readOnly && (
+                  <Table.Td pr="md">
+                    <Group gap={4} justify="flex-end" wrap="nowrap">
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        onClick={() => setEditing(plan)}
+                        aria-label="Editar"
+                        title="Editar"
+                      >
+                        <Pencil className="size-4" />
+                      </ActionIcon>
+                      <ActionIcon
+                        variant="subtle"
+                        color="red"
+                        onClick={() => setRetiring(plan)}
+                        aria-label="Retirar"
+                        title="Retirar"
+                      >
+                        <Trash2 className="size-4" />
+                      </ActionIcon>
+                    </Group>
+                  </Table.Td>
+                )}
               </Table.Tr>
             ))}
           </Table.Tbody>
@@ -572,7 +597,7 @@ function PlatformPlansTab() {
   )
 }
 
-// ─── Dashboard (Developer) ─────────────────────────────────────────────────────
+// ─── Dashboard (Developer and its partner) ─────────────────────────────────────────────────────
 
 /** Per message: the bot's, the office's and notices at one rate, campaign messages at another (PlatformBilling.messageCost). */
 type MessageCost = { messageUsd: number; campaignMessageUsd: number } | null
@@ -930,7 +955,7 @@ function PlatformDashboardTab() {
 
 // ─── Main view ─────────────────────────────────────────────────────────────────
 
-type BillingTab = 'consumo' | 'administradores' | 'planes' | 'tablero' | 'liquidacion'
+type BillingTab = 'consumo' | 'administradores' | 'planes' | 'costos' | 'tablero' | 'liquidacion'
 
 export function FacturacionView() {
   const { isOwner } = useRole()
@@ -938,24 +963,27 @@ export function FacturacionView() {
   return isOwner ? <NetworkUsageView variant="billing" /> : <PrincipalBillingView />
 }
 
-/** The Developer's platform billing, or a principal's plans and consumption (SuperAdmin, Admin). */
+/** The platform's billing (the Developer, and its partner without the real costs), or a principal's plans and consumption (SuperAdmin, Admin). */
 function PrincipalBillingView() {
-  const { isDeveloper, canManageOrg, isAdmin, isLoading: roleLoading } = useRole()
+  const { isDeveloper, seesMoney, canManageOrg, isAdmin, isLoading: roleLoading } = useRole()
   // `?tab=` (the assistant's links) or the role's first tab.
   const [tab, setTab] = useUrlTab<BillingTab | 'auto'>(
-    ['consumo', 'administradores', 'planes', 'tablero', 'liquidacion'],
+    ['consumo', 'administradores', 'planes', 'costos', 'tablero', 'liquidacion'],
     'auto',
   )
   // A tab of the other side (an office link to Consumo opened by the Developer, a Tablero link opened by an office)
-  // falls back to the role's first tab: the money tabs only ever render for the Developer.
+  // falls back to the role's first tab: the money tabs only ever render for the Developer and
+  // its partner, and Costos reales only for the Developer.
   const roleTabs: BillingTab[] = isDeveloper
-    ? ['tablero', 'liquidacion', 'planes']
-    : canManageOrg
-      ? ['consumo', 'administradores', 'planes']
-      : ['consumo']
+    ? ['costos', 'tablero', 'liquidacion', 'planes']
+    : seesMoney
+      ? ['tablero', 'liquidacion', 'planes']
+      : canManageOrg
+        ? ['consumo', 'administradores', 'planes']
+        : ['consumo']
   const current: BillingTab = tab !== 'auto' && roleTabs.includes(tab) ? tab : roleTabs[0]
 
-  if (!roleLoading && !isDeveloper && !canManageOrg && !isAdmin) {
+  if (!roleLoading && !seesMoney && !canManageOrg && !isAdmin) {
     return (
       <PageContainer>
         <PanelState kind="empty" icon={Lock} title="Acceso restringido." />
@@ -970,17 +998,24 @@ function PrincipalBillingView() {
         icon={Receipt}
         description={
           isDeveloper
-            ? 'Lo que se factura a cada organización contra el costo Lumarsoft de sus tokens, cómo se reparte el margen con Nico y el catálogo de planes. Los precios solo los ves vos: las organizaciones ven sus planes en tokens.'
-            : 'Cada número tiene un plan de tokens por mes: cada mensaje que envía el asistente, la oficina desde el panel o un aviso cuenta 1 token, cada mensaje de campaña 2 y cada respuesta del asistente del panel 1. Cuando un número llega al límite de su plan, el bot y el asistente del panel se pausan y elegís si pasa al siguiente.'
+            ? 'Lo que se factura a cada organización, lo que cuesta, cómo se reparte el margen y el catálogo de planes. Las organizaciones ven sus planes en tokens, nunca un precio.'
+            : seesMoney
+              ? 'Lo que se factura a cada organización contra el costo Lumarsoft de sus tokens, cómo se reparte el margen y el catálogo de planes. Las organizaciones ven sus planes en tokens, nunca un precio.'
+              : 'Cada número tiene un plan de tokens por mes: cada mensaje que envía el asistente, la oficina desde el panel o un aviso cuenta 1 token, cada mensaje de campaña 2 y cada respuesta del asistente del panel 1. Cuando un número llega al límite de su plan, el bot y el asistente del panel se pausan y elegís si pasa al siguiente.'
         }
       />
 
       <RequirePrincipal showFilter={false}>
-        {(isDeveloper || canManageOrg) && (
+        {(seesMoney || canManageOrg) && (
           <Tabs value={current} onChange={v => v && setTab(v as BillingTab)} mb="lg">
             <TabsList>
-              {isDeveloper ? (
+              {seesMoney ? (
                 <>
+                  {isDeveloper && (
+                    <Tabs.Tab value="costos" data-help="facturacion-costos-reales">
+                      Costos reales
+                    </Tabs.Tab>
+                  )}
                   <Tabs.Tab value="tablero">Tablero</Tabs.Tab>
                   <Tabs.Tab value="liquidacion">Liquidación</Tabs.Tab>
                 </>
@@ -998,9 +1033,11 @@ function PrincipalBillingView() {
         <Crossfade swapKey={roleLoading ? 'loading' : current}>
           {roleLoading ? (
             <PanelState kind="loading" skeleton="rows" />
-          ) : isDeveloper ? (
-            current === 'planes' ? (
-              <PlatformPlansTab />
+          ) : seesMoney ? (
+            current === 'costos' ? (
+              <RealCostsTab />
+            ) : current === 'planes' ? (
+              <PlatformPlansTab readOnly={!isDeveloper} />
             ) : current === 'liquidacion' ? (
               <LiquidacionTab />
             ) : (

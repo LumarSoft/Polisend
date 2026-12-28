@@ -85,10 +85,12 @@ Developer.
 
 ## Roles, red y principal activo (plan `docs/PLAN-OWNER-ZONAS.md` §6)
 
-- Cuatro roles: DEVELOPER (Lumar: solo pantallas de plataforma, ve plata, nunca una cartera), OWNER (dueño de una red:
-  "Mi red" + el menú de SuperAdmin del principal activo, nunca un importe), SUPERADMIN y ADMIN. Ningún literal de rol
+- Cinco roles: DEVELOPER (Lumar: solo pantallas de plataforma, ve plata, nunca una cartera), OWNER (dueño de una red:
+  "Mi red" + el menú de SuperAdmin del principal activo, nunca un importe), SUPERADMIN, ADMIN y NICO
+  (el socio comercial, desde el 28/12: solo lee Facturación —Tablero, Liquidación, Planes— y Mi cuenta). La pestaña
+  «Costos reales» es del Developer. Ningún literal de rol
   fuera de `src/features/admin/lib/roles.ts` y `src/types/api/` (lo frena una regla de ESLint): usar `useRole()`
-  (`isDeveloper`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`, `seesMoney`) o `ROLES`.
+  (`isDeveloper`, `isPartner`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`, `seesMoney`) o `ROLES`.
 - Soporte (19/11): el Owner entra al panel de un SuperAdmin o Admin desde Usuarios («Entrar a dar soporte»):
   `useSupport()` (`context/support-context.tsx`) manda `X-Support-User` en vez de `X-Acting-Principal` y el panel es
   el de esa persona, con `SupportBanner` arriba. Detalle en `docs/panel/owner-zones.md`.

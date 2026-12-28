@@ -13,7 +13,7 @@ const eslintConfig = defineConfig([
       "no-restricted-syntax": [
         "error",
         {
-          selector: "Literal[value=/^(DEVELOPER|OWNER|SUPERADMIN|ADMIN)$/]",
+          selector: "Literal[value=/^(DEVELOPER|OWNER|SUPERADMIN|ADMIN|NICO)$/]",
           message: "Name a role through src/features/admin/lib/roles.ts (ROLES, useRole), not as a string.",
         },
       ],
