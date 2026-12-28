@@ -11,6 +11,7 @@ import { useActingPrincipal } from '../context/acting-principal-context'
 import { useAuth } from '../context/auth-context'
 import { useRole } from '../hooks/use-role'
 import { useLeaveGuard } from '../hooks/use-leave-guard'
+import { useNewYearGreeting } from '../hooks/use-new-year-greeting'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import {
   DEVELOPER_PATHS,
@@ -25,6 +26,7 @@ import { AddressSync } from './address-sync'
 import { AppSidebar } from './app-sidebar'
 import { AssistantFab, AssistantLauncher } from './assistant-launcher'
 import { ImprovementAnnouncement } from './improvement-announcement'
+import { NewYearGreeting } from './new-year-greeting'
 import { ProposeImprovementButton } from './propose-improvement-button'
 import { TourOverlay } from './tour-overlay'
 import { PhotoViewer } from './photo-viewer'
@@ -51,6 +53,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { hasPrincipal, zone } = useActingPrincipal()
   const tenant = useTenantQueriesEnabled()
   const demo = useDemoTour()
+  const { open: greetingOpen } = useNewYearGreeting()
   const scrollerRef = useRef<HTMLElement>(null)
   useLeaveGuard()
   // A pasted cartera URL: the Developer never enters one.
@@ -130,8 +133,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <TourOverlay />
           {/* Whatsapp has its own button and its box to write in sits there; the panel tour's card sits there too. */}
           <AssistantFab hidden={fullScreen || demo.active} />
-          {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen); never in the middle of the panel tour. */}
-          {!demo.active && <ImprovementAnnouncement />}
+          {!demo.active && <NewYearGreeting />}
+          {/* What's new since the last visit, on signing in, once per browser (Mejoras with a screen); never in the middle of the panel tour, nor under the greeting. */}
+          {!demo.active && !greetingOpen && <ImprovementAnnouncement />}
           <DemoTour />
           <PhotoViewer />
           {/* ?seccion= of a link: the exact section lights up once it shows. */}
