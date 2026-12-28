@@ -79,11 +79,12 @@ The office also works from a phone. Two variants of `panel.css` cover it; check 
   record's X, its tabs and its buttons. The panel's `rem` is 15 px, so write `touch:h-[44px]`, not `touch:h-11`. With a
   mouse nothing changes size.
 - **Lists fold**: `<Table.ScrollContainer minWidth={…} className="table-fold">` turns each row into a small card of two
-  columns when the list itself (not the window) has less than 680 px. Each cell takes the next place and says otherwise
+  columns when the list itself (not the window) has less than 720 px. Each cell takes the next place and says otherwise
   with `fold:`: `fold:order-1` (second line), `fold:hidden`, `fold:col-span-2`, `fold:[--fold-indent:41px]` (lines up
   under the name, past the initials), and on the row `fold:[--fold-columns:auto_minmax(0,1fr)_auto]` when it starts with a
   checkbox. What decides (an amount, a state) goes on the right of the first line. The heading is gone, unless it has a
-  checkbox or a sort: a figure that needs its heading to be understood carries its own word (`hidden fold:inline`).
+  checkbox or a sort: a figure that needs its heading to be understood carries its own word (`<FoldLabel>`, or `<FoldLabel block>` to put it on top).
+- **A table with a column per month** (Balance) does not fold: a phone shows one month, with arrows to the next ones.
 - **Records** take the whole screen: `useRecordDialog` returns `phone` and `height`, and `RECORD_CLOSE` is the class of
   the X. Only the name and the X stay fixed; contact, badges and actions scroll away with the rest, and short data goes in
   two columns, so what the record was opened for is in sight at once.

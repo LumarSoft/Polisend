@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BadgeDollarSign, MessageCircleReply, Send, Trophy, UserCheck, Wallet, XCircle } from 'lucide-react'
 import { Group, Paper, Select, Table, Text } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import type { Campaign, CampaignResultCounts, CampaignResultsResponse } from '@/types/api/campaigns'
 import { useCampaignResults } from '../hooks/use-campaigns'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
@@ -10,7 +11,7 @@ import { formatPremium, formatRate } from '../lib/campaigns-format'
 import { ScopeFilter, type ScopeFilterValue } from './scope-filter'
 import { Crossfade, listState } from './crossfade'
 import { useShownView } from '../hooks/use-shown-view'
-import { PanelState, StatStrip, type Stat } from './panel-ui'
+import { FoldLabel, PanelState, StatStrip, type Stat } from './panel-ui'
 
 /** The Select's value for "Todo el equipo" (the state keeps it as ''). */
 const EVERYONE = 'all'
@@ -107,7 +108,7 @@ function buildKpis(totals: CampaignResultsResponse['totals']): Stat[] {
   ]
 }
 
-const NUM = 'font-mono whitespace-nowrap tabular-nums'
+const NUM = 'font-mono whitespace-nowrap tabular-nums fold:text-left!'
 
 /** A count with its share of the contacted, dimmed. */
 function Rate({ part, whole }: { part: number; whole: number }) {
@@ -118,29 +119,37 @@ function CountCells({ counts }: { counts: CampaignResultCounts }) {
   return (
     <>
       <Table.Td ta="right" className={NUM}>
+        <FoldLabel block>Contactados</FoldLabel>
         {counts.contacted}
       </Table.Td>
       <Table.Td ta="right" className={NUM}>
+        <FoldLabel block>Respondieron</FoldLabel>
         {counts.replied}
         <Rate part={counts.replied} whole={counts.contacted} />
       </Table.Td>
       <Table.Td ta="right" className={NUM}>
+        <FoldLabel block>Cotizaciones</FoldLabel>
         {counts.quoted}
         <Rate part={counts.quoted} whole={counts.contacted} />
       </Table.Td>
       <Table.Td ta="right" className={NUM}>
+        <FoldLabel block>Ventas</FoldLabel>
         <Text component="span" inherit c="green">
           {counts.won}
         </Text>
         <Rate part={counts.won} whole={counts.contacted} />
       </Table.Td>
       <Table.Td ta="right" className={NUM}>
+        <FoldLabel block>Perdidas</FoldLabel>
         {counts.lost}
       </Table.Td>
       <Table.Td ta="right" className={NUM}>
+        <FoldLabel block>Abiertas</FoldLabel>
         {counts.open}
       </Table.Td>
-      <Table.Td ta="right" pr="md" className={NUM}>
+      {/* Folded, the premium goes under the name. */}
+      <Table.Td ta="right" pr="md" className={cn(NUM, 'fold:-order-1 fold:col-span-3')}>
+        <FoldLabel>Prima </FoldLabel>
         {formatPremium(counts.premium)}
       </Table.Td>
     </>
@@ -235,7 +244,7 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
                 Por asesor
               </Text>
               <Paper withBorder radius="md" className="overflow-hidden">
-                <Table.ScrollContainer minWidth={760}>
+                <Table.ScrollContainer minWidth={760} className="table-fold [--fold-columns:repeat(3,minmax(0,1fr))]">
                   <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover>
                     <Table.Thead className="bg-secondary/40">
                       <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
@@ -253,7 +262,7 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
                       )}
                       {data.byAssignee.map(person => (
                         <Table.Tr key={person.user?.id ?? 'none'}>
-                          <Table.Td pl="md">
+                          <Table.Td pl="md" className="fold:order-first fold:col-span-3 fold:font-medium">
                             <Group gap={6} wrap="nowrap">
                               <UserCheck className="size-3.5 text-muted-foreground" />
                               {person.user ? (person.user.name ?? 'Sin nombre') : 'Sin asignar'}
@@ -264,7 +273,9 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
                       ))}
                       {row && data.byAssignee.length > 1 && (
                         <Table.Tr className="bg-secondary/40 font-medium">
-                          <Table.Td pl="md">Total</Table.Td>
+                          <Table.Td pl="md" className="fold:order-first fold:col-span-3">
+                            Total
+                          </Table.Td>
                           <CountCells counts={row} />
                         </Table.Tr>
                       )}
