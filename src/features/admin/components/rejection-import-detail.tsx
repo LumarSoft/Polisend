@@ -28,6 +28,7 @@ import {
 import { personName } from '../lib/tasks-format'
 import { Crossfade } from './crossfade'
 import { InboxMessageText } from './inbox-message-text'
+import { FoldLabel } from './panel-ui'
 
 type Confirm = 'send' | 'mark' | 'delete' | null
 
@@ -461,11 +462,6 @@ function FilterChip({
 }
 
 /** What the client answered to the notice, or that they have not yet. */
-/** What the heading says of a figure, for when the table folds and there is no heading. */
-function FoldLabel({ children }: { children: string }) {
-  return <span className="hidden font-sans text-muted-foreground fold:inline">{children}</span>
-}
-
 function ReplyCell({ row }: { row: Rejection }) {
   if (row.reply) {
     return (

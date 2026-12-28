@@ -2,12 +2,23 @@
 
 import { useState } from 'react'
 import dynamic from 'next/dynamic'
-import { ArrowDownRight, ArrowUpRight, CalendarRange, Download, Minus, ShieldCheck } from 'lucide-react'
-import { Button, Paper, Select, SimpleGrid, Skeleton, Table, Text } from '@mantine/core'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  CalendarRange,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Minus,
+  ShieldCheck,
+} from 'lucide-react'
+import { ActionIcon, Button, Group, Paper, Select, SimpleGrid, Skeleton, Table, Text } from '@mantine/core'
 import { saveBlob } from '@/lib/download'
 import { cn } from '@/lib/utils'
 import type { BalanceMetricKey, BalanceMonth } from '@/types/api/balance'
+import { useSupport } from '../context/support-context'
 import { useBalance } from '../hooks/use-balance'
+import { useIsPhone } from '../hooks/use-is-phone'
 import { useRole } from '../hooks/use-role'
 import { useScopeFilterState } from '../hooks/use-scope-filter-state'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
@@ -173,6 +184,102 @@ function BalanceTable({ months }: { months: BalanceMonth[] }) {
   )
 }
 
+/** A phone has room for one month: the one picked, with arrows to the ones next to it. */
+function BalanceByMonth({ months, latest }: { months: BalanceMonth[]; latest: BalanceMonth }) {
+  const { active: support } = useSupport()
+  const [picked, setPicked] = useState(latest.period)
+  // The one picked can be out of a shorter range, or of another productor's months.
+  const month = months.find(m => m.period === picked) ?? latest
+  const at = months.indexOf(month)
+  const step = (label: string, to: BalanceMonth | undefined, Icon: typeof ChevronLeft) => (
+    <ActionIcon
+      variant="subtle"
+      color="gray"
+      size={44}
+      aria-label={label}
+      title={label}
+      disabled={!to}
+      onClick={() => to && setPicked(to.period)}
+    >
+      <Icon className="size-5" />
+    </ActionIcon>
+  )
+
+  return (
+    <Paper withBorder radius="md" mt="md" data-help="balance-mes">
+      <Group
+        gap={4}
+        wrap="nowrap"
+        p={6}
+        className={cn(
+          'z-[5] rounded-t-md border-b border-line-2 bg-card',
+          // Under the panel's header. The support notice makes that one taller: then it scrolls away.
+          !support && 'sticky top-[52px]',
+        )}
+      >
+        {step('Mes anterior', months[at - 1], ChevronLeft)}
+        <Select
+          aria-label="Mes"
+          size="md"
+          className="flex-1"
+          classNames={{ input: 'text-center font-medium' }}
+          data={[...months].reverse().map(m => ({ value: m.period, label: periodLabel(m.period) }))}
+          allowDeselect={false}
+          value={month.period}
+          onChange={value => value && setPicked(value)}
+        />
+        {step('Mes siguiente', months[at + 1], ChevronRight)}
+      </Group>
+      <Crossfade swapKey={month.period}>
+        {!month.recorded ? (
+          <Text size="xs" c="dimmed" px="md" pt="sm">
+            Este mes quedó sin balance.
+          </Text>
+        ) : month.backfilled ? (
+          <Text size="xs" c="yellow" px="md" pt="sm">
+            Reconstruido: {BACKFILL_NOTE.charAt(0).toLowerCase() + BACKFILL_NOTE.slice(1)}
+          </Text>
+        ) : null}
+        {BALANCE_SECTIONS.map(section => (
+          <section key={section.title} className="border-t border-line-2 first:border-t-0">
+            <h3 className="px-4 pt-4 pb-1 text-[11px] font-medium tracking-wide text-ember-2 uppercase">
+              {section.title}
+            </h3>
+            <dl className="divide-y divide-line-2">
+              {section.metrics.map(info => {
+                const value = month.metrics[info.key].value
+                return (
+                  <div
+                    key={info.key}
+                    className={cn('flex items-start justify-between gap-4 px-4 py-2.5', info.sub && 'pl-7')}
+                  >
+                    <dt>
+                      <span className={cn('text-[13px]', info.sub ? 'text-ink-3' : 'font-medium text-ink')}>
+                        {info.label}
+                      </span>
+                      {info.hint && <span className="block text-[11.5px] text-muted-foreground">{info.hint}</span>}
+                    </dt>
+                    <dd className={cn('shrink-0 text-right', info.sub && 'flex flex-row-reverse items-center gap-2')}>
+                      {value == null ? (
+                        <NoData />
+                      ) : (
+                        <span className="block font-mono text-[14px] font-medium text-ink tabular-nums">
+                          {formatBalanceValue(info, value)}
+                        </span>
+                      )}
+                      <Change info={info} month={month} />
+                    </dd>
+                  </div>
+                )
+              })}
+            </dl>
+          </section>
+        ))}
+      </Crossfade>
+    </Paper>
+  )
+}
+
 function BalanceContent() {
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
@@ -181,6 +288,7 @@ function BalanceContent() {
   const { data, isLoading, isError, refetch } = useBalance({ months, ...scope }, tenantEnabled)
   const recorded = data?.months.filter(month => month.recorded) ?? []
   const latest = recorded.at(-1)
+  const phone = useIsPhone()
 
   return (
     <PageContainer>
@@ -249,7 +357,7 @@ function BalanceContent() {
               </Text>
               <Highlights month={latest} />
               <BalanceCharts months={data.months} />
-              <BalanceTable months={data.months} />
+              {phone ? <BalanceByMonth months={data.months} latest={latest} /> : <BalanceTable months={data.months} />}
               <Text size="xs" c="dimmed" mt="sm">
                 <span className="italic">sin dato</span>: ese mes no se registró. Los meses marcados{' '}
                 <Text span inherit c="yellow">

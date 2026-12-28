@@ -31,6 +31,20 @@ export function PageContainer({
   return <div className={cn('mx-auto w-full px-4 py-6 sm:px-6 lg:px-8', WIDTHS[width], className)}>{children}</div>
 }
 
+/** What a column's heading says, on the figure itself: a folded table (`table-fold` in panel.css) shows no headings. */
+export function FoldLabel({ block = false, children }: { block?: boolean; children: ReactNode }) {
+  return (
+    <span
+      className={cn(
+        'hidden font-sans font-normal text-muted-foreground',
+        block ? 'text-[11.5px] fold:block' : 'fold:inline',
+      )}
+    >
+      {children}
+    </span>
+  )
+}
+
 /**
  * The top of a screen: a 22 px title with its icon, one dimmed line on what it is for, and its actions on the right.
  * `children` go under the description (an assistant button, a hint).

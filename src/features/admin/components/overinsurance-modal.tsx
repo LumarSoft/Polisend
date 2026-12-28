@@ -5,10 +5,11 @@ import { Download, ShieldAlert } from 'lucide-react'
 import { Badge, Button, Group, Modal, Paper, Table, Text } from '@mantine/core'
 import { toast } from 'sonner'
 import type { OverinsuranceRow } from '@/types/api/overinsurance'
+import { useIsPhone } from '../hooks/use-is-phone'
 import { useOverinsurance, useZoneOverinsurance } from '../hooks/use-overinsurance'
 import { apiErrorMessage } from '../lib/api-error-message'
 import { downloadOverinsuranceExcel, KIND_LABELS, type OverinsuranceExcelMode } from '../lib/overinsurance-excel'
-import { PanelState } from './panel-ui'
+import { FoldLabel, PanelState } from './panel-ui'
 
 /** The organization the user acts in (the insured opens its file), or a whole zone of the Owner. */
 export type OverinsuranceModalProps = {
@@ -43,6 +44,7 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
   const zoneQuery = useZoneOverinsurance(zone?.id ?? null, opened && zone !== null)
   const { data, isLoading, isError, error, refetch } = zone ? zoneQuery : organizationQuery
   const [downloading, setDownloading] = useState(false)
+  const phone = useIsPhone()
 
   const rows = data?.rows ?? []
   const threshold = percent(data?.threshold ?? 0.25)
@@ -74,6 +76,8 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
       // root font is 15px, so a size in px renders 1/16 narrower: these leave room for the longest names.
       size={showPrincipal ? 1440 : zone ? 1280 : 1160}
       centered
+      fullScreen={phone}
+      closeButtonProps={{ iconSize: 20, className: 'touch:size-[44px]!' }}
       title={<Text fw={600}>{zone ? `Sobreseguros de la zona ${zone.name}` : 'Sobreseguros'}</Text>}
     >
       <Text size="sm" c="dimmed">
@@ -124,7 +128,12 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
             />
           ) : (
             <Paper withBorder radius="md" className="overflow-hidden">
-              <Table.ScrollContainer minWidth={zone ? 1000 : 820} mah="60vh">
+              {/* On a phone the whole dialog scrolls, not a list inside it. */}
+              <Table.ScrollContainer
+                minWidth={zone ? 1000 : 820}
+                mah={phone ? undefined : '60vh'}
+                className="table-fold"
+              >
                 <Table fz={13} verticalSpacing={8} horizontalSpacing="xs" highlightOnHover stickyHeader>
                   <Table.Thead className="bg-secondary/40">
                     <Table.Tr className="text-[11px] tracking-wide whitespace-nowrap text-muted-foreground uppercase [&>th]:font-medium">
@@ -145,29 +154,31 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
                     {rows.map(row => (
                       <Table.Tr key={row.policyId}>
                         {showPrincipal && (
-                          <Table.Td pl="md">
-                            <Text size="sm" truncate maw={180}>
+                          <Table.Td pl="md" className="fold:order-4 fold:col-span-2">
+                            <Text size="sm" truncate maw={180} className="fold:max-w-none!">
+                              <FoldLabel>Principal </FoldLabel>
                               {row.principalName}
                             </Text>
                           </Table.Td>
                         )}
                         {zone && (
-                          <Table.Td pl={showPrincipal ? undefined : 'md'}>
-                            <Text size="sm" truncate maw={170}>
+                          <Table.Td pl={showPrincipal ? undefined : 'md'} className="fold:order-4 fold:col-span-2">
+                            <Text size="sm" truncate maw={170} className="fold:max-w-none!">
+                              <FoldLabel>Productor </FoldLabel>
                               {producerLabel(row)}
                             </Text>
                           </Table.Td>
                         )}
                         <Table.Td pl={zone ? undefined : 'md'}>
                           {zone ? (
-                            <Text size="sm" truncate maw={180}>
+                            <Text size="sm" truncate maw={180} className="fold:max-w-none!">
                               {row.clientName}
                             </Text>
                           ) : (
                             <button
                               type="button"
                               onClick={() => openClient(row.clientId)}
-                              className="max-w-56 truncate text-left font-medium text-ember-2 hover:underline"
+                              className="max-w-56 truncate text-left font-medium text-ember-2 hover:underline fold:max-w-none fold:whitespace-normal touch:-my-2 touch:py-2"
                             >
                               {row.clientName}
                             </button>
@@ -176,22 +187,30 @@ export function OverinsuranceModal(props: OverinsuranceModalProps) {
                             Cert. <span className="font-mono tabular-nums">{row.certificateNumber}</span>
                           </Text>
                         </Table.Td>
-                        <Table.Td>
-                          <Text size="sm" truncate maw={zone ? 200 : 260}>
+                        <Table.Td className="fold:order-2">
+                          <Text size="sm" truncate maw={zone ? 200 : 260} className="fold:max-w-none!">
                             {row.vehicle || '—'}
                           </Text>
                           <Text size="xs" c="dimmed">
                             {KIND_LABELS[row.kind]} · <span className="font-mono tabular-nums">{row.year}</span>
+                            {row.coverage && <span className="hidden fold:inline"> · {row.coverage}</span>}
                           </Text>
                         </Table.Td>
-                        <Table.Td className="font-mono whitespace-nowrap">{row.licensePlate ?? '—'}</Table.Td>
-                        <Table.Td>{row.coverage ?? '—'}</Table.Td>
-                        <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
+                        <Table.Td className="font-mono whitespace-nowrap fold:order-2 fold:self-start fold:text-right">
+                          {row.licensePlate ?? '—'}
+                        </Table.Td>
+                        <Table.Td className="fold:hidden">{row.coverage ?? '—'}</Table.Td>
+                        <Table.Td
+                          ta="right"
+                          className="font-mono whitespace-nowrap tabular-nums fold:order-3 fold:text-left!"
+                        >
+                          <FoldLabel block>Suma asegurada</FoldLabel>
                           {money.format(row.sumInsured)}
                         </Table.Td>
-                        <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums">
+                        <Table.Td ta="right" className="font-mono whitespace-nowrap tabular-nums fold:order-3">
+                          <FoldLabel block>Referencia ({count.format(row.groupSize)} pólizas)</FoldLabel>
                           {money.format(row.referenceValue)}
-                          <Text size="xs" c="dimmed">
+                          <Text size="xs" c="dimmed" className="fold:hidden">
                             {count.format(row.groupSize)} pólizas
                           </Text>
                         </Table.Td>
