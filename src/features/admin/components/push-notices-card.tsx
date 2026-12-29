@@ -4,7 +4,7 @@ import { useSyncExternalStore, type ReactNode } from 'react'
 import { Bell, BellOff, Download } from 'lucide-react'
 import { toast } from 'sonner'
 import { Alert, Badge, Button, Group, Paper, Select, Switch, Text } from '@mantine/core'
-import { isAppleMobile } from '@/lib/device'
+import { deviceName, isAppleMobile } from '@/lib/device'
 import { installPrompt } from '@/lib/install-prompt'
 import type { PushChoices, PushDevice } from '@/types/api/push'
 import { useOwnNumbers } from '../hooks/use-own-numbers'
@@ -36,6 +36,14 @@ const TOPICS = [
   { key: 'tasks', label: 'Tareas', description: 'Cuando alguien te asigna una o comenta una tuya.' },
 ] as const satisfies readonly { key: keyof PushChoices; label: string; description: string }[]
 
+/** Where the system itself may be hiding them. Android calls it something else on every phone. */
+const SYSTEM_SETTINGS: Record<string, string> = {
+  Mac: 'Ajustes del Sistema › Notificaciones, en tu navegador (o en Polisend, si lo instalaste)',
+  Windows: 'Configuración › Sistema › Notificaciones, en tu navegador (o en Polisend, si lo instalaste)',
+  iPhone: 'Ajustes › Notificaciones › Polisend',
+  iPad: 'Ajustes › Notificaciones › Polisend',
+}
+
 /** Mi cuenta › Avisos: the panel's notices on this phone or computer, with the panel closed. */
 export function PushNoticesCard() {
   const { allowed } = usePushAccount()
@@ -65,6 +73,8 @@ export function PushNoticesCard() {
         <Text size="sm" c="dimmed" mt={4}>
           Te llegan a este teléfono o computadora aunque el panel esté cerrado. Se activan en cada dispositivo por
           separado y muestran quién y sobre qué, nunca lo que escribió el cliente.
+          {['Mac', 'Windows'].includes(deviceName()) &&
+            ' En la computadora no hace falta instalar nada: llegan mientras el navegador esté abierto.'}
         </Text>
       </div>
       {isError ? (
@@ -161,6 +171,7 @@ function DeviceChoices({ device }: { device: PushDevice }) {
   const { change, turnOff, test } = usePushDeviceMutations()
   const { numbers } = useOwnNumbers()
   const { matters, chats, tasks, businessHoursOnly, phoneNumberId } = device
+  const systemSettings = SYSTEM_SETTINGS[deviceName()]
 
   const set = (part: Partial<PushChoices>) =>
     change.mutate(
@@ -236,6 +247,11 @@ function DeviceChoices({ device }: { device: PushDevice }) {
           Desactivar
         </Button>
       </Group>
+      {systemSettings && (
+        <Text size="xs" c="dimmed">
+          ¿No aparece? Fijate que estén permitidos en {systemSettings}, y que no tengas activado un modo «No molestar».
+        </Text>
+      )}
     </>
   )
 }
@@ -248,6 +264,7 @@ function InstallButton() {
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
       <Text size="sm" c="dimmed" className="min-w-0 flex-1">
         Instalá el panel para abrirlo desde su propio ícono, como una app.
+        {deviceName() === 'Mac' && ' Los avisos también van a salir con ese ícono, en vez del de tu navegador.'}
       </Text>
       <Button
         type="button"
