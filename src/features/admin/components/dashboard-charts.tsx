@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight } from 'lucide-react'
-import { Paper, SimpleGrid, Text, Tooltip } from '@mantine/core'
+import { Paper, SimpleGrid, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { DashboardData, RenewalPoint } from '@/types/api/dashboard'
 import { formatCurrency } from '../lib/asegurados-ui'
@@ -139,9 +139,7 @@ function Breakdown({ card }: { card: BreakdownCard }) {
   )
 }
 
-const BAR_AREA = 168
-
-function RenewalBar({
+function RenewalRow({
   point,
   index,
   max,
@@ -154,90 +152,94 @@ function RenewalBar({
 }) {
   const reduced = useReducedMotion()
   const current = index === 0
-  // A month with policies never rounds down to an invisible bar.
-  const height = point.total === 0 ? 2 : Math.max(6, (point.total / max) * BAR_AREA)
   return (
-    <Tooltip
-      withArrow
-      label={
-        <div className="text-[12px]">
-          <div className="font-medium">
-            {point.label} · {formatCount(point.total)} {point.total === 1 ? 'póliza vence' : 'pólizas vencen'}
-          </div>
-          {amounts ? <div className="opacity-80">Prima {formatCurrency(point.premium)}</div> : null}
-        </div>
-      }
-    >
-      <li className="group/bar flex min-w-0 flex-1 cursor-default flex-col items-center">
-        <div className="flex w-full flex-col items-center justify-end" style={{ height: BAR_AREA + 22 }}>
+    <li className="grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-3 py-2.5 text-[13px]">
+      <span className={cn(current ? 'font-semibold text-ink' : 'text-muted-foreground')}>{point.label}</span>
+      <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+        {point.total > 0 ? (
           <motion.span
-            className={cn('mb-1 font-mono text-[12px] font-medium tabular-nums', current ? 'text-ink' : 'text-ink-2')}
-            initial={reduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.3, delay: 0.45 + index * 0.07 }}
-          >
-            {formatCount(point.total)}
-          </motion.span>
-          <motion.div
-            className={cn(
-              'w-full max-w-20 rounded-t-[5px] transition-opacity group-hover/bar:opacity-80',
-              point.total === 0 ? 'bg-line-2' : current ? 'bg-red-500 dark:bg-red-400' : 'bg-ember',
-            )}
-            initial={reduced ? false : { height: 0 }}
-            animate={{ height }}
-            transition={{ duration: 0.7, ease: EASE, delay: index * 0.07 }}
+            className={cn('block h-full rounded-full', current ? 'bg-amber-500 dark:bg-amber-400' : 'bg-ember')}
+            initial={reduced ? false : { width: 0 }}
+            // A month with policies never rounds down to an invisible bar.
+            animate={{ width: `${Math.max(2, (point.total / max) * 100)}%` }}
+            transition={{ duration: 0.8, ease: EASE, delay: 0.1 + index * 0.07 }}
           />
-        </div>
-        <div className="mt-2 w-full border-t border-line-2 pt-2 text-center">
-          <div className={cn('text-[12px]', current ? 'font-semibold text-ink' : 'text-muted-foreground')}>
-            {point.label}
-          </div>
-          {amounts ? (
-            <div className="mt-0.5 truncate font-mono text-[11px] text-faint tabular-nums">
-              {formatCompactMoney(Number(point.premium))}
-            </div>
-          ) : null}
-        </div>
-      </li>
-    </Tooltip>
+        ) : null}
+      </span>
+      <span className="flex items-baseline justify-end gap-3 font-mono tabular-nums">
+        <span className={cn('w-10 text-right font-medium', point.total === 0 ? 'text-faint' : 'text-ink')}>
+          {formatCount(point.total)}
+        </span>
+        {amounts ? (
+          <span className="w-20 text-right text-[12px] text-muted-foreground">
+            {point.total === 0 ? '—' : formatCompactMoney(Number(point.premium))}
+          </span>
+        ) : null}
+      </span>
+    </li>
   )
 }
 
-/** Policies that end in each of the next six months: who to call before the policy lapses, this month first. */
+/**
+ * Policies that end in each of the next six months. This month is what to call about now, so it is said in words on
+ * the left; the months after it are the list on the right, each with its share of the busiest month.
+ */
 function Renewals({ data, amounts }: { data: DashboardData; amounts: boolean }) {
   const { premiumAtRisk, timeline } = data.renewals
   const max = Math.max(...timeline.map(point => point.total), 1)
   const total = timeline.reduce((sum, point) => sum + point.total, 0)
+  const now = timeline[0]
   return (
     <ChartCard
       title="Próximas renovaciones"
-      subtitle={
-        amounts
-          ? `${formatCount(total)} pólizas vencen en los próximos 6 meses · prima en juego ${formatCurrency(premiumAtRisk)}`
-          : `${formatCount(total)} pólizas vencen en los próximos 6 meses`
-      }
+      subtitle="Pólizas que vencen en cada uno de los próximos 6 meses"
       action={<ScreenLink screen="asegurados">Ver asegurados</ScreenLink>}
     >
-      {total === 0 ? (
+      {total === 0 || !now ? (
         <EmptyChart message="No hay pólizas por vencer en los próximos 6 meses." />
       ) : (
-        <>
-          <ul className="flex items-end gap-2 sm:gap-4">
-            {timeline.map((point, index) => (
-              <RenewalBar key={point.month} point={point} index={index} max={max} amounts={amounts} />
-            ))}
-          </ul>
-          <div className="mt-3 flex items-center gap-4 text-[12px] text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-full bg-red-500 dark:bg-red-400" aria-hidden />
-              Este mes: lo primero para llamar
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="inline-block size-2.5 rounded-full bg-ember" aria-hidden />
-              Próximos meses
-            </span>
+        <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,15rem)_1fr]">
+          <div className="flex flex-col justify-center md:border-r md:border-line-2 md:pr-8">
+            <Text size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em">
+              Vencen este mes
+            </Text>
+            <Text ff="monospace" fz={40} fw={600} lh={1.05} mt={6} className="tabular-nums tracking-[-0.03em]">
+              <CountUp value={now.total} format={value => formatCount(Math.round(value))} />
+            </Text>
+            <Text size="sm" c="dimmed" mt={4}>
+              {now.total === 1 ? 'póliza para renovar' : 'pólizas para renovar'}
+              {amounts ? ` · prima ${formatCurrency(now.premium)}` : ''}
+            </Text>
+            <div className="mt-4 border-t border-line-2 pt-3 text-[12px] text-muted-foreground">
+              <span className="font-mono font-medium text-ink tabular-nums">{formatCount(total)}</span> en los 6 meses
+              {amounts ? (
+                <>
+                  {' · '}
+                  <span className="font-mono font-medium text-ink tabular-nums">
+                    {formatCurrency(premiumAtRisk)}
+                  </span>{' '}
+                  de prima en juego
+                </>
+              ) : null}
+            </div>
           </div>
-        </>
+
+          <div>
+            <div className="grid grid-cols-[2.75rem_1fr_auto] gap-x-3 pb-1 text-[11px] tracking-[0.06em] text-faint uppercase">
+              <span>Mes</span>
+              <span />
+              <span className="flex justify-end gap-3">
+                <span className="w-10 text-right">Pólizas</span>
+                {amounts ? <span className="w-20 text-right">Prima</span> : null}
+              </span>
+            </div>
+            <ul className="divide-y divide-line-2">
+              {timeline.map((point, index) => (
+                <RenewalRow key={point.month} point={point} index={index} max={max} amounts={amounts} />
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </ChartCard>
   )
