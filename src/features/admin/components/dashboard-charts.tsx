@@ -1,287 +1,273 @@
 'use client'
 
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { Group, Paper, Progress, SimpleGrid, Stack, Text } from '@mantine/core'
-import { formatCurrency } from '@/features/admin/lib/asegurados-ui'
+import Link from 'next/link'
+import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowRight } from 'lucide-react'
+import { Paper, SimpleGrid, Text } from '@mantine/core'
+import { cn } from '@/lib/utils'
 import type { DashboardData, RenewalPoint } from '@/types/api/dashboard'
+import { formatCurrency } from '../lib/asegurados-ui'
+import {
+  breakdownCards,
+  formatCompactMoney,
+  formatCount,
+  type BreakdownCard,
+  type SegmentTone,
+} from '../lib/metrics-format'
+import { screenHref } from '../lib/panel-screens'
+import { CountUp, Reveal } from './metric-motion'
 
-// Brand-aligned, semantically intuitive palette: green = healthy, amber = warning, red = problem.
-const COLORS = {
-  ember: 'var(--color-ember)',
-  emerald: '#10b981',
-  amber: '#f5c060',
-  red: '#ef4444',
-  sky: '#3b82f6',
-  slate: '#94a3b8',
-} as const
+const EASE = [0.16, 1, 0.3, 1] as const
 
-interface Slice {
-  name: string
-  value: number
-  color: string
+/** green = fine, amber = look at it, red = late; the same in every palette. */
+const SEGMENT_TONES: Record<SegmentTone, string> = {
+  good: 'bg-emerald-500 dark:bg-emerald-400',
+  warn: 'bg-amber-500 dark:bg-amber-400',
+  bad: 'bg-red-500 dark:bg-red-400',
+  info: 'bg-sky-500 dark:bg-sky-400',
+  accent: 'bg-ember',
+  muted: 'bg-faint-2',
 }
 
-interface TooltipEntry {
-  name?: string
-  value?: number | string
-  color?: string
-  payload?: { color?: string }
-}
-
-interface ChartTooltipProps {
-  active?: boolean
-  payload?: TooltipEntry[]
-  label?: string
-  suffix?: string
-}
-
-function ChartTooltip({ active, payload, label, suffix }: ChartTooltipProps) {
-  if (!active || !payload?.length) return null
-  return (
-    <div className="rounded-lg border border-line-2 bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-md">
-      {label ? <div className="mb-1 font-medium text-ink">{label}</div> : null}
-      {payload.map((entry, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <span
-            className="inline-block size-2.5 rounded-full"
-            style={{ background: entry.color ?? entry.payload?.color ?? COLORS.ember }}
-          />
-          <span className="text-muted-foreground">{entry.name}</span>
-          <span className="ml-auto font-medium text-ink">
-            {entry.value}
-            {suffix ?? ''}
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function RenovacionesTooltip({
-  active,
-  payload,
-  amounts = true,
+function ChartCard({
+  title,
+  subtitle,
+  action,
+  children,
 }: {
-  active?: boolean
-  payload?: { payload: RenewalPoint }[]
-  amounts?: boolean
+  title: string
+  subtitle?: string
+  action?: React.ReactNode
+  children: React.ReactNode
 }) {
-  if (!active || !payload?.length) return null
-  const point = payload[0].payload
   return (
-    <div className="rounded-lg border border-line-2 bg-popover px-3 py-2 text-[12px] text-popover-foreground shadow-md">
-      <div className="mb-1 font-medium text-ink">{point.label}</div>
-      <div className="flex items-center gap-3">
-        <span className="text-muted-foreground">Pólizas</span>
-        <span className="ml-auto font-medium text-ink">{point.total}</span>
-      </div>
-      {amounts && (
-        <div className="flex items-center gap-3">
-          <span className="text-muted-foreground">Prima</span>
-          <span className="ml-auto font-medium text-ink">{formatCurrency(point.premium)}</span>
+    <Paper withBorder radius="md" p="md" className="flex h-full flex-col">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <Text fz={14} fw={600}>
+            {title}
+          </Text>
+          {subtitle ? (
+            <Text size="xs" c="dimmed" mt={2}>
+              {subtitle}
+            </Text>
+          ) : null}
         </div>
-      )}
-    </div>
-  )
-}
-
-function ChartCard({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-  return (
-    <Paper withBorder radius="md" p="md">
-      <Text fz={14} fw={600}>
-        {title}
-      </Text>
-      {subtitle ? (
-        <Text size="xs" c="dimmed" mt={2}>
-          {subtitle}
-        </Text>
-      ) : null}
-      <div className="mt-4">{children}</div>
+        {action}
+      </div>
+      <div className="mt-4 flex flex-1 flex-col">{children}</div>
     </Paper>
   )
 }
 
 function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="flex h-[200px] items-center justify-center text-center text-[13px] text-muted-foreground">
+    <div className="flex min-h-[120px] flex-1 items-center justify-center text-center text-[13px] text-muted-foreground">
       {message}
     </div>
   )
 }
 
-function Breakdown({ data, unit, empty }: { data: Slice[]; unit: string; empty: string }) {
-  const total = data.reduce((sum, s) => sum + s.value, 0)
-  if (total === 0) return <EmptyChart message={empty} />
-
+function ScreenLink({ screen, children }: { screen: string; children: React.ReactNode }) {
   return (
-    <div>
-      <Group gap={8} align="baseline">
-        <Text ff="monospace" fz={28} fw={600} lh={1} className="tabular-nums">
-          {total.toLocaleString('es-AR')}
-        </Text>
-        <Text size="sm" c="dimmed">
-          {unit} en total
-        </Text>
-      </Group>
-
-      <Progress.Root size={8} radius="xl" mt="md">
-        {data.map(slice =>
-          slice.value > 0 ? (
-            <Progress.Section key={slice.name} value={(slice.value / total) * 100} color={slice.color} />
-          ) : null,
-        )}
-      </Progress.Root>
-
-      <Stack gap={0} mt="md" className="divide-y divide-line-2">
-        {data.map(slice => {
-          const pct = Math.round((slice.value / total) * 100)
-          return (
-            <Group key={slice.name} gap={10} py={7} wrap="nowrap" className="text-[13px]">
-              <span className="inline-block size-2 rounded-full" style={{ background: slice.color }} />
-              <Text size="sm" c="dimmed">
-                {slice.name}
-              </Text>
-              <Text size="sm" c="dimmed" ff="monospace" ml="auto" className="tabular-nums">
-                {pct}%
-              </Text>
-              <Text size="sm" fw={500} ff="monospace" w={48} ta="right" className="tabular-nums">
-                {slice.value.toLocaleString('es-AR')}
-              </Text>
-            </Group>
-          )
-        })}
-      </Stack>
-    </div>
+    <Link
+      href={screenHref(screen)}
+      className="group/link inline-flex shrink-0 items-center gap-1 rounded-sm text-[12px] font-medium text-ember outline-none hover:underline focus-visible:underline"
+    >
+      {children}
+      <ArrowRight className="size-3 transition-transform group-hover/link:translate-x-0.5" aria-hidden />
+    </Link>
   )
 }
 
-function Bars({ data, empty }: { data: Slice[]; empty: string }) {
-  const total = data.reduce((sum, s) => sum + s.value, 0)
-  if (total === 0) return <EmptyChart message={empty} />
-
+/** One total split by state: a bar whose parts grow into place, and each part named below with its share. */
+function Breakdown({ card }: { card: BreakdownCard }) {
+  const reduced = useReducedMotion()
+  const total = card.segments.reduce((sum, segment) => sum + segment.value, 0)
+  if (total === 0) {
+    return (
+      <>
+        <EmptyChart message={card.empty} />
+        {card.footnote ? <p className="mt-2 text-[12px] text-muted-foreground">{card.footnote}</p> : null}
+      </>
+    )
+  }
   return (
-    <ResponsiveContainer width="100%" height={260}>
-      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <XAxis
-          dataKey="name"
-          tickLine={false}
-          axisLine={false}
-          tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-        />
-        <YAxis
-          allowDecimals={false}
-          tickLine={false}
-          axisLine={false}
-          // As wide as its numbers: a fixed width cut three-digit counts («150» read «50»).
-          width="auto"
-          tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-        />
-        <Tooltip cursor={{ fill: 'var(--color-ember-soft)' }} content={<ChartTooltip />} />
-        <Bar dataKey="value" name="Cantidad" radius={[3, 3, 0, 0]} maxBarSize={48}>
-          {data.map(slice => (
-            <Cell key={slice.name} fill={slice.color} />
-          ))}
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
+    <>
+      <div className="flex items-baseline gap-2">
+        <Text ff="monospace" fz={28} fw={600} lh={1} className="tabular-nums tracking-[-0.02em]">
+          <CountUp value={total} format={value => formatCount(Math.round(value))} />
+        </Text>
+        <Text size="sm" c="dimmed">
+          {card.unit}
+        </Text>
+      </div>
+
+      <div className="mt-4 flex h-2 gap-0.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+        {card.segments.map((segment, i) =>
+          segment.value > 0 ? (
+            <motion.span
+              key={segment.name}
+              className={cn('h-full rounded-full', SEGMENT_TONES[segment.tone])}
+              initial={reduced ? false : { width: 0 }}
+              animate={{ width: `${(segment.value / total) * 100}%` }}
+              transition={{ duration: 0.8, ease: EASE, delay: 0.15 + i * 0.08 }}
+            />
+          ) : null,
+        )}
+      </div>
+
+      <ul className="mt-3 divide-y divide-line-2">
+        {card.segments.map(segment => (
+          <li key={segment.name} className="flex items-center gap-2.5 py-[7px] text-[13px]">
+            <span
+              className={cn('inline-block size-2 shrink-0 rounded-full', SEGMENT_TONES[segment.tone])}
+              aria-hidden
+            />
+            <span className="text-muted-foreground">{segment.name}</span>
+            <span className="ml-auto font-mono text-muted-foreground tabular-nums">
+              {Math.round((segment.value / total) * 100)}%
+            </span>
+            <span className="w-14 text-right font-mono font-medium text-ink tabular-nums">
+              {formatCount(segment.value)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {card.footnote ? <p className="mt-auto pt-2 text-[12px] text-muted-foreground">{card.footnote}</p> : null}
+    </>
+  )
+}
+
+function RenewalRow({
+  point,
+  index,
+  max,
+  amounts,
+}: {
+  point: RenewalPoint
+  index: number
+  max: number
+  amounts: boolean
+}) {
+  const reduced = useReducedMotion()
+  const current = index === 0
+  return (
+    <li className="grid grid-cols-[2.75rem_1fr_auto] items-center gap-x-3 py-2.5 text-[13px]">
+      <span className={cn(current ? 'font-semibold text-ink' : 'text-muted-foreground')}>{point.label}</span>
+      <span className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden>
+        {point.total > 0 ? (
+          <motion.span
+            className={cn('block h-full rounded-full', current ? 'bg-amber-500 dark:bg-amber-400' : 'bg-ember')}
+            initial={reduced ? false : { width: 0 }}
+            // A month with policies never rounds down to an invisible bar.
+            animate={{ width: `${Math.max(2, (point.total / max) * 100)}%` }}
+            transition={{ duration: 0.8, ease: EASE, delay: 0.1 + index * 0.07 }}
+          />
+        ) : null}
+      </span>
+      <span className="flex items-baseline justify-end gap-3 font-mono tabular-nums">
+        <span className={cn('w-10 text-right font-medium', point.total === 0 ? 'text-faint' : 'text-ink')}>
+          {formatCount(point.total)}
+        </span>
+        {amounts ? (
+          <span className="w-20 text-right text-[12px] text-muted-foreground">
+            {point.total === 0 ? '—' : formatCompactMoney(Number(point.premium))}
+          </span>
+        ) : null}
+      </span>
+    </li>
+  )
+}
+
+/**
+ * Policies that end in each of the next six months. This month is what to call about now, so it is said in words on
+ * the left; the months after it are the list on the right, each with its share of the busiest month.
+ */
+function Renewals({ data, amounts }: { data: DashboardData; amounts: boolean }) {
+  const { premiumAtRisk, timeline } = data.renewals
+  const max = Math.max(...timeline.map(point => point.total), 1)
+  const total = timeline.reduce((sum, point) => sum + point.total, 0)
+  const now = timeline[0]
+  return (
+    <ChartCard
+      title="Próximas renovaciones"
+      subtitle="Pólizas que vencen en cada uno de los próximos 6 meses"
+      action={<ScreenLink screen="asegurados">Ver asegurados</ScreenLink>}
+    >
+      {total === 0 || !now ? (
+        <EmptyChart message="No hay pólizas por vencer en los próximos 6 meses." />
+      ) : (
+        <div className="grid gap-x-8 gap-y-5 md:grid-cols-[minmax(0,15rem)_1fr]">
+          <div className="flex flex-col justify-center md:border-r md:border-line-2 md:pr-8">
+            <Text size="xs" c="dimmed" tt="uppercase" fw={500} lts="0.06em">
+              Vencen este mes
+            </Text>
+            <Text ff="monospace" fz={40} fw={600} lh={1.05} mt={6} className="tabular-nums tracking-[-0.03em]">
+              <CountUp value={now.total} format={value => formatCount(Math.round(value))} />
+            </Text>
+            <Text size="sm" c="dimmed" mt={4}>
+              {now.total === 1 ? 'póliza para renovar' : 'pólizas para renovar'}
+              {amounts ? ` · prima ${formatCurrency(now.premium)}` : ''}
+            </Text>
+            <div className="mt-4 border-t border-line-2 pt-3 text-[12px] text-muted-foreground">
+              <span className="font-mono font-medium text-ink tabular-nums">{formatCount(total)}</span> en los 6 meses
+              {amounts ? (
+                <>
+                  {' · '}
+                  <span className="font-mono font-medium text-ink tabular-nums">
+                    {formatCurrency(premiumAtRisk)}
+                  </span>{' '}
+                  de prima en juego
+                </>
+              ) : null}
+            </div>
+          </div>
+
+          <div>
+            <div className="grid grid-cols-[2.75rem_1fr_auto] gap-x-3 pb-1 text-[11px] tracking-[0.06em] text-faint uppercase">
+              <span>Mes</span>
+              <span />
+              <span className="flex justify-end gap-3">
+                <span className="w-10 text-right">Pólizas</span>
+                {amounts ? <span className="w-20 text-right">Prima</span> : null}
+              </span>
+            </div>
+            <ul className="divide-y divide-line-2">
+              {timeline.map((point, index) => (
+                <RenewalRow key={point.month} point={point} index={index} max={max} amounts={amounts} />
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </ChartCard>
   )
 }
 
 /** `amounts: false` (the Owner's Inicio): counts only, no premium. */
 export function DashboardCharts({ data, amounts = true }: { data: DashboardData; amounts?: boolean }) {
-  const cartera: Slice[] = [
-    { name: 'Vigentes', value: data.portfolio.inForce, color: COLORS.emerald },
-    { name: 'Por vencer', value: data.portfolio.expiringSoon, color: COLORS.amber },
-    { name: 'Vencidas', value: data.portfolio.expired, color: COLORS.red },
-  ]
-  const estado: Slice[] = [
-    { name: 'Nuevas', value: data.requestsByStatus.new, color: COLORS.ember },
-    { name: 'Contactadas', value: data.requestsByStatus.contacted, color: COLORS.sky },
-    { name: 'Cerradas', value: data.requestsByStatus.closed, color: COLORS.slate },
-  ]
-  const cobranzas: Slice[] = [
-    { name: 'Pendientes', value: data.collections.pending, color: COLORS.amber },
-    { name: 'Vencidas', value: data.collections.overdue, color: COLORS.red },
-    { name: 'Rechazadas', value: data.collections.rejected, color: COLORS.slate },
-  ]
-  const siniestros: Slice[] = [
-    { name: 'Pendiente', value: data.claimsByStatus.pending, color: COLORS.red },
-    { name: 'En proceso', value: data.claimsByStatus.inProgress, color: COLORS.sky },
-    { name: 'Resuelto', value: data.claimsByStatus.resolved, color: COLORS.emerald },
-  ]
-
-  const { premiumAtRisk, timeline } = data.renewals
-  const renovacionesEmpty = timeline.every(p => p.total === 0)
-
   return (
-    <Stack gap="md" mt="md">
-      <ChartCard
-        title="Próximas renovaciones"
-        subtitle={
-          amounts
-            ? `Pólizas que vencen · próximos 6 meses · prima en riesgo ${formatCurrency(premiumAtRisk)}`
-            : 'Pólizas que vencen · próximos 6 meses'
-        }
-      >
-        {renovacionesEmpty ? (
-          <EmptyChart message="No hay pólizas por vencer en los próximos 6 meses." />
-        ) : (
-          <>
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={timeline} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                <XAxis
-                  dataKey="label"
-                  tickLine={false}
-                  axisLine={false}
-                  tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-                />
-                <YAxis
-                  allowDecimals={false}
-                  tickLine={false}
-                  axisLine={false}
-                  width="auto"
-                  tick={{ fontSize: 12, fill: 'var(--color-muted-foreground)' }}
-                />
-                <Tooltip
-                  cursor={{ fill: 'var(--color-ember-soft)' }}
-                  content={<RenovacionesTooltip amounts={amounts} />}
-                />
-                <Bar dataKey="total" name="Pólizas" radius={[3, 3, 0, 0]} maxBarSize={56}>
-                  {timeline.map((point, i) => (
-                    // The current month is the most urgent renewal window — flag it red.
-                    <Cell key={point.month} fill={i === 0 ? COLORS.red : COLORS.ember} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-            <div className="mt-3 flex items-center gap-4 text-[12px] text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block size-2.5 rounded-full" style={{ background: COLORS.red }} />
-                Este mes (urgente)
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="inline-block size-2.5 rounded-full" style={{ background: COLORS.ember }} />
-                Próximos meses
-              </span>
-            </div>
-          </>
-        )}
-      </ChartCard>
+    <div className="mt-6 flex flex-col gap-4">
+      <Reveal index={2}>
+        <div data-help="metricas-renovaciones">
+          <Renewals data={data} amounts={amounts} />
+        </div>
+      </Reveal>
 
-      <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
-        <ChartCard title="Cartera de clientes" subtitle="Estado de las pólizas vigentes">
-          <Breakdown data={cartera} unit="pólizas" empty="Aún no hay pólizas cargadas." />
-        </ChartCard>
-        <ChartCard title="Solicitudes por estado" subtitle="Seguimiento comercial">
-          <Breakdown data={estado} unit="solicitudes" empty="Aún no hay solicitudes." />
-        </ChartCard>
-        <ChartCard title="Cobranzas" subtitle="Cuotas impagas por estado">
-          <Bars data={cobranzas} empty="No hay cuotas impagas." />
-        </ChartCard>
-        <ChartCard title="Siniestros" subtitle="Distribución por estado">
-          <Bars data={siniestros} empty="No hay siniestros registrados." />
-        </ChartCard>
+      <SimpleGrid data-help="metricas-detalle" cols={{ base: 1, md: 2 }} spacing="md">
+        {breakdownCards(data).map((card, index) => (
+          <Reveal key={card.key} index={index + 3} className="h-full">
+            <ChartCard
+              title={card.title}
+              subtitle={card.subtitle}
+              action={<ScreenLink screen={card.screen}>{card.link}</ScreenLink>}
+            >
+              <Breakdown card={card} />
+            </ChartCard>
+          </Reveal>
+        ))}
       </SimpleGrid>
-    </Stack>
+    </div>
   )
 }
