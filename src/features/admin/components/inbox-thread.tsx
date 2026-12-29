@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ChevronDown,
   IdCard,
+  Headset,
   Loader2,
   MoreVertical,
   Paperclip,
@@ -51,6 +52,7 @@ import { DayDivider, InboxMessageBubble, InboxNotice } from './inbox-message-bub
 import { InboxLoadError } from './inbox-load-error'
 import { InboxSearchPanel } from './inbox-search-panel'
 import { ChatStartDialog } from './chat-start-dialog'
+import { useSupportChat } from '../context/support-chat-context'
 import { CHAT_START_NEEDS_POLICY, useStartChat } from '../hooks/use-chat-start'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000
@@ -284,6 +286,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
     }
   }
 
+  const support = useSupportChat()
   const client = conversation.client
   const contactName = contactDisplayName(conversation)
   const consulted = consultedClientLabel(conversation)
@@ -380,6 +383,16 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
                 <DropdownMenuItem onSelect={() => setEditingContact(true)}>
                   <Pencil className="size-4" /> Editar contacto
                 </DropdownMenuItem>
+                {support.available && (
+                  <DropdownMenuItem
+                    data-help="chat-soporte"
+                    onSelect={() =>
+                      support.askAbout({ kind: 'CHAT', refId: conversation.id, label: contactName }, 'CHAT')
+                    }
+                  >
+                    <Headset className="size-4" /> Pedir ayuda a soporte
+                  </DropdownMenuItem>
+                )}
                 {conversation.botPaused && (
                   <>
                     <DropdownMenuSeparator />

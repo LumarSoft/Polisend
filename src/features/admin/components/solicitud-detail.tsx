@@ -114,7 +114,7 @@ export function SolicitudDetailView({ target, known, onClose }: Readonly<Solicit
 }
 
 /** `wide`: a long value, on a phone the whole row for itself. */
-function Row({ label, value, wide }: { label: string; value: React.ReactNode; wide?: boolean }) {
+export function Row({ label, value, wide }: { label: string; value: React.ReactNode; wide?: boolean }) {
   if (value === null || value === undefined || value === '') return null
   return (
     <Paper withBorder radius="md" px="sm" py={8} className={cn('min-w-0 break-words', wide && 'max-sm:col-span-2')}>
@@ -127,7 +127,7 @@ function Row({ label, value, wide }: { label: string; value: React.ReactNode; wi
 }
 
 /** The small uppercase title of a field or a section of the detail. */
-function FieldLabel({ children, component = 'span' }: { children: React.ReactNode; component?: 'span' | 'h3' }) {
+export function FieldLabel({ children, component = 'span' }: { children: React.ReactNode; component?: 'span' | 'h3' }) {
   return (
     <Text component={component} size="xs" c="dimmed" tt="uppercase" fw={600} lts="0.06em" display="block">
       {children}
@@ -253,7 +253,7 @@ function SolicitudEditor({
 const ars = (n: number) => n.toLocaleString('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 })
 
 /** All quoted coverages with their prices — the same figures shown to the client. */
-function CoveragesList({ coverages, selected }: { coverages: CotizacionCoverageView[]; selected: string }) {
+export function CoveragesList({ coverages, selected }: { coverages: CotizacionCoverageView[]; selected: string }) {
   if (!coverages || coverages.length === 0) return null
   return (
     <Stack gap="xs">
@@ -388,7 +388,7 @@ function LeadDocument({ adjunto }: { adjunto: LeadAdjunto }) {
 /** More characters than fit in half a phone. */
 const LONG_VALUE = 20
 
-function LeadExtra({ data }: { data: LeadDetail }) {
+export function LeadExtra({ data }: { data: LeadDetail }) {
   const documents = leadAdjuntos(data.payload)
   const entries = Object.entries(data.payload ?? {}).filter(([k, v]) => k !== 'adjuntos' && v !== null && v !== '')
   return (

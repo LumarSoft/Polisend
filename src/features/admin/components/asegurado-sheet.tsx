@@ -195,7 +195,7 @@ function Caption({ children }: { children: ReactNode }) {
   )
 }
 
-function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showProducer: boolean }) {
+export function PolizaCard({ poliza, showProducer }: { poliza: AdminPolizaDetail; showProducer: boolean }) {
   const status = polizaStatus(poliza)
   const paidCount = poliza.installments.filter(c => c.status === 'paid').length
   const overdueCount = poliza.installments.filter(c => c.status === 'overdue').length

@@ -10,8 +10,8 @@ import type { AdminRole } from '@/types/api/auth'
  *   SuperAdmin would, and never sees an amount.
  * - SUPERADMIN: runs one principal and sees all its codes.
  * - ADMIN: works the codes granted to it.
- * - NICO: Lumar's commercial partner. Reads the platform's Facturación (Tablero, Liquidación, Planes) and changes
- *   nothing; never a cartera.
+ * - NICO: Lumar's commercial partner. Reads the platform's Facturación (Tablero, Liquidación, Planes), where it changes
+ *   nothing, and answers the offices in Ayuda › Soporte; never a cartera.
  */
 export const ROLES = {
   developer: 'DEVELOPER',
@@ -39,7 +39,7 @@ export function isAdminRole(role: MaybeRole): boolean {
   return role === ROLES.admin
 }
 
-/** Lumar's commercial partner (Nico): the platform's Facturación, read-only. */
+/** Lumar's commercial partner (Nico): the platform's Facturación, read-only, and Soporte. */
 export function isPartnerRole(role: MaybeRole): boolean {
   return role === ROLES.partner
 }

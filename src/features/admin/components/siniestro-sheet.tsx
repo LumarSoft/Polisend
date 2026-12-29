@@ -50,7 +50,7 @@ interface SiniestroSheetProps {
   onClose: () => void
 }
 
-function SectionTitle({ children }: { children: ReactNode }) {
+export function SectionTitle({ children }: { children: ReactNode }) {
   return (
     <Text
       component="h3"
@@ -68,7 +68,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
 }
 
 /** `wide`: a long value, on a phone the whole row for itself. */
-function Field({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) {
+export function Field({ label, value, wide }: { label: string; value: ReactNode; wide?: boolean }) {
   if (value === null || value === undefined || value === '') return null
   return (
     <Paper withBorder radius="md" px="sm" py={8} className={cn('min-w-0 break-words', wide && 'max-sm:col-span-2')}>
@@ -100,7 +100,7 @@ function KeyFact({ icon, label, value, mono }: { icon: ReactNode; label: string;
   )
 }
 
-function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
+export function AdjuntoCard({ adjunto }: { adjunto: Adjunto }) {
   const url = adjuntoUrl(adjunto)
   const isImage = adjunto.mimeType.startsWith('image/')
 

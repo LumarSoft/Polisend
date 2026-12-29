@@ -14,6 +14,7 @@ import type {
 } from '@/types/api/improvements'
 import type { NovedadesQuery } from '@/types/api/novedades'
 import type { SolicitudesQuery } from '@/types/api/solicitudes'
+import type { PlatformSupportCasesQuery } from '@/types/api/support-cases'
 import type { TasksQuery } from '@/types/api/tasks'
 import type { AdminSiniestrosQuery } from '@/services/siniestros.service'
 
@@ -109,6 +110,11 @@ export const QUERY_KEYS = {
     assistantConversations: ['admin', 'assistant', 'conversations'] as const,
     assistantConversation: (id: number) => ['admin', 'assistant', 'conversations', id] as const,
     overinsurance: ['admin', 'overinsurance'] as const,
+    /** The person's own support cases. */
+    supportCases: ['admin', 'support-cases', 'list'] as const,
+    supportUnread: ['admin', 'support-cases', 'unread'] as const,
+    supportCase: (id: number) => ['admin', 'support-cases', id] as const,
+    supportPick: (kind: string, search: string) => ['admin', 'support-cases', 'pick', kind, search] as const,
     pushConfig: ['admin', 'push', 'config'] as const,
     /** The notices of this very device, whoever is signed in. */
     pushDevice: ['admin', 'push', 'device'] as const,
@@ -136,6 +142,14 @@ export const QUERY_KEYS = {
     proposalsNew: ['platform', 'improvement-proposals', 'new'] as const,
     zones: ['platform', 'zones'] as const,
     owners: ['platform', 'owners'] as const,
+    supportCasesAll: ['platform', 'support-cases', 'list'] as const,
+    supportCases: (params: PlatformSupportCasesQuery) => ['platform', 'support-cases', 'list', params] as const,
+    supportUnread: ['platform', 'support-cases', 'unread'] as const,
+    supportCase: (id: number) => ['platform', 'support-cases', id] as const,
+    supportShare: (caseId: number, shareId: number) =>
+      ['platform', 'support-cases', caseId, 'shares', shareId] as const,
+    supportShareMessages: (caseId: number, shareId: number) =>
+      ['platform', 'support-cases', caseId, 'shares', shareId, 'messages'] as const,
   },
   /** The network (/hierarchy/*): not tied to the acting principal. */
   hierarchy: {

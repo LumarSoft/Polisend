@@ -11,7 +11,7 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 | `OWNER` | Owner of a network of zones | "Mi red", "Usuarios" and Administración (Facturación, Configuración) of the whole network, then a trimmed SuperAdmin menu of the acting principal (Inicio, Tareas, Asegurados, Cobranzas, Balance mensual, Ayuda). Never sees an amount. |
 | `SUPERADMIN` | Runs one principal | As before. "Usuarios" adds a "Productores" tab. |
 | `ADMIN` | Works some codes of one principal | Unchanged. |
-| `NICO` | Lumar's commercial partner | Facturación (Tablero, Liquidación, Planes) and Mi cuenta, read-only. Sees money. |
+| `NICO` | Lumar's commercial partner | Facturación (Tablero, Liquidación, Planes), read-only, Ayuda › Soporte, where it answers the offices, and Mi cuenta. Sees money. |
 
 - No role literal outside `lib/roles.ts` and `src/types/api/`. An ESLint rule enforces it. Use `useRole()`
   (`isDeveloper`, `isPartner`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`, `seesMoney`) or `ROLES`.
@@ -60,6 +60,7 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 | `/admin/usuarios` | Developer, Owner, SuperAdmin | One screen and one form for SuperAdmins and Admins. `?principal=<id>` preselects one. |
 | `/admin/owners` | Developer | Owners y zonas: Owners with their zones and «2 pasos» badge; zones, plus a «Sin zona» row. |
 | `/admin/cuenta` | Every role | Mi cuenta, with «Verificación en dos pasos». The only Configuración screen of the Developer. |
+| `/admin/soporte` | Developer, partner | Soporte: the offices' cases, answered live (`docs/panel/support-chat.md`). An office goes back to Inicio. |
 | `/admin/activar` | Public | Choose a password from a mailed link. Outside `(panel)`. |
 | `/admin/recuperar` | Public | «¿Olvidaste tu contraseña?»: a 6-digit code by e-mail, then a new password. Outside `(panel)`. |
 

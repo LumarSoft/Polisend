@@ -33,6 +33,7 @@ import {
   ExclamationTriangleIcon,
   GlobeAltIcon,
   HomeIcon,
+  LifebuoyIcon,
   MapIcon,
   MegaphoneIcon,
   PhoneIcon,
@@ -65,6 +66,7 @@ import { useInboxMessageSound } from '../hooks/use-inbox-message-sound'
 import { useAppReplyNotice } from '../hooks/use-app-reply-notice'
 import { useNewSolicitudesCount } from '../hooks/use-solicitudes'
 import { useImprovementsUnseenCount } from '../hooks/use-improvements'
+import { usePlatformSupportUnread } from '../hooks/use-platform-support'
 import { useNewProposalsCount } from '../hooks/use-proposals'
 import { useTaskStats } from '../hooks/use-tasks'
 import { useIntegrationStatus } from '../hooks/use-integration-status'
@@ -180,6 +182,9 @@ const PRINCIPAL_NAV: NavEntry[] = [
   },
 ]
 
+/** The offices' support chat, answered by the Developer and its partner. */
+const SUPPORT_ITEM: NavItem = { label: 'Soporte', href: '/admin/soporte', icon: LifebuoyIcon }
+
 /** The Developer's menu: the platform, never a cartera (see DEVELOPER_PATHS). */
 const DEVELOPER_NAV: NavEntry[] = [
   { label: 'Organizaciones', href: '/admin/organizaciones', icon: BuildingOffice2Icon },
@@ -204,6 +209,7 @@ const DEVELOPER_NAV: NavEntry[] = [
     key: 'ayuda',
     label: 'Ayuda',
     items: [
+      SUPPORT_ITEM,
       { label: 'Mejoras', href: '/admin/mejoras', icon: SparklesIcon },
       { label: 'Status', href: '/admin/status', icon: SignalIcon },
     ],
@@ -211,7 +217,7 @@ const DEVELOPER_NAV: NavEntry[] = [
   { label: 'Mi cuenta', href: '/admin/cuenta', icon: UserCircleIcon },
 ]
 
-/** The menu of Lumar's partner (Nico): the platform's Facturación and its own account (see PARTNER_PATHS). */
+/** The menu of Lumar's partner (Nico): the platform's Facturación, Soporte and its own account (see PARTNER_PATHS). */
 const PARTNER_NAV: NavEntry[] = [
   {
     key: 'facturacion',
@@ -222,6 +228,7 @@ const PARTNER_NAV: NavEntry[] = [
       { label: 'Planes', href: '/admin/facturacion?tab=planes', icon: RectangleStackIcon },
     ],
   },
+  { key: 'ayuda', label: 'Ayuda', items: [SUPPORT_ITEM] },
   { label: 'Mi cuenta', href: '/admin/cuenta', icon: UserCircleIcon },
 ]
 
@@ -581,7 +588,7 @@ function useNavSections(): NavSection[] {
 
 /** The pending counts of the menu. Only a principal's office loads them: never the Developer. */
 function useAlertCounts(): (href: string) => number {
-  const { isDeveloper, isOwner } = useRole()
+  const { isDeveloper, isPartner, isOwner } = useRole()
   const tenant = useTenantQueriesEnabled()
   // An Owner has no Asuntos pendientes, Whatsapp or Solicitudes in its menu: their counts are not loaded.
   const office = tenant && !isOwner
@@ -598,6 +605,8 @@ function useAlertCounts(): (href: string) => number {
   // Not for an Owner: the "new" marks are per user and would mix its principals.
   const { data: improvementsUnseen } = useImprovementsUnseenCount(tenant && !isOwner)
   const { data: newProposals } = useNewProposalsCount(isDeveloper)
+  // Soporte: cases with something nobody of the platform read yet.
+  const { data: supportUnread } = usePlatformSupportUnread(isDeveloper || isPartner)
   // Status: the Developer's global view, or the office's own.
   const { data: integrationStatus } = useIntegrationStatus({ refreshMs: 5 * 60 * 1000, enabled: isDeveloper || tenant })
 
@@ -607,6 +616,7 @@ function useAlertCounts(): (href: string) => number {
     if (href === '/admin/solicitudes') return solicitudesNuevas
     if (href === '/admin/inbox') return inboxPending
     if (href === '/admin/mejoras') return (isDeveloper ? newProposals?.count : improvementsUnseen?.count) ?? 0
+    if (href === '/admin/soporte') return supportUnread?.count ?? 0
     if (href === '/admin/status') return integrationStatus ? failingNames(integrationStatus).length : 0
     return 0
   }
