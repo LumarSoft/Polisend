@@ -11,6 +11,8 @@ import type {
   OrganizationFeatures,
   PlanFeatureKey,
   PlatformBilling,
+  Projection,
+  ProjectionQuery,
   RealCostsMonth,
   SettlementMonth,
   SettlementSeries,
@@ -65,6 +67,14 @@ export const billingService = {
   /** A month's provider costs, next to its Costo Lumarsoft (Developer only). */
   realCosts(token: string, period: string): Promise<RealCostsMonth> {
     return apiRequest<RealCostsMonth>(`/platform/real-costs${periodQuery(period)}`, { token })
+  },
+
+  /** What Lumarsoft would earn with other clients, numbers, use or price (Developer only). */
+  projection(token: string, query: ProjectionQuery): Promise<Projection> {
+    const search = new URLSearchParams()
+    for (const [name, value] of Object.entries(query)) if (value !== undefined) search.set(name, String(value))
+    const params = search.toString()
+    return apiRequest<Projection>(`/platform/real-costs/projection${params ? `?${params}` : ''}`, { token })
   },
 
   /** How a month's billing splits with the commercial partner (Developer and the partner). */

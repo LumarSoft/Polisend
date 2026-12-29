@@ -18,7 +18,7 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 - Labels: `Lumarsoft · Developer`, `Nico · Socio`, `Owner`, `SuperAdmin`, `Admin` (`roleLabel`).
 - Money (`USD`, price, cost, margin, profit, budget) renders only when `seesMoney` is true, that is, for the
   Developer and its partner. A button that changes something in Facturación, and
-  «Costos reales», need `isDeveloper`: the API answers 403 to the partner. The Owner, SuperAdmin and Admin see plans and consumption in tokens (see «Tokens» below).
+  «Costos reales» or «Proyección», need `isDeveloper`: the API answers 403 to the partner. The Owner, SuperAdmin and Admin see plans and consumption in tokens (see «Tokens» below).
 
 ## Acting principal (Owner)
 
@@ -160,6 +160,10 @@ Plan: `docs/PLAN-TOKENS-Y-RECUPERACION.md` in the `john/` folder above (§1 deci
   providers' costs next to the Costo Lumarsoft, by kind of use and by organization and number. It loads as its own
   chunk. The badge of each number says where its Meta cost comes from: «Meta» (what it charged in USD), «Lista» (its
   count at list price) or «Polisend» (our record at list price).
+- Proyección (Developer only; `projection-tab.tsx`, `GET /platform/real-costs/projection`): what a month and the first
+  year would leave with other clients, numbers per client, tokens or price per number. Every field starts on the average
+  of the reference month (`?mes=`, the last finished one without it) and goes back to it when emptied. The API does the
+  sums and writes the texts; the panel sends what was typed, which stays out of the address.
 - The partner sees Tablero, Liquidación and Planes as the Developer does, without «Cerrar mes» nor the catalog's
   buttons.
 - Tablero: cards Facturado, Costo Lumarsoft, Margen de ganancia, Margen Lumarsoft and Margen Nico; the table, grouped

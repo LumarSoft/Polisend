@@ -1,7 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { billingService } from '@/services/billing.service'
 import { QUERY_KEYS } from '@/lib/query-keys'
-import type { CreatePlanRequest, FeatureRoles, PlanFeatureKey, UpdatePlanRequest } from '@/types/api/billing'
+import type {
+  CreatePlanRequest,
+  FeatureRoles,
+  PlanFeatureKey,
+  ProjectionQuery,
+  UpdatePlanRequest,
+} from '@/types/api/billing'
 import { useAuth } from '../context/auth-context'
 
 /** How often the consumption bars follow Meta's deliveries. */
@@ -173,6 +179,18 @@ export function useRealCosts(period: string, live: boolean) {
     placeholderData: keepPreviousData,
     // The API reads Meta once every ten minutes: asking more often only moves today's messages.
     refetchInterval: live ? REAL_COSTS_REFRESH_MS : false,
+  })
+}
+
+/** What a month would leave with other clients, numbers, use or price (Developer only). */
+export function useProjection(query: ProjectionQuery) {
+  const { token } = useAuth()
+
+  return useQuery({
+    queryKey: QUERY_KEYS.platform.projection(query),
+    queryFn: () => billingService.projection(token as string, query),
+    enabled: !!token,
+    placeholderData: keepPreviousData,
   })
 }
 

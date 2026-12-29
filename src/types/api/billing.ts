@@ -441,3 +441,52 @@ export interface RealCostsMonth {
   totals: RealFigures & { unpricedAnswers: number }
   concepts: RealCostsConcept[]
 }
+
+// ─── Proyección (Developer) ──────────────────────────────────────────────────────
+
+/** What a projection is asked for. Whatever is missing is the average of the reference month. */
+export interface ProjectionQuery {
+  /** The month the averages come from; without it, the last finished one. */
+  period?: string
+  clients?: number
+  numbersPerClient?: number
+  tokensPerNumber?: number
+  billedPerNumberUsd?: number
+}
+
+export type ProjectionInputs = Required<Omit<ProjectionQuery, 'period'>>
+
+/** A month with that many numbers. */
+export interface ProjectedMonth {
+  numbers: number
+  billedUsd: number
+  realCostUsd: number
+  partnerUsd: number
+  /** What is left for Lumarsoft in the month, and in the first twelve. */
+  profitUsd: number
+  yearProfitUsd: number
+}
+
+/** One line of the projected month. The API writes its texts. */
+export interface ProjectionLine {
+  key: string
+  label: string
+  hint: string
+  kind: 'income' | 'cost' | 'result'
+  perNumberUsd: number
+  totalUsd: number
+}
+
+export interface Projection {
+  /** The month the averages come from, and how many clients and numbers worked in it. */
+  reference: { period: string; live: boolean; clients: number; numbers: number }
+  /** The averages; the price is the one of the tokens asked for. */
+  defaults: ProjectionInputs
+  inputs: ProjectionInputs
+  month: ProjectedMonth
+  lines: ProjectionLine[]
+  /** Written by the API; may be empty. */
+  note: string
+  /** The same month with other amounts of clients. */
+  scale: Array<ProjectedMonth & { clients: number }>
+}

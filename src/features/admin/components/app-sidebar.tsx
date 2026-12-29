@@ -192,6 +192,7 @@ const DEVELOPER_NAV: NavEntry[] = [
       { label: 'Costos reales', href: '/admin/facturacion?tab=costos', icon: ScaleIcon, defaultTab: true },
       { label: 'Tablero', href: '/admin/facturacion?tab=tablero', icon: Squares2X2Icon },
       { label: 'Liquidación', href: '/admin/facturacion?tab=liquidacion', icon: CalculatorIcon },
+      { label: 'Proyección', href: '/admin/facturacion?tab=proyeccion', icon: ArrowTrendingUpIcon },
       { label: 'Planes', href: '/admin/facturacion?tab=planes', icon: RectangleStackIcon },
     ],
   },
