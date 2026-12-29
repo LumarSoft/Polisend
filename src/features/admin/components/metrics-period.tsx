@@ -1,24 +1,21 @@
 'use client'
 
-import { motion, useReducedMotion } from 'framer-motion'
 import { Paper, Skeleton, Text } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import type { DashboardPulse, PulseActivity, PulseChats, PulseFigure } from '@/types/api/dashboard'
 import { describeMetricChange, formatCount, formatPercent, plural, shareOf } from '../lib/metrics-format'
-import { ChangeChip, CountUp, GrowBar, ON_VIEW, Reveal } from './metric-motion'
+import { Crossfade } from './crossfade'
+import { ChangeChip, CountUp, GrowBar, useSeen } from './metric-motion'
 import { EmptyMetric, MetricCard, MetricsSection } from './metrics-section'
 
 const BEFORE = 'contra los 30 días anteriores'
-
-const DOTS = { hidden: {}, shown: { transition: { staggerChildren: 0.008, delayChildren: 0.1 } } }
-const DOT = { hidden: { opacity: 0, scale: 0.2 }, shown: { opacity: 1, scale: 1 } }
 
 /**
  * The renewal rate as people say it: of every 100 policies that ended, how many went on. Under 100 there is one dot per
  * policy instead, so three out of four are never drawn as 75.
  */
 function Renewed({ activity }: { activity: PulseActivity }) {
-  const reduced = useReducedMotion()
+  const { ref, seen } = useSeen<HTMLDivElement>()
   const ended = activity.endedPolicies.current
   const renewed = activity.renewedPolicies.current
   const rate = activity.renewalRate.current
@@ -33,22 +30,19 @@ function Renewed({ activity }: { activity: PulseActivity }) {
   const change = describeMetricChange(rate, activity.renewalRate.previous, { unit: 'points' })
   return (
     <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-4">
-      <motion.div
-        aria-hidden
-        className="grid shrink-0 grid-cols-10 gap-1.5"
-        variants={DOTS}
-        initial={reduced ? 'shown' : 'hidden'}
-        whileInView="shown"
-        viewport={ON_VIEW}
-      >
+      <div ref={ref} aria-hidden className="grid shrink-0 grid-cols-10 gap-1.5">
         {Array.from({ length: dots }, (_, i) => (
-          <motion.span
+          <span
             key={i}
-            variants={DOT}
-            className={cn('size-3 rounded-full', i < filled ? 'bg-ember' : 'bg-line')}
+            className={cn(
+              'size-3 rounded-full transition-[opacity,scale] duration-300 ease-out motion-reduce:transition-none',
+              i < filled ? 'bg-ember' : 'bg-line',
+              seen ? 'scale-100 opacity-100' : 'scale-[0.2] opacity-0',
+            )}
+            style={{ transitionDelay: `${100 + i * 8}ms` }}
           />
         ))}
-      </motion.div>
+      </div>
       <div className="min-w-[9rem] flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <Text span fz={30} fw={600} lh={1.05} className="tracking-[-0.03em]">
@@ -135,6 +129,21 @@ function Chats({ chats }: { chats: PulseChats }) {
   )
 }
 
+const COLUMNS = 'grid gap-3 md:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1fr]'
+
+function PeriodSkeleton() {
+  return (
+    <div className={COLUMNS}>
+      <Skeleton radius="md" className="h-[226px] md:max-lg:h-[337px] lg:h-full" />
+      <div className="grid gap-3">
+        <Skeleton radius="md" className="h-[146px] md:max-lg:h-[163px]" />
+        <Skeleton radius="md" className="h-[146px] md:max-lg:h-[163px]" />
+      </div>
+      <Skeleton radius="md" className="h-[238px] md:max-xl:col-span-2 xl:h-full" />
+    </div>
+  )
+}
+
 /** What happened in the last 30 days. Its own request, so today's numbers never wait for it. */
 export function MetricsPeriod({
   pulse,
@@ -154,61 +163,64 @@ export function MetricsPeriod({
       hint={
         activity
           ? `Del ${activity.from} al ${activity.to}. Las flechas comparan ${BEFORE}.`
-          : `Las flechas comparan ${BEFORE}.`
+          : `Lo que pasó en la oficina. Las flechas comparan ${BEFORE}.`
       }
       help="metricas-actividad"
     >
-      {isLoading ? <Skeleton h={250} radius="md" /> : null}
-      {pulse ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.25fr_1fr_1fr]">
-          {activity ? (
-            <>
-              <Reveal className="h-full">
+      <Crossfade swapKey={pulse ? 'ready' : 'loading'}>
+        {pulse ? (
+          <div className={COLUMNS}>
+            {activity ? (
+              <>
+                <div className="h-full">
+                  <MetricCard
+                    title="Renovación"
+                    explain="De las pólizas que terminaron en estos días, cuántas siguen en otra póliza. Si la compañía todavía no informó una renovación, figura como no renovada."
+                  >
+                    <Renewed activity={activity} />
+                  </MetricCard>
+                </div>
+                <div className="grid gap-3">
+                  <div className="h-full">
+                    <MetricCard
+                      title="Pólizas nuevas"
+                      explain="Pólizas que empezaron en estos días y no continúan una anterior: las renovaciones no cuentan."
+                    >
+                      <Against figure={activity.newPolicies} empty="No entró ninguna póliza nueva." />
+                    </MetricCard>
+                  </div>
+                  <div className="h-full">
+                    <MetricCard
+                      title="Solicitudes"
+                      explain="Pedidos de cobertura y de contacto que entraron por WhatsApp o por la web."
+                    >
+                      <Against figure={activity.requests} empty="No entró ninguna solicitud." />
+                    </MetricCard>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <Paper withBorder radius="md" p="md">
+                <Text size="sm" c="dimmed">
+                  La actividad del período está tardando en calcularse. Volvé a abrir Métricas en un minuto.
+                </Text>
+              </Paper>
+            )}
+            {chats ? (
+              <div className="h-full md:max-xl:col-span-2">
                 <MetricCard
-                  title="Renovación"
-                  explain="De las pólizas que terminaron en estos días, cuántas siguen en otra póliza. Si la compañía todavía no informó una renovación, figura como no renovada."
+                  title="WhatsApp"
+                  explain="Chats en los que escribió un cliente, cada uno contado una vez. Lo que la oficina contesta desde su teléfono no cuenta como respuesta del bot."
                 >
-                  <Renewed activity={activity} />
+                  <Chats chats={chats} />
                 </MetricCard>
-              </Reveal>
-              <div className="grid gap-3">
-                <Reveal index={1} className="h-full">
-                  <MetricCard
-                    title="Pólizas nuevas"
-                    explain="Pólizas que empezaron en estos días y no continúan una anterior: las renovaciones no cuentan."
-                  >
-                    <Against figure={activity.newPolicies} empty="No entró ninguna póliza nueva." />
-                  </MetricCard>
-                </Reveal>
-                <Reveal index={2} className="h-full">
-                  <MetricCard
-                    title="Solicitudes"
-                    explain="Pedidos de cobertura y de contacto que entraron por WhatsApp o por la web."
-                  >
-                    <Against figure={activity.requests} empty="No entró ninguna solicitud." />
-                  </MetricCard>
-                </Reveal>
               </div>
-            </>
-          ) : (
-            <Paper withBorder radius="md" p="md">
-              <Text size="sm" c="dimmed">
-                La actividad del período está tardando en calcularse. Volvé a abrir Métricas en un minuto.
-              </Text>
-            </Paper>
-          )}
-          {chats ? (
-            <Reveal index={3} className="h-full md:max-xl:col-span-2">
-              <MetricCard
-                title="WhatsApp"
-                explain="Chats en los que escribió un cliente, cada uno contado una vez. Lo que la oficina contesta desde su teléfono no cuenta como respuesta del bot."
-              >
-                <Chats chats={chats} />
-              </MetricCard>
-            </Reveal>
-          ) : null}
-        </div>
-      ) : null}
+            ) : null}
+          </div>
+        ) : (
+          <PeriodSkeleton />
+        )}
+      </Crossfade>
     </MetricsSection>
   )
 }

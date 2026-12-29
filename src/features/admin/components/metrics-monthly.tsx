@@ -22,7 +22,7 @@ import {
 } from '../lib/monthly-format'
 import { AskAssistantButton } from './assistant-launcher'
 import { Crossfade } from './crossfade'
-import { ChangeChip, EASE, ON_VIEW, Reveal, STILL } from './metric-motion'
+import { ChangeChip, EASE, FadeIn, useSeen } from './metric-motion'
 import { MetricsSection } from './metrics-section'
 import { FoldLabel, PanelState } from './panel-ui'
 import type { ScopeFilterValue } from './scope-filter'
@@ -96,11 +96,11 @@ function Column({
   selected: boolean
   onPick: () => void
 }) {
-  const reduced = useReducedMotion()
+  const { ref, seen } = useSeen<HTMLSpanElement>()
   const value = monthlyValue(point, metric.key)
   const label = value == null ? 'sin dato' : metric.format(value)
   // The rest is the room for the number on top.
-  const height = `${share * 0.82}%`
+  const height = seen ? `${share * 0.82}%` : 0
   return (
     <button
       type="button"
@@ -110,7 +110,7 @@ function Column({
       onClick={onPick}
       className="group/col flex h-full min-w-0 flex-1 flex-col items-center rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ember"
     >
-      <span className="flex w-full flex-1 flex-col items-center justify-end border-b border-line">
+      <span ref={ref} className="flex w-full flex-1 flex-col items-center justify-end border-b border-line">
         <span
           className={cn(
             'mb-1 text-[11.5px] leading-none whitespace-nowrap tabular-nums',
@@ -120,15 +120,12 @@ function Column({
           {value == null ? <span className="text-[10.5px] max-sm:hidden">sin dato</span> : metric.short(value)}
         </span>
         {value != null && (
-          <motion.span
+          <span
             className={cn(
-              'block w-[56%] max-w-12 min-w-2 rounded-t-[4px] transition-[background-color,opacity] duration-200',
+              'block w-[56%] max-w-12 min-w-2 rounded-t-[4px] [transition:height_600ms_cubic-bezier(0.16,1,0.3,1)_var(--bar-delay),background-color_200ms,opacity_200ms] motion-reduce:transition-none',
               selected ? 'bg-ember' : 'bg-ember opacity-35 group-hover/col:opacity-65',
             )}
-            initial={{ height: reduced ? height : 0 }}
-            whileInView={{ height }}
-            viewport={ON_VIEW}
-            transition={reduced ? STILL : { duration: 0.6, ease: EASE, delay: index * 0.03 }}
+            style={{ height, ['--bar-delay' as string]: `${index * 30}ms` }}
           />
         )}
       </span>
@@ -158,7 +155,6 @@ function MonthlyChart({
   selected: number
   onPick: (index: number) => void
 }) {
-  const reduced = useReducedMotion()
   // Every scale starts at zero, so a bar twice as tall is twice as much.
   const max = Math.max(...months.map(month => monthlyValue(month, metric.key) ?? 0), 1)
   const change = monthlyChange(metric, months, selected)
@@ -166,20 +162,16 @@ function MonthlyChart({
   return (
     <>
       <div className="flex min-h-[58px] items-start gap-2 sm:min-h-[46px]" aria-live="polite">
-        <motion.p
-          key={sentence}
-          className="text-[15px] leading-snug text-pretty text-ink"
-          initial={reduced ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          {sentence}{' '}
-          {change && (
-            <span className="inline-block align-[1px]">
-              <ChangeChip change={change} against="contra el mes anterior" />
-            </span>
-          )}
-        </motion.p>
+        <p className="text-[15px] leading-snug text-pretty text-ink">
+          <FadeIn key={sentence}>
+            {sentence}{' '}
+            {change && (
+              <span className="inline-block align-[1px]">
+                <ChangeChip change={change} against="contra el mes anterior" />
+              </span>
+            )}
+          </FadeIn>
+        </p>
       </div>
       <div className="mt-3 flex h-[220px]">
         {months.map((point, index) => (
@@ -307,34 +299,32 @@ export function MetricsMonthly({ scope, enabled }: { scope: ScopeFilterValue; en
         />
       ) : null}
       {metric ? (
-        <Reveal>
-          <Paper withBorder radius="md" p="md">
-            <Crossfade swapKey={table ? 'table' : 'chart'}>
-              {table ? (
-                <MonthlyTable metrics={metrics} months={months} />
-              ) : (
-                <>
-                  <MetricPicker
-                    metrics={metrics}
-                    selected={metric}
-                    onPick={option => setFilters({ metric: option.key })}
+        <Paper withBorder radius="md" p="md">
+          <Crossfade swapKey={table ? 'table' : 'chart'}>
+            {table ? (
+              <MonthlyTable metrics={metrics} months={months} />
+            ) : (
+              <>
+                <MetricPicker
+                  metrics={metrics}
+                  selected={metric}
+                  onPick={option => setFilters({ metric: option.key })}
+                />
+                <div className="mt-4">
+                  <MonthlyChart
+                    metric={metric}
+                    months={shown}
+                    selected={selected}
+                    onPick={index => setFilters({ month: shown[index].month })}
                   />
-                  <div className="mt-4">
-                    <MonthlyChart
-                      metric={metric}
-                      months={shown}
-                      selected={selected}
-                      onPick={index => setFilters({ month: shown[index].month })}
-                    />
-                  </div>
-                  <Text size="xs" c="dimmed" mt="sm" pt="sm" className="border-t border-line-2">
-                    <span className="font-medium text-ink">{metric.label}:</span> {metric.explain}
-                  </Text>
-                </>
-              )}
-            </Crossfade>
-          </Paper>
-        </Reveal>
+                </div>
+                <Text size="xs" c="dimmed" mt="sm" pt="sm" className="border-t border-line-2">
+                  <span className="font-medium text-ink">{metric.label}:</span> {metric.explain}
+                </Text>
+              </>
+            )}
+          </Crossfade>
+        </Paper>
       ) : null}
     </MetricsSection>
   )
