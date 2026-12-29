@@ -28,3 +28,17 @@ export function useZoneDashboard(zoneId: number | null) {
     staleTime: 0,
   })
 }
+
+/** How the numbers of Métricas move. Its own request: the numbers of today never wait for it. */
+export function useDashboardPulse(scope?: ScopeFilterValue, enabled = true) {
+  const { token } = useAuth()
+
+  return useQuery({
+    queryKey: [...QUERY_KEYS.admin.dashboard, 'pulse', scope ?? {}],
+    queryFn: () => dashboardService.pulse(token as string, scope),
+    enabled: !!token && enabled,
+    // The API keeps each answer five minutes: asking again sooner brings the same numbers.
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
