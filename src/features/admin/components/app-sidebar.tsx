@@ -658,120 +658,143 @@ export function AppSidebar() {
 
   const { state, isMobile, openMobile, setOpenMobile } = useSidebar()
   const iconsOnly = state === 'collapsed' && !isMobile
+  const closeOnPhone = () => isMobile && setOpenMobile(false)
   // On a phone the menu covers the screen: Back puts it away.
-  useBackLayer(isMobile && openMobile, () => setOpenMobile(false))
+  useBackLayer(isMobile && openMobile, closeOnPhone)
   const magnify = useMagnify()
 
   return (
-    <Sidebar collapsible="icon" variant="sidebar" className="border-sidebar-border">
-      {/* As tall as the top bar, so their bottom lines meet. */}
-      <SidebarHeader className="gap-0 p-0">
-        <div
+    <>
+      <Sidebar collapsible="icon" variant="sidebar" className="border-sidebar-border">
+        {/* As tall as the top bar, so their bottom lines meet. */}
+        <SidebarHeader className="gap-0 p-0">
+          <div
+            className={cn(
+              'flex h-14 items-center gap-2.5 border-b border-sidebar-border',
+              iconsOnly ? 'justify-center px-0' : 'px-3.5',
+            )}
+          >
+            <OrgMark brand={brand} size={iconsOnly ? 24 : 26} className="shrink-0 rounded-md" />
+            {!iconsOnly && (
+              <div className="grid min-w-0 flex-1 leading-tight">
+                <span className="truncate text-[13px] font-semibold text-sidebar-foreground touch:text-[15px]">
+                  {brand.name}
+                </span>
+                <span className="truncate text-[11px] text-faint touch:text-[13px]">{caption}</span>
+              </div>
+            )}
+          </div>
+          {/* The tour of the panel, section by section. */}
+          <div className={cn('pt-2.5', iconsOnly ? 'flex justify-center px-0' : 'px-2.5')}>
+            <DemoTourButton />
+          </div>
+        </SidebarHeader>
+
+        <SidebarContent
+          {...magnify.props}
+          // Down to icons every entry shows, so on a short screen it has to scroll too (the base one does not).
           className={cn(
-            'flex h-14 items-center gap-2.5 border-b border-sidebar-border',
-            iconsOnly ? 'justify-center px-0' : 'px-3.5',
+            'menu-scroller gap-0 py-2.5 group-data-[collapsible=icon]:overflow-auto',
+            iconsOnly ? 'px-1.5' : 'px-2.5',
           )}
         >
-          <OrgMark brand={brand} size={iconsOnly ? 24 : 26} className="shrink-0 rounded-md" />
-          {!iconsOnly && (
-            <div className="grid min-w-0 flex-1 leading-tight">
-              <span className="truncate text-[13px] font-semibold text-sidebar-foreground touch:text-[15px]">
-                {brand.name}
-              </span>
-              <span className="truncate text-[11px] text-faint touch:text-[13px]">{caption}</span>
-            </div>
+          <MagnifyColumn value={magnify.height}>
+            {sections.map(section => (
+              <NavSectionBlock
+                key={section.key}
+                section={section}
+                labelled={sections.length > 1}
+                pathname={pathname}
+                alertCount={alertCount}
+                isGroupOpen={isGroupOpen}
+                toggleGroup={toggleGroup}
+              />
+            ))}
+          </MagnifyColumn>
+        </SidebarContent>
+
+        <SidebarFooter
+          className={cn(
+            'gap-1.5 border-t border-sidebar-border',
+            iconsOnly ? 'px-1.5 py-2' : 'p-2.5',
+            'pb-[max(10px,env(safe-area-inset-bottom))]',
           )}
-        </div>
-        {/* The tour of the panel, section by section. */}
-        <div className={cn('pt-2.5', iconsOnly ? 'flex justify-center px-0' : 'px-2.5')}>
-          <DemoTourButton />
-        </div>
-      </SidebarHeader>
-
-      <SidebarContent
-        {...magnify.props}
-        // Down to icons every entry shows, so on a short screen it has to scroll too (the base one does not).
-        className={cn(
-          'menu-scroller gap-0 py-2.5 group-data-[collapsible=icon]:overflow-auto',
-          iconsOnly ? 'px-1.5' : 'px-2.5',
-        )}
-      >
-        <MagnifyColumn value={magnify.height}>
-          {sections.map(section => (
-            <NavSectionBlock
-              key={section.key}
-              section={section}
-              labelled={sections.length > 1}
-              pathname={pathname}
-              alertCount={alertCount}
-              isGroupOpen={isGroupOpen}
-              toggleGroup={toggleGroup}
-            />
-          ))}
-        </MagnifyColumn>
-      </SidebarContent>
-
-      <SidebarFooter className={cn('gap-1.5 border-t border-sidebar-border', iconsOnly ? 'px-1.5 py-2' : 'p-2.5')}>
-        {/* The month of the principal's numbers; the Developer's month is the platform's, in Facturación. */}
-        <SidebarUsage enabled={tenant && !isDeveloper} />
-        <Menu
-          position={iconsOnly ? 'right-end' : 'top-start'}
-          offset={8}
-          width={248}
-          withinPortal
-          classNames={{ item: 'touch:min-h-[44px] touch:text-[15px]' }}
         >
-          <Menu.Target>
-            <UnstyledButton
-              data-help="usuario-menu"
-              aria-label={iconsOnly ? `Tu cuenta: ${profile?.email ?? ''}` : undefined}
-              className={cn(
-                'flex w-full items-center gap-2.5 rounded-md p-1.5 transition-colors hover:bg-sidebar-accent/60 data-expanded:bg-sidebar-accent',
-                iconsOnly && 'justify-center',
-              )}
-            >
-              <Avatar size={28} radius="sm" color="violet" variant="light" className="shrink-0 touch:size-9!">
-                <span className="text-[11.5px] font-semibold touch:text-[13.5px]">{initials}</span>
-              </Avatar>
-              {!iconsOnly && (
-                <>
-                  <span className="grid min-w-0 flex-1 text-left leading-tight">
-                    <span className="truncate text-[12.5px] font-medium text-sidebar-foreground touch:text-[15px]">
-                      {profile?.email ?? 'Cargando…'}
+          {/* The month of the principal's numbers; the Developer's month is the platform's, in Facturación. */}
+          <SidebarUsage enabled={tenant && !isDeveloper} />
+          <Menu
+            position={iconsOnly ? 'right-end' : 'top-start'}
+            offset={8}
+            width={248}
+            // On a phone the menu is a dialog: a tap on anything drawn outside it only closes it.
+            withinPortal={!isMobile}
+            classNames={{ item: 'touch:min-h-[44px] touch:text-[15px]' }}
+          >
+            <Menu.Target>
+              <UnstyledButton
+                data-help="usuario-menu"
+                aria-label={iconsOnly ? `Tu cuenta: ${profile?.email ?? ''}` : undefined}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-md p-1.5 transition-colors hover:bg-sidebar-accent/60 data-expanded:bg-sidebar-accent',
+                  iconsOnly && 'justify-center',
+                )}
+              >
+                <Avatar size={28} radius="sm" color="violet" variant="light" className="shrink-0 touch:size-9!">
+                  <span className="text-[11.5px] font-semibold touch:text-[13.5px]">{initials}</span>
+                </Avatar>
+                {!iconsOnly && (
+                  <>
+                    <span className="grid min-w-0 flex-1 text-left leading-tight">
+                      <span className="truncate text-[12.5px] font-medium text-sidebar-foreground touch:text-[15px]">
+                        {profile?.email ?? 'Cargando…'}
+                      </span>
+                      <span className="truncate text-[11px] text-faint touch:text-[13px]">{label}</span>
                     </span>
-                    <span className="truncate text-[11px] text-faint touch:text-[13px]">{label}</span>
-                  </span>
-                  <ChevronUpDownIcon aria-hidden className="size-4 shrink-0 text-faint" />
-                </>
-              )}
-            </UnstyledButton>
-          </Menu.Target>
-          <Menu.Dropdown>
-            <Menu.Label>
-              <span className="block truncate text-[12.5px] font-medium text-sidebar-foreground normal-case">
-                {profile?.email}
-              </span>
-              <span className="block truncate text-[11px] normal-case">{label}</span>
-            </Menu.Label>
-            <Menu.Divider />
-            <Menu.Item component={Link} href="/admin/cuenta" leftSection={<UserCircleIcon className="size-4" />}>
-              Mi cuenta
-            </Menu.Item>
-            <Menu.Item
-              data-help="usuario-apariencia"
-              onClick={() => setAppearanceOpen(true)}
-              leftSection={<SwatchIcon className="size-4" />}
-            >
-              Apariencia
-            </Menu.Item>
-            <Menu.Divider />
-            <Menu.Item color="red" onClick={logout} leftSection={<ArrowRightStartOnRectangleIcon className="size-4" />}>
-              Cerrar sesión
-            </Menu.Item>
-          </Menu.Dropdown>
-        </Menu>
-        <AppearanceDialog open={appearanceOpen} onOpenChange={setAppearanceOpen} />
-      </SidebarFooter>
-    </Sidebar>
+                    <ChevronUpDownIcon aria-hidden className="size-4 shrink-0 text-faint" />
+                  </>
+                )}
+              </UnstyledButton>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label>
+                <span className="block truncate text-[12.5px] font-medium text-sidebar-foreground normal-case">
+                  {profile?.email}
+                </span>
+                <span className="block truncate text-[11px] normal-case">{label}</span>
+              </Menu.Label>
+              <Menu.Divider />
+              <Menu.Item
+                component={Link}
+                href="/admin/cuenta"
+                onClick={closeOnPhone}
+                leftSection={<UserCircleIcon className="size-4" />}
+              >
+                Mi cuenta
+              </Menu.Item>
+              <Menu.Item
+                data-help="usuario-apariencia"
+                onClick={() => {
+                  closeOnPhone()
+                  setAppearanceOpen(true)
+                }}
+                leftSection={<SwatchIcon className="size-4" />}
+              >
+                Apariencia
+              </Menu.Item>
+              <Menu.Divider />
+              <Menu.Item
+                color="red"
+                onClick={logout}
+                leftSection={<ArrowRightStartOnRectangleIcon className="size-4" />}
+              >
+                Cerrar sesión
+              </Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        </SidebarFooter>
+      </Sidebar>
+      {/* Outside the menu, which on a phone goes away when it closes. */}
+      <AppearanceDialog open={appearanceOpen} onOpenChange={setAppearanceOpen} />
+    </>
   )
 }
