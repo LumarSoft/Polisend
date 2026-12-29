@@ -72,9 +72,14 @@ const WIDTH = 100
 const HEIGHT = 32
 const PAD = 3
 
+/** The drawing, hidden to the right and then whole; the margin outside leaves room for the line's round ends. */
+const HIDDEN = 'inset(-4px 100% -4px -4px)'
+const SHOWN = 'inset(-4px -4px -4px -4px)'
+
 /**
  * A number's last days as a line that draws itself, over a soft fill. Decoration: the change it shows is said next to
- * it in words.
+ * it in words. It is uncovered from left to right and not drawn with `pathLength`: with a non-scaling stroke the dashes
+ * are measured on the screen and not on the path, and the line came out cut in any card wider than the drawing.
  */
 export function Sparkline({ points, tone, className }: { points: number[]; tone: ChangeTone; className?: string }) {
   const reduced = useReducedMotion()
@@ -88,11 +93,14 @@ export function Sparkline({ points, tone, className }: { points: number[]; tone:
     .map((value, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)},${y(value).toFixed(2)}`)
     .join(' ')
   return (
-    <svg
+    <motion.svg
       viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="none"
       aria-hidden
       className={cn('block h-9 w-full overflow-visible', LINE_TONES[tone], className)}
+      initial={reduced ? false : { clipPath: HIDDEN }}
+      animate={{ clipPath: SHOWN }}
+      transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
     >
       <motion.path
         d={`${line} L${WIDTH},${HEIGHT} L0,${HEIGHT} Z`}
@@ -101,7 +109,7 @@ export function Sparkline({ points, tone, className }: { points: number[]; tone:
         animate={{ opacity: 0.1 }}
         transition={{ duration: 0.6, delay: 0.5 }}
       />
-      <motion.path
+      <path
         d={line}
         fill="none"
         stroke="currentColor"
@@ -109,10 +117,7 @@ export function Sparkline({ points, tone, className }: { points: number[]; tone:
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
-        initial={reduced ? false : { pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
       />
-    </svg>
+    </motion.svg>
   )
 }
