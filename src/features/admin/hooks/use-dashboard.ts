@@ -42,3 +42,14 @@ export function useDashboardPulse(scope?: ScopeFilterValue, enabled = true) {
     retry: false,
   })
 }
+
+/** «Mes a mes» of Métricas. The API answers it to a SuperAdmin or an Owner only: `enabled` says so. */
+export function useDashboardMonthly(scope?: ScopeFilterValue, enabled = true) {
+  const { token } = useAuth()
+
+  return useQuery({
+    queryKey: [...QUERY_KEYS.admin.dashboard, 'monthly', scope ?? {}],
+    queryFn: () => dashboardService.monthly(token as string, scope),
+    enabled: !!token && enabled,
+  })
+}

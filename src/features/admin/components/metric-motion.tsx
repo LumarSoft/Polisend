@@ -1,19 +1,51 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useRef, type ReactNode } from 'react'
+import { motion, useInView, useReducedMotion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCountUp } from '../hooks/use-count-up'
-import type { ChangeTone } from '../lib/balance-format'
-import type { MetricChange } from '../lib/metrics-format'
+import type { ChangeTone, MetricChange } from '../lib/metrics-format'
 
-const EASE = [0.16, 1, 0.3, 1] as const
+export const EASE = [0.16, 1, 0.3, 1] as const
 
-/** A number that counts up to its value, written by `format` at every step. */
+/** With reduced motion: already in place (`initial` is where it ends, as `whileInView` has no `animate` to start from). */
+export const STILL = { duration: 0 } as const
+const SHOWN_BLOCK = { opacity: 1, y: 0 } as const
+
+/** What is further down the screen moves when it is reached, once. */
+export const ON_VIEW = { once: true, margin: '0px 0px -40px 0px' } as const
+
+/** A number that counts up to its value once it is on screen, written by `format` at every step. */
 export function CountUp({ value, format }: { value: number; format: (value: number) => string }) {
-  const shown = useCountUp(value)
-  return <>{format(shown)}</>
+  const ref = useRef<HTMLSpanElement>(null)
+  const seen = useInView(ref, ON_VIEW)
+  const reduced = useReducedMotion()
+  const shown = useCountUp(seen || reduced ? value : 0)
+  return (
+    <>
+      <span ref={ref} aria-hidden>
+        {format(shown)}
+      </span>
+      {/* A screen reader gets the number, never a step of the count. */}
+      <span className="sr-only">{format(value)}</span>
+    </>
+  )
+}
+
+/** A bar that grows from its start to `share` percent of its track. The number it draws is always written next to it. */
+export function GrowBar({ share, index = 0, className }: { share: number; index?: number; className?: string }) {
+  const reduced = useReducedMotion()
+  return (
+    <motion.span
+      aria-hidden
+      className={cn('block h-full', className)}
+      initial={{ width: reduced ? `${share}%` : 0 }}
+      whileInView={{ width: `${share}%` }}
+      viewport={ON_VIEW}
+      transition={reduced ? STILL : { duration: 0.8, ease: EASE, delay: 0.1 + index * 0.08 }}
+    />
+  )
 }
 
 /** A block that rises into place; `index` staggers the blocks of a row. */
@@ -30,9 +62,10 @@ export function Reveal({
   return (
     <motion.div
       className={className}
-      initial={reduced ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE, delay: index * 0.06 }}
+      initial={reduced ? SHOWN_BLOCK : { opacity: 0, y: 10 }}
+      whileInView={SHOWN_BLOCK}
+      viewport={{ once: true }}
+      transition={reduced ? STILL : { duration: 0.45, ease: EASE, delay: index * 0.06 }}
     >
       {children}
     </motion.div>
