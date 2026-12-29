@@ -142,8 +142,15 @@ function AppleInstallSteps() {
       <p>En iPhone y iPad los avisos funcionan con el panel instalado como app:</p>
       <ol className="flex list-decimal flex-col gap-1 pl-5">
         <li>Abrí el panel en Safari.</li>
-        <li>Tocá Compartir, el cuadrado con la flecha hacia arriba. En los más nuevos está dentro del botón «···».</li>
-        <li>Elegí «Agregar a Inicio» (si no aparece, tocá antes «Ver más») y confirmá con «Agregar».</li>
+        <li>
+          Tocá Compartir, el cuadrado con la flecha hacia arriba. Si no lo ves, está adentro del ícono de las rayitas, a
+          la izquierda de la dirección, o del botón «···».
+        </li>
+        <li>
+          Elegí «Agregar a Inicio». Si no aparece, tocá «Ver más» o bajá hasta el final de la lista y sumalo desde
+          «Editar acciones».
+        </li>
+        <li>Si te muestra «Abrir como app web», dejalo activado. Tocá «Agregar».</li>
         <li>Abrí Polisend desde el ícono nuevo, ingresá y volvé acá, a Mi cuenta, para activar los avisos.</li>
       </ol>
     </div>
