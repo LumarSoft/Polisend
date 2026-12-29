@@ -154,7 +154,8 @@ function ScopeSelect({
       aria-label={label}
       classNames={{
         root: cn(fill && 'max-sm:min-w-[210px] max-sm:grow'),
-        input: cn('w-64', fill && 'max-sm:w-full', className),
+        // Wide enough for a number and its branch; a longer one ends in «…» instead of being cut.
+        input: cn('w-72 text-ellipsis', fill && 'max-sm:w-full', className),
         dropdown: 'min-w-60',
       }}
     />

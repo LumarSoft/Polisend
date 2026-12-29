@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
-import { Button, Group, SimpleGrid, Skeleton, Text } from '@mantine/core'
+import { Button, Group, Skeleton, Text } from '@mantine/core'
 import { useDashboard, useDashboardPulse, useZoneDashboard } from '../hooks/use-dashboard'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { SectionScopeFilter } from './section-scope-filter'
@@ -17,19 +17,15 @@ import { Crossfade, listState } from './crossfade'
 import { MetricsMonthly } from './metrics-monthly'
 import { MetricsPeriod } from './metrics-period'
 import { MetricsRenewals } from './metrics-renewals'
-import { MetricsToday } from './metrics-today'
+import { MetricsToday, MetricsTodaySkeleton } from './metrics-today'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
-function DashboardSkeleton() {
+/** The screen before its numbers: the same parts in the same place, so nothing moves when they come in. */
+function DashboardSkeleton({ amounts, period }: { amounts: boolean; period: boolean }) {
   return (
     <>
-      <SimpleGrid cols={{ base: 1, sm: 2, xl: 4 }} spacing="sm">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} h={156} radius="md" />
-        ))}
-      </SimpleGrid>
-      <Skeleton h={230} radius="md" mt="sm" />
-      <Skeleton h={250} radius="md" mt="xl" />
+      <MetricsTodaySkeleton amounts={amounts} trends={period} />
+      {period ? <MetricsPeriod isLoading isError={false} /> : null}
       <Skeleton h={300} radius="md" mt="xl" />
     </>
   )
@@ -79,7 +75,7 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
           <PlanLimitAlerts />
 
           <Crossfade swapKey={listState({ isLoading, isError })} className="mt-6">
-            {isLoading ? <DashboardSkeleton /> : null}
+            {isLoading ? <DashboardSkeleton amounts={!isOwner} period /> : null}
 
             {isError ? (
               <PanelState
@@ -93,7 +89,7 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
 
             {data ? (
               <>
-                <MetricsToday data={data} pulse={pulse.data} amounts={!isOwner} />
+                <MetricsToday data={data} pulse={pulse.data} amounts={!isOwner} trends />
                 <MetricsPeriod pulse={pulse.data} isLoading={pulse.isLoading} isError={pulse.isError} />
                 <MetricsRenewals data={data} amounts={!isOwner} />
                 {metrics && canManageOrg ? <MetricsMonthly scope={scope} enabled={tenant} /> : null}
@@ -121,7 +117,7 @@ function ZoneTotal({
   return (
     <Crossfade swapKey={listState({ isLoading, isError: isError || (!isLoading && !data) })} className="mt-6">
       {isLoading ? (
-        <DashboardSkeleton />
+        <DashboardSkeleton amounts={false} period={false} />
       ) : isError || !data ? (
         <PanelState kind="error" title="No pudimos sumar la zona" onRetry={() => refetch()} />
       ) : (
