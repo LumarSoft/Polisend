@@ -11,6 +11,9 @@ same site, so a deploy reaches everybody the next time they open it.
 - Android and computers: the browser offers it, or the button of the notices card (`lib/install-prompt.ts` keeps the
   browser's offer, which arrives only once and early).
 - iPhone: only by hand, from Safari's Share menu, "Agregar a Inicio". There is no button for it, so the card explains it.
+  Where Share is depends on the iOS version and on the person's tab layout: on the bar, inside "···" (iOS 26, compact) or
+  inside the page menu, the lines at the left of the address (iOS 27, compact). "Abrir como app web" has to stay on.
+  Apple's page: https://support.apple.com/es-lamr/guide/iphone/iphea86e5236/ios
 - Icons: `public/icons`. The maskable one keeps the logo inside the circle Android may cut out; `badge-96.png` is the white
   shape Android shows in its status bar.
 
