@@ -20,6 +20,8 @@ interface AssistantPanelContext {
   ask: (question: string) => void
   /** A sheet with a record is open over the screen: the round button goes above it, the record is its subject. */
   overSheet: boolean
+  /** What is open on the screen (a client's file, a chat): the subject of a question, here or to support. */
+  record?: AssistantOpenRecord
   /** The conversation is on the screen itself (Inicio): the buttons write there instead of opening the side panel. */
   inline: boolean
 }
@@ -159,8 +161,8 @@ export function AssistantProvider({ enabled, route, screen, children }: Assistan
   )
 
   const value = useMemo(
-    () => ({ open, setOpen, available, busy: streaming, unread, ask, overSheet, inline }),
-    [open, setOpen, available, streaming, unread, ask, overSheet, inline],
+    () => ({ open, setOpen, available, busy: streaming, unread, ask, overSheet, record, inline }),
+    [open, setOpen, available, streaming, unread, ask, overSheet, record, inline],
   )
   const chat = useMemo(
     () => (available ? { assistant, plan, route, screen, record, draft, setDraft, registerInline } : null),

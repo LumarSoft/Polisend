@@ -119,6 +119,8 @@ export interface AssistantConversationSummary {
 export interface AssistantConversation {
   id: number
   title: string
+  /** Of the support chat's only: when the person said it was solved. */
+  resolvedAt?: string | null
   messages: AssistantMessage[]
 }
 

@@ -4,6 +4,7 @@ import { Fragment, useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
+  AlertCircle,
   ArrowRight,
   Check,
   ChevronDown,
@@ -22,9 +23,11 @@ import type {
   AssistantAction,
   AssistantAttachment,
   AssistantFeedback,
+  AssistantMessage,
   AssistantStep,
   AssistantVisual,
 } from '@/types/api/assistant'
+import type { LiveTurn } from '../hooks/use-assistant'
 import {
   clientHref,
   isSuggestionLine,
@@ -552,6 +555,36 @@ function AnswerTools({
         </button>
       )}
     </div>
+  )
+}
+
+/** The steps of a saved answer, as the ones of the answer being written. */
+export const savedSteps = (message: AssistantMessage): AssistantStep[] =>
+  message.steps.map((label, i) => ({ id: `${message.id}-${i}`, label, state: 'done' }))
+
+/** Under an answer that stopped short: why, and the way to ask again. */
+export function UnfinishedTurn({ live, onRetry }: { live: LiveTurn; onRetry: () => void }) {
+  if (live.error) {
+    return (
+      <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+        <AlertCircle className="mt-0.5 size-4 shrink-0" />
+        <div className="flex flex-1 flex-col gap-1.5">
+          <span>{live.error}</span>
+          <button type="button" onClick={onRetry} className="self-start font-medium underline underline-offset-2">
+            Reintentar
+          </button>
+        </div>
+      </div>
+    )
+  }
+  if (!live.stopped) return null
+  return (
+    <p className="text-[12px] text-faint">
+      Respuesta detenida.{' '}
+      <button type="button" onClick={onRetry} className="underline underline-offset-2">
+        Preguntar de nuevo
+      </button>
+    </p>
   )
 }
 

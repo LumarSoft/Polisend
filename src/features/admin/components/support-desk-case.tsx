@@ -27,7 +27,7 @@ const SIDE_BY_SIDE = '(min-width: 1200px)'
 const personName = ({ user }: PlatformSupportCaseThread) => user.name ?? user.email
 
 function eventText(thread: PlatformSupportCaseThread, { kind, side, content, author }: PlatformSupportMessage): string {
-  const who = side === 'TEAM' ? (author.name ?? 'Soporte') : personName(thread)
+  const who = side === 'TEAM' ? (author?.name ?? 'Soporte') : personName(thread)
   switch (kind) {
     case 'SHARE_GRANTED':
       return `${who} te deja ver «${content}»`
@@ -35,6 +35,8 @@ function eventText(thread: PlatformSupportCaseThread, { kind, side, content, aut
       return `${who} dejó de mostrar «${content}»`
     case 'CLOSED':
       return `${who} cerró el caso`
+    case 'HANDED_OVER':
+      return `${who} pidió hablar con soporte`
     default:
       return `${who} volvió a abrir el caso`
   }
@@ -99,7 +101,7 @@ function CaseHeader({ thread, onBack }: { thread: PlatformSupportCaseThread; onB
     thread.screen && `Desde ${screenTitle(thread.screen)}`,
   ].filter(Boolean)
   return (
-    <header className="flex shrink-0 items-start gap-2 border-b border-line-2 px-4 py-3">
+    <header className="flex shrink-0 flex-wrap items-start gap-2 border-b border-line-2 px-4 py-3">
       <ActionIcon
         variant="subtle"
         color="gray"
@@ -144,6 +146,11 @@ function CaseHeader({ thread, onBack }: { thread: PlatformSupportCaseThread; onB
           Cerrar caso
         </Button>
       )}
+      {thread.summary && (
+        <p className="w-full rounded-lg border border-iris-ring bg-iris-soft px-3 py-2 text-[13px] leading-snug text-ink-2">
+          <span className="font-medium text-iris-ink">Lo que habló con el asistente:</span> {thread.summary}
+        </p>
+      )}
     </header>
   )
 }
@@ -171,7 +178,7 @@ function CaseChat({ thread }: { thread: PlatformSupportCaseThread }) {
       <SupportMessages
         messages={thread.messages}
         mine="TEAM"
-        nameOf={({ side, author }) => (side === 'TEAM' ? (author.name ?? 'Soporte') : null)}
+        nameOf={({ side, author }) => (side === 'TEAM' ? (author?.name ?? 'Soporte') : null)}
         eventText={message => eventText(thread, message)}
       />
       <SupportComposer

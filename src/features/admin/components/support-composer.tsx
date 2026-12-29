@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent } from 'react'
-import { AlertCircle, ArrowUp, FileText, Loader2, Paperclip, X } from 'lucide-react'
+import { AlertCircle, ArrowUp, FileText, Loader2, Paperclip, Square, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { PendingSupportFile, SupportFiles } from '../hooks/use-support-files'
 import { fileSize } from '../lib/inbox-format'
@@ -52,14 +52,33 @@ interface SupportComposerProps {
   placeholder: string
   /** The first message, which tells the problem: more room to write. */
   tall?: boolean
+  maxLength?: number
+  /** While the assistant writes, the button stops it instead of sending. */
+  onStop?: () => void
+  /** Says what sending does, when it is not one more message of a chat. */
+  sendLabel?: string
+  /** There is something to send even with nothing written. */
+  optional?: boolean
 }
 
-/** The box to write to support, or to answer from it: text, photos and PDFs, which also go in pasted or dropped. */
-export function SupportComposer({ value, onChange, files, onSend, sending, placeholder, tall }: SupportComposerProps) {
+/** The box to write in the support chat, or to answer from it: text, photos and PDFs, which also go in pasted or dropped. */
+export function SupportComposer({
+  value,
+  onChange,
+  files,
+  onSend,
+  sending,
+  placeholder,
+  tall,
+  maxLength = MAX_SUPPORT_TEXT,
+  onStop,
+  sendLabel,
+  optional = false,
+}: SupportComposerProps) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
-  const canSend = !sending && (value.trim() !== '' || files.ready.length > 0)
+  const canSend = !sending && !onStop && (optional || value.trim() !== '' || files.ready.length > 0)
 
   // The box grows with the text, up to a limit.
   useEffect(() => {
@@ -139,7 +158,7 @@ export function SupportComposer({ value, onChange, files, onSend, sending, place
           onKeyDown={onKeyDown}
           onPaste={onPaste}
           rows={tall ? 3 : 1}
-          maxLength={MAX_SUPPORT_TEXT}
+          maxLength={maxLength}
           placeholder={placeholder}
           aria-label="Mensaje"
           className="max-h-[200px] min-h-[36px] w-full resize-none bg-transparent px-2 pt-1.5 pb-1 text-[14px] leading-relaxed text-ink placeholder:text-faint focus-visible:outline-none touch:text-[16px]"
@@ -166,16 +185,31 @@ export function SupportComposer({ value, onChange, files, onSend, sending, place
             <Paperclip className="size-4" />
             Adjuntar
           </button>
-          <button
-            type="submit"
-            data-help="soporte-enviar"
-            disabled={!canSend}
-            title="Enviar (Enter)"
-            className="ml-auto grid size-8 shrink-0 place-items-center rounded-full bg-ember text-on-ember transition-opacity hover:opacity-90 disabled:bg-secondary disabled:text-faint touch:size-[44px]"
-          >
-            {sending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
-            <span className="sr-only">Enviar</span>
-          </button>
+          {onStop ? (
+            <button
+              type="button"
+              onClick={onStop}
+              title="Detener la respuesta"
+              className="ml-auto grid size-8 shrink-0 place-items-center rounded-full bg-ink text-background transition-opacity hover:opacity-85 touch:size-[44px]"
+            >
+              <Square className="size-3 fill-current" />
+              <span className="sr-only">Detener la respuesta</span>
+            </button>
+          ) : (
+            <button
+              type="submit"
+              data-help="soporte-enviar"
+              disabled={!canSend}
+              title={sendLabel ?? 'Enviar (Enter)'}
+              className={cn(
+                'ml-auto flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-ember text-[13px] font-medium text-on-ember transition-opacity hover:opacity-90 disabled:bg-secondary disabled:text-faint touch:h-[44px]',
+                sendLabel ? 'px-3.5' : 'w-8 touch:w-[44px]',
+              )}
+            >
+              {sendLabel ?? <span className="sr-only">Enviar</span>}
+              {sending ? <Loader2 className="size-4 animate-spin" /> : <ArrowUp className="size-4" />}
+            </button>
+          )}
         </div>
       </div>
     </form>

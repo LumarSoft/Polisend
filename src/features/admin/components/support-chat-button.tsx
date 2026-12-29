@@ -11,7 +11,7 @@ import { useSupportChat } from '../context/support-chat-context'
 export function SupportChatButton({ compact = false }: { compact?: boolean }) {
   const { available, unread, openHome } = useSupportChat()
   if (!available) return null
-  const label = unread ? 'Soporte: tenés una respuesta' : 'Hablar con soporte'
+  const label = unread ? 'Soporte: tenés una respuesta' : 'Pedir ayuda a soporte'
 
   if (compact) {
     return (

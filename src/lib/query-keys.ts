@@ -114,6 +114,9 @@ export const QUERY_KEYS = {
     supportCases: ['admin', 'support-cases', 'list'] as const,
     supportUnread: ['admin', 'support-cases', 'unread'] as const,
     supportCase: (id: number) => ['admin', 'support-cases', id] as const,
+    /** What the assistant answered in the support chat. Under the cases: opening one takes it off this list. */
+    supportConsultations: ['admin', 'support-cases', 'consultations'] as const,
+    supportConsultation: (id: number) => ['admin', 'support-cases', 'consultations', id] as const,
     supportPick: (kind: string, search: string) => ['admin', 'support-cases', 'pick', kind, search] as const,
     pushConfig: ['admin', 'push', 'config'] as const,
     /** The notices of this very device, whoever is signed in. */
@@ -145,6 +148,7 @@ export const QUERY_KEYS = {
     supportCasesAll: ['platform', 'support-cases', 'list'] as const,
     supportCases: (params: PlatformSupportCasesQuery) => ['platform', 'support-cases', 'list', params] as const,
     supportUnread: ['platform', 'support-cases', 'unread'] as const,
+    supportAssistantStats: ['platform', 'support-cases', 'assistant-stats'] as const,
     supportCase: (id: number) => ['platform', 'support-cases', id] as const,
     supportShare: (caseId: number, shareId: number) =>
       ['platform', 'support-cases', caseId, 'shares', shareId] as const,

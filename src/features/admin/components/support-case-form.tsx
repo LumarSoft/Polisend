@@ -23,14 +23,21 @@ import { ShareChip, SupportSharePicker } from './support-share-picker'
 const listOf = (topic: SupportTopic | null) => SUPPORT_TOPICS.find(option => option.value === topic)?.list
 
 /**
- * A new case. Only the message is needed: the topic and what to show are there for whoever wants to be precise.
+ * On to the team: a new case. With a consultation behind it there is nothing left to tell, since the team reads that
+ * chat; without one, only the message is needed. The topic and what to show are there for whoever wants to be precise.
  */
 export function SupportCaseForm({
+  consultationId,
+  unanswered,
   draft,
   onDraftChange,
   files,
   onOpened,
 }: {
+  /** What was asked to the assistant before. Null when it goes straight to the team. */
+  consultationId: number | null
+  /** It goes straight to the team because the assistant could not take the question. */
+  unanswered: boolean
   draft: SupportDraft
   onDraftChange: (changes: Partial<SupportDraft>) => void
   files: SupportFiles
@@ -40,6 +47,7 @@ export function SupportCaseForm({
   const openCase = useOpenSupportCase()
   const [picking, setPicking] = useState<SupportPickList | null>(null)
   const { topic, shares, text } = draft
+  const hasChat = consultationId !== null
 
   const pickTopic = (value: SupportTopic) => {
     const next = value === topic ? null : value
@@ -50,12 +58,19 @@ export function SupportCaseForm({
 
   const send = () => {
     // A picture alone says little to whoever opens the mail.
-    if (!text.trim()) {
+    if (!hasChat && !text.trim()) {
       toast('Contanos en una línea qué pasó y lo mandamos.')
       return
     }
     openCase.mutate(
-      { content: text.trim(), topic: topic ?? undefined, screen, shares, files: files.ready },
+      {
+        consultationId: consultationId ?? undefined,
+        content: text.trim(),
+        topic: topic ?? undefined,
+        screen,
+        shares,
+        files: files.ready,
+      },
       {
         onSuccess: ({ id }) => onOpened(id),
         onError: error => toast.error(apiErrorMessage(error, 'No se pudo enviar. Intentá de nuevo.')),
@@ -68,12 +83,23 @@ export function SupportCaseForm({
       <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 py-5">
         <div>
           <Text component="h2" fz={18} fw={600} lts="-0.01em">
-            ¿En qué te ayudamos?
+            {hasChat ? 'Lo sigue el equipo de soporte' : '¿En qué te ayudamos?'}
           </Text>
           <Text size="sm" c="dimmed" mt={4}>
-            Contanos qué pasó y seguimos por acá. Lo de abajo es opcional: nos ayuda a entenderlo más rápido.
+            {hasChat
+              ? 'Mandalo así como está. Lo de abajo es opcional: nos ayuda a entenderlo más rápido.'
+              : `${unanswered ? 'El asistente no puede contestar ahora, así que tu mensaje va directo al equipo.' : 'Contanos qué pasó y seguimos por acá.'} Lo de abajo es opcional: nos ayuda a entenderlo más rápido.`}
           </Text>
         </div>
+        {hasChat && (
+          <p
+            data-help="soporte-charla"
+            className="flex items-start gap-2 rounded-lg border border-line-2 bg-secondary/60 px-3 py-2.5 text-[13px] leading-snug text-ink-2"
+          >
+            <Eye className="mt-px size-4 shrink-0 text-ember-2" />
+            Soporte va a leer toda tu charla con el asistente, capturas incluidas, para no preguntarte todo de nuevo.
+          </p>
+        )}
 
         <section data-help="soporte-tema">
           <Text component="h3" size="sm" fw={600} mb={8}>
@@ -143,13 +169,15 @@ export function SupportCaseForm({
         </section>
       </div>
       <SupportComposer
-        tall
+        tall={!hasChat}
+        optional={hasChat}
+        sendLabel="Enviar a soporte"
         value={text}
         onChange={value => onDraftChange({ text: value })}
         files={files}
         onSend={send}
         sending={openCase.isPending}
-        placeholder="Contanos qué pasó…"
+        placeholder={hasChat ? '¿Querés agregar algo? (opcional)' : 'Contanos qué pasó…'}
       />
     </>
   )

@@ -10,7 +10,7 @@ import type { PlatformSupportCase, SupportCaseStatus } from '@/types/api/support
 import { useAddressFilters, useAddressRecord } from '../hooks/use-address'
 import { useBackLayer } from '../hooks/use-back-layer'
 import { useListPage, useListPager } from '../hooks/use-list-page'
-import { usePlatformSupportCases } from '../hooks/use-platform-support'
+import { usePlatformSupportCases, useSupportAssistantStats } from '../hooks/use-platform-support'
 import { useShownView } from '../hooks/use-shown-view'
 import { choice } from '../lib/address-params'
 import { listTime } from '../lib/inbox-format'
@@ -68,6 +68,19 @@ function CaseRow({ item, active, onSelect }: { item: PlatformSupportCase; active
         <UnreadCount count={item.unread} />
       </span>
     </button>
+  )
+}
+
+/** What did not get here: the questions the assistant answered this month, only how many. */
+function AssistantAttended() {
+  const { data } = useSupportAssistantStats()
+  if (!data?.answered) return null
+  const { answered, resolved, passed } = data
+  return (
+    <p className="shrink-0 border-t border-line-2 px-4 py-2.5 text-[12.5px] leading-snug text-faint">
+      Este mes el asistente contestó {answered} {answered === 1 ? 'consulta' : 'consultas'}: {resolved}{' '}
+      {resolved === 1 ? 'resuelta' : 'resueltas'} y {passed} {passed === 1 ? 'pasó' : 'pasaron'} a soporte.
+    </p>
   )
 }
 
@@ -189,6 +202,7 @@ export function SupportDeskView() {
             )}
           </div>
         </Crossfade>
+        <AssistantAttended />
       </aside>
 
       <main className={cn('min-h-0 min-w-0 flex-1 flex-col lg:flex', selectedId === null ? 'hidden' : 'flex')}>
