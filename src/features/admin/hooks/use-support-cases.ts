@@ -5,6 +5,7 @@ import { inboxService } from '@/services/inbox.service'
 import { adminSiniestrosService } from '@/services/siniestros.service'
 import { solicitudesService } from '@/services/solicitudes.service'
 import { supportCasesService } from '@/services/support-cases.service'
+import { ApiError } from '@/lib/api-client'
 import { QUERY_KEYS } from '@/lib/query-keys'
 import type {
   OpenSupportCaseRequest,
@@ -62,6 +63,10 @@ export function useReadClearsUnread(messageCount: number | undefined, keys: read
 const OWN_COUNTS = [QUERY_KEYS.admin.supportUnread, QUERY_KEYS.admin.supportCases]
 
 /** One of its cases with its messages, live while it is on screen. */
+/** A refusal (a case or a permission that is not there) will not change by asking again. */
+export const retryUnlessRefused = (failures: number, error: Error) =>
+  !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 2
+
 export function useSupportCase(id: number) {
   const { token } = useAuth()
   const query = useQuery({
@@ -70,6 +75,7 @@ export function useSupportCase(id: number) {
     enabled: !!token,
     refetchInterval: SUPPORT_CHAT_MS,
     staleTime: 0,
+    retry: retryUnlessRefused,
   })
   useReadClearsUnread(query.data?.messages.length, OWN_COUNTS)
   return query

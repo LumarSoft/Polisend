@@ -1,5 +1,4 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ApiError } from '@/lib/api-client'
 import { QUERY_KEYS } from '@/lib/query-keys'
 import { platformSupportService } from '@/services/support-cases.service'
 import type {
@@ -8,7 +7,7 @@ import type {
   PostSupportMessageRequest,
 } from '@/types/api/support-cases'
 import { useAuth } from '../context/auth-context'
-import { SUPPORT_CHAT_MS, SUPPORT_UNREAD_MS, useReadClearsUnread } from './use-support-cases'
+import { retryUnlessRefused, SUPPORT_CHAT_MS, SUPPORT_UNREAD_MS, useReadClearsUnread } from './use-support-cases'
 
 /** Every organization's cases: the platform's operator and its partner attend them together. */
 export function usePlatformSupportCases(params: PlatformSupportCasesQuery) {
@@ -35,10 +34,6 @@ export function usePlatformSupportUnread(enabled: boolean) {
 }
 
 const TEAM_COUNTS = [QUERY_KEYS.platform.supportUnread, QUERY_KEYS.platform.supportCasesAll]
-
-/** A refusal (a case or a permission that is not there) will not change by asking again. */
-const retryUnlessRefused = (failures: number, error: Error) =>
-  !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 2
 
 export function usePlatformSupportCase(id: number) {
   const { token } = useAuth()

@@ -3,12 +3,12 @@
 import { useState } from 'react'
 import { MessagesSquare, Search } from 'lucide-react'
 import { Badge, SegmentedControl, Text, TextInput } from '@mantine/core'
+import { useMediaQuery } from '@mantine/hooks'
 import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import type { PlatformSupportCase, SupportCaseStatus } from '@/types/api/support-cases'
 import { useAddressFilters, useAddressRecord } from '../hooks/use-address'
 import { useBackLayer } from '../hooks/use-back-layer'
-import { useIsPhone } from '../hooks/use-is-phone'
 import { useListPage, useListPager } from '../hooks/use-list-page'
 import { usePlatformSupportCases } from '../hooks/use-platform-support'
 import { useShownView } from '../hooks/use-shown-view'
@@ -23,6 +23,9 @@ import { UnreadCount } from './support-case-list'
 import { SupportDeskCase } from './support-desk-case'
 
 const PAGE_SIZE = 25
+
+/** On a phone or an upright tablet there is room for the list or for the case (`lg`). */
+const CASE_COVERS_LIST = '(max-width: 1023px)'
 
 const ADDRESS_FILTERS = {
   status: choice<'abiertos' | 'cerrados'>('estado', ['abiertos', 'cerrados'], 'abiertos'),
@@ -73,11 +76,11 @@ function CaseRow({ item, active, onSelect }: { item: PlatformSupportCase; active
  * case picked on the other, with what the person let us see next to the chat.
  */
 export function SupportDeskView() {
-  const phone = useIsPhone()
+  const covers = useMediaQuery(CASE_COVERS_LIST, false, { getInitialValueInEffect: false })
   const { id: selectedId, open: openCase, close: closeCase } = useAddressRecord('caso')
-  // On a phone the case covers the list, so Back goes to the list. Next to it, picking one after another leaves no trail.
-  const select = (id: number) => (phone ? openCase(id) : setUrlParams({ caso: String(id) }))
-  useBackLayer(phone && selectedId !== null, closeCase, { ownStep: false })
+  // Where the case covers the list, Back goes to the list. Next to it, picking one after another leaves no trail.
+  const select = (id: number) => (covers ? openCase(id) : setUrlParams({ caso: String(id) }))
+  useBackLayer(covers && selectedId !== null, closeCase, { ownStep: false })
 
   const [{ status }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
   const page = useListPage()
@@ -111,7 +114,7 @@ export function SupportDeskView() {
     <div className="flex h-[calc(100svh-56px)] min-h-0">
       <aside
         className={cn(
-          'min-h-0 w-full flex-col border-line-2 md:flex md:w-[300px] md:shrink-0 md:border-r xl:w-[340px]',
+          'min-h-0 w-full flex-col border-line-2 lg:flex lg:w-[300px] lg:shrink-0 lg:border-r xl:w-[340px]',
           selectedId === null ? 'flex' : 'hidden',
         )}
       >
@@ -188,10 +191,10 @@ export function SupportDeskView() {
         </Crossfade>
       </aside>
 
-      <main className={cn('min-h-0 min-w-0 flex-1 flex-col md:flex', selectedId === null ? 'hidden' : 'flex')}>
+      <main className={cn('min-h-0 min-w-0 flex-1 flex-col lg:flex', selectedId === null ? 'hidden' : 'flex')}>
         <Crossfade fill swapKey={selectedId === null ? 'none' : `case-${selectedId}`}>
           {selectedId === null ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center max-md:hidden">
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center max-lg:hidden">
               <MessagesSquare className="size-9 text-faint" strokeWidth={1.5} />
               <Text size="sm" c="dimmed" maw={320}>
                 Elegí un caso para leerlo y responder.

@@ -104,7 +104,7 @@ function CaseHeader({ thread, onBack }: { thread: PlatformSupportCaseThread; onB
         variant="subtle"
         color="gray"
         size="lg"
-        className="-ml-2 md:hidden touch:size-[44px]"
+        className="-ml-2 lg:hidden touch:size-[44px]"
         onClick={onBack}
         aria-label="Volver a los casos"
       >
