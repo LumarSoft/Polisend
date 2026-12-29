@@ -502,7 +502,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
 
         {/* Composer */}
         {humanAttention ? (
-          <footer className="shrink-0 bg-(--wa-panel)">
+          <footer className="shrink-0 bg-(--wa-panel) pb-[env(safe-area-inset-bottom)] has-[textarea:focus]:pb-0">
             {appReplyAgo && (
               <p
                 role="status"
@@ -607,7 +607,7 @@ export function InboxThread({ conversation, onOpenClient, onBack }: Props) {
             </div>
           </footer>
         ) : (
-          <footer className="flex min-h-[62px] shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-(--wa-panel) px-4 py-3 text-center">
+          <footer className="flex min-h-[62px] shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-(--wa-panel) px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] text-center">
             <span className="text-[14px] text-(--wa-text-2)">El bot está atendiendo este chat.</span>
             <button
               type="button"

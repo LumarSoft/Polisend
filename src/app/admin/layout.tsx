@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { PANEL_THEME_SCRIPT } from '@/features/admin/lib/panel-theme'
 import { Providers } from './providers'
@@ -18,7 +18,13 @@ export const metadata: Metadata = {
   title: { template: '%s · Polisend', default: 'Panel · Polisend' },
   description: 'Panel de gestión de Polisend, el asistente de WhatsApp para productores de seguros.',
   robots: { index: false, follow: false },
+  // The panel installs as an app of its own (docs/panel/installable.md); the landing has its manifest in (site).
+  manifest: '/panel.webmanifest',
+  appleWebApp: { capable: true, title: 'Polisend', statusBarStyle: 'default' },
 }
+
+// `cover`: without it an iPhone does not say where its home bar is (panel.css).
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 export default function AdminRootLayout({ children }: LayoutProps<'/admin'>) {
   return (

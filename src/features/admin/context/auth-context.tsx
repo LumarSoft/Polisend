@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError, onUnauthorized } from '@/lib/api-client'
 import { adminAuthService } from '@/services/admin-auth.service'
+import { forgetPushDevice } from '../lib/push-device'
 
 const TOKEN_STORAGE_KEY = 'admin_token'
 
@@ -125,7 +126,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAuthenticated: !!token,
     hydrated,
     login: (newToken: string) => switchSession(newToken),
-    logout: () => switchSession(null),
+    logout: () => {
+      // The next one to pick up this phone must not get this person's notices.
+      if (token) void forgetPushDevice(token)
+      switchSession(null)
+    },
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

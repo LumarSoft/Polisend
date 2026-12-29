@@ -51,6 +51,7 @@ export const metadata: Metadata = {
   title: { default: SITE.title, template: "%s | Polisend" },
   description: SITE.description,
   applicationName: SITE.name,
+  manifest: "/manifest.webmanifest",
   keywords: [
     "bot de WhatsApp para productores de seguros",
     "chatbot para productores de seguros",

@@ -72,6 +72,9 @@ pnpm exec tsc --noEmit
   sus filtros, su página y la ficha abierta (`useAddressFilters`, `useUrlTab`, `useAddressRecord`); lo que se tipea en un
   buscador nunca va ahí (nombre, DNI, patente). Todo diálogo usa `Modal` de `components/panel-modal.tsx`, así Atrás lo
   cierra en vez de salir de la pantalla. Pantalla nueva = su nombre en `lib/screen-titles.ts` + `screenMetadata()`.
+- Panel instalable con avisos (28/12, `docs/panel/installable.md`): se instala desde el navegador y avisa con el panel
+  cerrado (`public/sw.js`, sin caché a propósito). Lo que queda pegado abajo en el teléfono suma
+  `env(safe-area-inset-bottom)`, y los archivos se guardan siempre con `saveBlob`.
 - Convenciones completas: `docs/panel/`.
 
 ## Funciones nuevas: preguntar por el aviso

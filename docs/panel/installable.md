@@ -1,0 +1,46 @@
+# Installable panel and notices
+
+The panel installs as an app on a phone or a computer and gives notices with it closed. No store is involved: it is the
+same site, so a deploy reaches everybody the next time they open it.
+
+## Installing
+
+- The panel has its own manifest, `public/panel.webmanifest` (starts at `/admin`), linked from `app/admin/layout.tsx`.
+  The landing keeps its own at `/manifest.webmanifest`, served by a route handler in `app/(site)`. Do not go back to
+  `app/manifest.ts`: Next links that one from every page, the panel's included, and the panel would install as the landing.
+- Android and computers: the browser offers it, or the button of the notices card (`lib/install-prompt.ts` keeps the
+  browser's offer, which arrives only once and early).
+- iPhone: only by hand, from Safari's Share menu, "Agregar a Inicio". There is no button for it, so the card explains it.
+- Icons: `public/icons`. The maskable one keeps the logo inside the circle Android may cut out; `badge-96.png` is the white
+  shape Android shows in its status bar.
+
+## The service worker has no cache
+
+`public/sw.js` only shows notices and opens them. It has no `fetch` handler on purpose: what it stored would leave people
+on an old version of the panel after a deploy. The panel does not work without a connection.
+
+## Notices
+
+- The person turns them on in Mi cuenta (`push-notices-card.tsx`), in each device apart. What they are about and who gets
+  them is the API's (`src/push`): the panel only keeps the browser's subscription and the choices.
+- Ask for the permission inside the tap and before anything else that waits (`askPermission`): an iPhone refuses it
+  otherwise, and after a "no" only the phone's settings turn it back on.
+- Every push has to show something. Safari takes the permission away from an app that receives one and stays quiet.
+- A notice never carries what the client wrote, nor a DNI or a plate: it shows on a locked phone.
+- A tap with the panel open goes to the screen without reloading (`usePushNotices`), so nothing half written is lost.
+- Signing out turns them off in that device (`forgetPushDevice`). With no VAPID keys in the API, the card does not show.
+
+## On an iPhone
+
+- Text in a field is 16px (`panel.css`): with less, iOS zooms the page into the field and leaves it zoomed.
+- `viewportFit: 'cover'` lets a screen know where the home bar is. What sits at the bottom of a screen (a composer, the
+  footer of the menu) adds `env(safe-area-inset-bottom)` to its own padding, and drops it while its box is being written in.
+- The installed panel has no downloads: `saveBlob` (`lib/download.ts`) opens the Share sheet. Always save files with it.
+- A menu inside the side menu renders inside it (`withinPortal={!isMobile}`): on a phone the side menu is a dialog, and a
+  tap on anything drawn outside it only closes it.
+
+## Trying it
+
+Service workers need `https` or `localhost`. Chrome on a computer covers the whole path with the API's VAPID keys set. The
+iPhone simulator installs the panel and asks for the permission, but refuses the subscription ("User denied push
+permission") with the permission given: notices on an iPhone are tried on a real one.
