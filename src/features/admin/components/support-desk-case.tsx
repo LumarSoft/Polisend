@@ -189,9 +189,13 @@ function CaseChat({ thread }: { thread: PlatformSupportCaseThread }) {
 /** What the person let us see: the live ones to pick from, the ended ones only by name. */
 function SharedColumn({ thread, className }: { thread: PlatformSupportCaseThread; className?: string }) {
   const live = thread.shares.filter(share => share.endedAt === null)
-  const ended = thread.shares.filter(share => share.endedAt !== null)
+  // Shown twice, named once.
+  const ended = thread.shares.filter(
+    ({ kind, label }, index, all) => index === all.findIndex(other => other.kind === kind && other.label === label),
+  )
   const [picked, setPicked] = useState<number | null>(null)
-  const shown = live.find(share => share.id === picked) ?? live.at(-1)
+  // The first one until another is picked: showing something more does not take away what is being read.
+  const shown = live.find(share => share.id === picked) ?? live[0]
 
   return (
     <section aria-label="Lo que mostró" className={cn('flex min-h-0 min-w-0 flex-1 flex-col', className)}>
@@ -205,10 +209,9 @@ function SharedColumn({ thread, className }: { thread: PlatformSupportCaseThread
             aria-pressed={share.id === shown?.id}
             className="max-w-full touch:h-[40px]"
             leftSection={<ShareIcon kind={share.kind} className="size-3.5" />}
-            title={`${SHARE_KIND_LABEL[share.kind]}: ${share.label}`}
             onClick={() => setPicked(share.id)}
           >
-            {share.label}
+            {SHARE_KIND_LABEL[share.kind]}: {share.label}
           </Button>
         ))}
         {live.length === 0 && (

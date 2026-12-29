@@ -110,12 +110,10 @@ export function SupportMessages<M extends SupportMessage>({
             return (
               <Fragment key={message.id}>
                 {newDay && <Day iso={message.createdAt} />}
-                <p className="mx-auto my-1 flex max-w-[92%] items-start gap-1.5 text-center text-[12.5px] leading-snug text-faint">
-                  <Icon className="mt-px size-3.5 shrink-0" />
-                  <span className="min-w-0 break-words">
-                    {eventText(message)} ·{' '}
-                    <span className="font-mono tabular-nums">{messageTime(message.createdAt)}</span>
-                  </span>
+                <p className="mx-auto my-1 max-w-[92%] text-center text-[12.5px] leading-snug text-balance break-words text-faint">
+                  <Icon className="mr-1.5 inline size-3.5 align-[-2px]" />
+                  {eventText(message)} ·{' '}
+                  <span className="font-mono tabular-nums">{messageTime(message.createdAt)}</span>
                 </p>
               </Fragment>
             )

@@ -60,6 +60,16 @@ export function SupportSharedData({ caseId, shareId }: { caseId: number; shareId
   }
 }
 
+/** A field as wide as the column, for what does not fit in half of it. Nothing when it is empty, like `Row`. */
+function WideRow({ label, value }: { label: string; value: string | null | undefined }) {
+  if (!value) return null
+  return (
+    <div className="col-span-full">
+      <Row label={label} value={value} />
+    </div>
+  )
+}
+
 /** The scroll of everything but a chat, which scrolls on its own. */
 function Scroller({ children }: { children: ReactNode }) {
   return (
@@ -75,18 +85,22 @@ const yesNo = (value: boolean | null) => (value === null ? 'No quedó registrado
 function QuoteData({ quote }: { quote: SupportQuote }) {
   return (
     <div className="rounded-md border border-line-2 bg-card p-3">
-      <Text size="sm" fw={600}>
-        {quote.vehicleLabel ?? productLabel(quote.vehicleType.toLowerCase())}
-      </Text>
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12.5px] @md:grid-cols-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <Text size="sm" fw={600}>
+          {quote.vehicleLabel ?? productLabel(quote.vehicleType.toLowerCase())}
+        </Text>
+        <Text size="xs" c="dimmed" className="shrink-0">
+          {formatDate(quote.createdAt)}, <span className="font-mono tabular-nums">{messageTime(quote.createdAt)}</span>
+        </Text>
+      </div>
+      <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[12.5px] @xs:grid-cols-3">
         <Datum label="Marca (código)" value={quote.brandCode} mono />
         <Datum label="Modelo (código)" value={quote.modelCode} mono />
         <Datum label="Año" value={String(quote.manufactureYear)} mono />
         <Datum label="0 km" value={yesNo(quote.isZeroKm)} />
         <Datum label="GNC" value={yesNo(quote.hasGnc)} />
         <Datum label="Código postal" value={String(quote.postalCode)} mono />
-        <Datum label="N° de presupuesto" value={String(quote.quoteNumber)} mono />
-        <Datum label="Cotizado" value={`${formatDate(quote.createdAt)} ${messageTime(quote.createdAt)}`} mono />
+        <Datum label="Presupuesto" value={String(quote.quoteNumber)} mono />
       </dl>
       {quote.coverages.length > 0 && (
         <details className="mt-2.5">
@@ -210,7 +224,7 @@ function SharedRequest({ request, quotes }: { request: SolicitudDetail; quotes: 
         <SimpleGrid cols={2} spacing="xs" className="grid-flow-dense">
           <Row label="Nombre" value={contact.name} />
           <Row label="Teléfono" value={contact.phone} />
-          <Row label="Email" value={contact.email} wide />
+          <WideRow label="Email" value={contact.email} />
           {lead && <Row label="Canal" value={request.channel === 'WHATSAPP' ? 'WhatsApp' : 'Web'} />}
           <Row label="Recibida" value={formatDate(request.createdAt)} />
         </SimpleGrid>
@@ -239,7 +253,7 @@ function SharedRequest({ request, quotes }: { request: SolicitudDetail; quotes: 
           ))}
         </section>
       )}
-      <Row label="Notas de la oficina" value={request.notes} wide />
+      <Row label="Notas de la oficina" value={request.notes} />
     </Scroller>
   )
 }
@@ -252,7 +266,7 @@ function SharedClient({ client }: { client: AdminClientDetail }) {
         <Row label="DNI" value={client.dni} />
         <Row label="Teléfono" value={client.phone} />
         <Row label="Localidad" value={client.city} />
-        <Row label="Email" value={client.email} wide />
+        <WideRow label="Email" value={client.email} />
       </SimpleGrid>
       <section className="flex flex-col gap-2">
         <FieldLabel component="h3">Pólizas ({client.policies.length})</FieldLabel>
@@ -284,13 +298,20 @@ function SharedClaim({ claim }: { claim: AdminSiniestroDetail }) {
         <Row label="DNI" value={claim.client.dni} />
         <Row label="Teléfono" value={claim.client.phone} />
         <Row label="Fecha del hecho" value={formatOccurredDate(claim.occurredAt)} />
-        <Row label="Póliza" value={`#${claim.policy.certificateNumber} · ${claim.policy.company}`} wide />
+        <Row
+          label="Póliza"
+          value={
+            <>
+              #{claim.policy.certificateNumber} · <span className="capitalize">{claim.policy.company}</span>
+            </>
+          }
+        />
         <Row label="Vehículo" value={vehicle && [vehicle.brand, vehicle.model].filter(Boolean).join(' ')} />
         <Row label="Patente" value={vehicle?.licensePlate} />
         <Row label="N° de la compañía" value={claim.insurerClaimNumber} />
         <Row label="Recibido" value={formatDate(claim.createdAt)} />
       </SimpleGrid>
-      <Row label="Descripción" value={<span className="whitespace-pre-wrap">{claim.description}</span>} wide />
+      <Row label="Descripción" value={<span className="whitespace-pre-wrap">{claim.description}</span>} />
       {claim.attachments && claim.attachments.length > 0 && (
         <section className="flex flex-col gap-2">
           <FieldLabel component="h3">Adjuntos</FieldLabel>

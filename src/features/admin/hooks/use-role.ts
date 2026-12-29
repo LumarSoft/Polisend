@@ -14,7 +14,7 @@ export interface RoleFlags {
   role: AdminRole | null
   /** Lumar: the platform screens only (Organizaciones, Owners y zonas, Facturación, …), never a cartera. */
   isDeveloper: boolean
-  /** Lumar's commercial partner (Nico): the platform's Facturación, read-only, and its own account. */
+  /** Lumar's commercial partner (Nico): the platform's Facturación, read-only, Soporte and its own account. */
   isPartner: boolean
   /** The owner of a network: "Mi red" plus the SuperAdmin screens of its acting principal. */
   isOwner: boolean

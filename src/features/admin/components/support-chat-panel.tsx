@@ -28,6 +28,10 @@ interface SupportChatPanelProps {
   onReplyChange: (id: number, text: string) => void
 }
 
+/** A guide's step or a notice drawn over the chat: touching it is not leaving the chat. */
+const isAboveTheChat = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[data-tour-overlay], [role="dialog"], [data-sonner-toaster]') !== null
+
 /** The support chat over any screen: the person's cases, a new one, and the conversation of each. */
 export function SupportChatPanel({ open, onClose, ...content }: SupportChatPanelProps) {
   const { surfaceRef, close } = useSharedDialog(open, onClose)
@@ -39,6 +43,9 @@ export function SupportChatPanel({ open, onClose, ...content }: SupportChatPanel
         side="right"
         className="gap-0 overflow-hidden border-l border-line-2 bg-background p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[468px]"
         onOpenAutoFocus={event => event.preventDefault()}
+        onInteractOutside={event => {
+          if (isAboveTheChat(event.target)) event.preventDefault()
+        }}
       >
         <SupportChatContent {...content} />
       </SheetContent>

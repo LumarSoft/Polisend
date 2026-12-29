@@ -105,6 +105,7 @@ export function SupportCaseThread({
               variant="subtle"
               color="gray"
               size="compact-sm"
+              fw={500}
               className="shrink-0 touch:h-[44px]"
               leftSection={<Lock className="size-3.5" />}
               loading={closing.isPending}

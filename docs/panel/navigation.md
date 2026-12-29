@@ -36,7 +36,7 @@ const [{ status, page }, setFilters] = useAddressFilters(FILTERS)
   changes how the menu finds that screen, never the address of the one now on.
 
 Links from outside a screen (the assistant, notices, e-mails) use these, so keep them working: `cliente`, `siniestro`,
-`kind` + `id`, `conversation`, `numero`, `tab`, `vista`, `seccion`, and in Usuarios `principal`, `grupo`, `nuevo`, `alta`.
+`kind` + `id`, `conversation`, `caso`, `estado`, `numero`, `tab`, `vista`, `seccion`, and in Usuarios `principal`, `grupo`, `nuevo`, `alta`.
 
 The menu goes back to each screen as it was left, less what belongs to one visit (`PASSING_PARAMS` in
 `lib/panel-history.ts`: the open record and the like). From the screen itself, its menu entry starts it over.
