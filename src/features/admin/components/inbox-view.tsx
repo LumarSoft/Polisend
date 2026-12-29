@@ -45,6 +45,7 @@ import { useAddressFilters, useAddressRecord } from '../hooks/use-address'
 import { useBackLayer } from '../hooks/use-back-layer'
 import { useIsPhone } from '../hooks/use-is-phone'
 import { AssistantLauncher } from './assistant-launcher'
+import { SupportChatButton } from './support-chat-button'
 import { useAssistantRecord } from '../context/assistant-context'
 
 type InboxFilter = 'all' | 'unread' | 'pending' | 'taken'
@@ -203,6 +204,7 @@ export function InboxView() {
             >
               <SquarePen className="size-5" />
             </button>
+            <SupportChatButton compact />
             <AssistantLauncher compact />
             <ScopeFilter
               value={scope}

@@ -21,6 +21,7 @@ const TITLES = {
   '/admin/organizaciones': 'Organizaciones',
   '/admin/configuracion': 'Configuración',
   '/admin/mejoras': 'Mejoras',
+  '/admin/soporte': 'Soporte',
   '/admin/status': 'Status',
   '/admin/owners': 'Owners y zonas',
   '/admin/red': 'Mi red',
