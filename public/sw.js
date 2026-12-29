@@ -25,21 +25,24 @@ function panelUrl(value) {
   return url.origin === self.location.origin && inPanel ? url.pathname + url.search : PANEL
 }
 
+/**
+ * A notice about something already on screen (`tag`) takes its place. By hand and not with the browser's own `tag`: on a
+ * Mac that one changes the old notice without a sound nor a banner, `renotify` or not, and nobody sees the new one.
+ */
+async function show({ title, body, url, tag }) {
+  const onScreen = await self.registration.getNotifications().catch(() => [])
+  await self.registration.showNotification(title, {
+    body,
+    lang: 'es-AR',
+    icon: '/icons/panel-192.png',
+    badge: '/icons/badge-96.png',
+    data: { url: panelUrl(url), tag },
+  })
+  onScreen.filter(notice => notice.data?.tag === tag).forEach(notice => notice.close())
+}
+
 // Every push shows something: Safari takes the permission away from an app that gets one and shows nothing.
-self.addEventListener('push', event => {
-  const { title, body, url, tag } = readNotice(event.data)
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      tag,
-      renotify: true,
-      lang: 'es-AR',
-      icon: '/icons/panel-192.png',
-      badge: '/icons/badge-96.png',
-      data: { url: panelUrl(url) },
-    }),
-  )
-})
+self.addEventListener('push', event => event.waitUntil(show(readNotice(event.data))))
 
 async function openPanel(url) {
   const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
