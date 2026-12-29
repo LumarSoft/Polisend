@@ -658,7 +658,9 @@ export function AppSidebar() {
 
   const { state, isMobile, openMobile, setOpenMobile } = useSidebar()
   const iconsOnly = state === 'collapsed' && !isMobile
-  const closeOnPhone = () => isMobile && setOpenMobile(false)
+  const closeOnPhone = () => {
+    if (isMobile) setOpenMobile(false)
+  }
   // On a phone the menu covers the screen: Back puts it away.
   useBackLayer(isMobile && openMobile, closeOnPhone)
   const magnify = useMagnify()
