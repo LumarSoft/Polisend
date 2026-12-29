@@ -858,6 +858,30 @@ html[data-palette] {
   }
 }
 
+/*
+ * The panel reaches the edges of an iPhone (`viewportFit: 'cover'`), so what is at the bottom of a screen keeps clear of
+ * the home bar by itself, with env(safe-area-inset-bottom); a box being written in does not, the keyboard is there. On its
+ * side, this keeps everything clear of the notch.
+ */
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+[data-slot='sidebar-container'][data-side='left'] {
+  margin-left: env(safe-area-inset-left);
+}
+
+/*
+ * An iPhone zooms the page into a field with letters under 16px and leaves it there: with the panel installed as an app,
+ * every screen after it is cut at the sides. Only iPhone and iPad know this property.
+ */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* The menu has no scrollbar: its bottom edge fades while there is more below. With nothing to scroll the timeline is
  * inactive and nothing fades; a browser without scroll timelines never fades it. */
 @property --menu-more {

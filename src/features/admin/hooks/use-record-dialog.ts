@@ -29,7 +29,7 @@ export function useRecordDialog(opened: boolean, onClose: () => void) {
     phone,
     surfaceRef,
     close,
-    height: phone ? 'h-dvh' : 'max-h-[88vh]',
+    height: phone ? 'h-dvh pb-[env(safe-area-inset-bottom)]' : 'max-h-[88vh]',
     root: {
       opened,
       onClose: close,

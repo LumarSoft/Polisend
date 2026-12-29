@@ -114,6 +114,9 @@ export const QUERY_KEYS = {
     supportUnread: ['admin', 'support-cases', 'unread'] as const,
     supportCase: (id: number) => ['admin', 'support-cases', id] as const,
     supportPick: (kind: string, search: string) => ['admin', 'support-cases', 'pick', kind, search] as const,
+    pushConfig: ['admin', 'push', 'config'] as const,
+    /** The notices of this very device, whoever is signed in. */
+    pushDevice: ['admin', 'push', 'device'] as const,
   },
   platform: {
     organizations: ['platform', 'organizations'] as const,

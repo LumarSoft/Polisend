@@ -10,6 +10,7 @@ import { useProfile } from '../hooks/use-profile'
 import { useRole } from '../hooks/use-role'
 import { useUpdateProfile } from '../hooks/use-update-profile'
 import { PanelState } from './panel-ui'
+import { PushNoticesCard } from './push-notices-card'
 import { TwoFactorCard } from './two-factor-card'
 
 function AccountForm({ initialEmail, initialName }: { initialEmail: string; initialName: string }) {
@@ -152,6 +153,7 @@ export function MyAccountSection() {
   return (
     <div className="flex flex-col gap-4">
       <AccountForm key={profile.id} initialEmail={profile.email} initialName={profile.name ?? ''} />
+      <PushNoticesCard />
       {typeof profile.twoFactorEnabled === 'boolean' && (
         <TwoFactorCard email={profile.email} enabled={profile.twoFactorEnabled} />
       )}

@@ -13,6 +13,7 @@ import { SupportChatProvider } from '../context/support-chat-context'
 import { useRole } from '../hooks/use-role'
 import { useLeaveGuard } from '../hooks/use-leave-guard'
 import { useNewYearGreeting } from '../hooks/use-new-year-greeting'
+import { usePushNotices } from '../hooks/use-push-notices'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import {
   DEVELOPER_PATHS,
@@ -62,6 +63,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const { open: greetingOpen } = useNewYearGreeting()
   const scrollerRef = useRef<HTMLElement>(null)
   useLeaveGuard()
+  usePushNotices()
   // A pasted cartera URL: neither the Developer nor its partner ever enters one.
   const platformOutside =
     (isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)) || (isPartner && !matchesPath(pathname, PARTNER_PATHS))
