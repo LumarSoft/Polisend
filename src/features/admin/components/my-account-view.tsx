@@ -11,7 +11,7 @@ export function MyAccountView() {
       <PageHeader
         title="Mi cuenta"
         icon={CircleUserRound}
-        description="Tu nombre, tu correo, tu contraseña y la verificación en dos pasos."
+        description="Tu nombre, tu correo, tu contraseña, los avisos en este dispositivo y la verificación en dos pasos."
       />
       <MyAccountSection />
     </PageContainer>

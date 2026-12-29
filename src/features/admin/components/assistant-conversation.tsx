@@ -250,7 +250,7 @@ export function AssistantConversation({
     <form
       className={cn(
         'relative mx-auto w-full',
-        big ? 'max-w-[720px] px-0' : 'px-3 pt-2 pb-3',
+        big ? 'max-w-[720px] px-0' : 'px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))] has-[textarea:focus]:pb-3',
         !big && expanded && 'max-w-[792px]',
       )}
       onSubmit={event => {

@@ -108,6 +108,9 @@ export const QUERY_KEYS = {
     assistantConversations: ['admin', 'assistant', 'conversations'] as const,
     assistantConversation: (id: number) => ['admin', 'assistant', 'conversations', id] as const,
     overinsurance: ['admin', 'overinsurance'] as const,
+    pushConfig: ['admin', 'push', 'config'] as const,
+    /** The notices of this very device, whoever is signed in. */
+    pushDevice: ['admin', 'push', 'device'] as const,
   },
   platform: {
     organizations: ['platform', 'organizations'] as const,
