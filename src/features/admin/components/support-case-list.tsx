@@ -75,7 +75,7 @@ export function SupportCaseList({
       <div className="shrink-0 border-t border-line-2 p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         <Button
           fullWidth
-          data-help="soporte-nueva"
+          data-help="soporte-nueva soporte-mensaje"
           className="touch:h-[44px]"
           leftSection={<MessageSquarePlus className="size-4" />}
           onClick={onNew}
