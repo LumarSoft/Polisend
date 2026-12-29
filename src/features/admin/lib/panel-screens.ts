@@ -38,7 +38,8 @@ export const SCREENS = {
   cobranzas: { path: '/admin/cobranzas', query: { tab: 'cuotas' } },
   'cobranzas-vencidas': { path: '/admin/cobranzas', query: { tab: 'vencidas' } },
   rechazos: { path: '/admin/rechazos' },
-  balance: { path: '/admin/balance' },
+  // Balance mensual until 28/12/2026: the assistant and the guides already published still send here.
+  balance: { path: '/admin/metricas', query: { seccion: 'metricas-mes' } },
   campanas: { path: '/admin/campanas' },
   ...Object.fromEntries(CAMPAIGN_PAGES.map(page => [`campana-${page.slug}`, { path: campaignHref(page) }])),
   numeros: { path: '/admin/numeros' },

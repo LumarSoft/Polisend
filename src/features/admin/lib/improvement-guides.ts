@@ -27,7 +27,7 @@ export const GUIDE_SCREENS: { id: string; label: string }[] = [
   { id: 'siniestros', label: 'Siniestros' },
   { id: 'cobranzas', label: 'Cobranzas' },
   { id: 'rechazos', label: 'Rechazos' },
-  { id: 'balance', label: 'Balance mensual' },
+  { id: 'balance', label: 'Métricas › Mes a mes' },
   { id: 'campanas', label: 'Campañas' },
   ...CAMPAIGN_PAGES.map(page => ({
     id: `campana-${page.slug}`,

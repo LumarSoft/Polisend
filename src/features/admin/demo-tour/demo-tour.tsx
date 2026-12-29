@@ -19,7 +19,7 @@ const PAD = 5
 const NO_CHAPTER = 'Recorrido'
 
 /**
- * The steps the person has screens for: an Admin has no Balance or Usuarios, and without the panel's AI
+ * The steps the person has screens for: an Admin has no Usuarios, and without the panel's AI
  * assistant Inicio shows what Métricas shows and the top bar has no button to ask.
  */
 function useDemoSteps(hasAssistant: boolean): DemoStep[] {

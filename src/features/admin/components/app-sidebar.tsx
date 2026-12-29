@@ -20,7 +20,6 @@ import {
   BellIcon,
   BuildingOffice2Icon,
   CalculatorIcon,
-  ChartBarIcon,
   ChatBubbleLeftRightIcon,
   CheckCircleIcon,
   ChevronRightIcon,
@@ -145,8 +144,6 @@ const PRINCIPAL_NAV: NavEntry[] = [
       { label: 'Siniestros', href: '/admin/siniestros', icon: ExclamationTriangleIcon },
       { label: 'Cobranzas', href: '/admin/cobranzas', icon: WalletIcon },
       { label: 'Rechazos', href: '/admin/rechazos', icon: ReceiptRefundIcon },
-      // The principal's month-end numbers: never for an Admin.
-      { label: 'Balance mensual', href: '/admin/balance', icon: ChartBarIcon, manageOnly: true },
     ],
   },
   // Each campaign has its own page.

@@ -8,7 +8,7 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 | Role | Who | Panel |
 |---|---|---|
 | `DEVELOPER` | Lumar, the platform | Platform screens only. Sees money. Never enters a cartera. |
-| `OWNER` | Owner of a network of zones | "Mi red", "Usuarios" and Administración (Facturación, Configuración) of the whole network, then a trimmed SuperAdmin menu of the acting principal (Inicio, Tareas, Asegurados, Cobranzas, Balance mensual, Ayuda). Never sees an amount. |
+| `OWNER` | Owner of a network of zones | "Mi red", "Usuarios" and Administración (Facturación, Configuración) of the whole network, then a trimmed SuperAdmin menu of the acting principal (Inicio, Métricas, Asegurados, Cobranzas, Ayuda). Never sees an amount. |
 | `SUPERADMIN` | Runs one principal | As before. "Usuarios" adds a "Productores" tab. |
 | `ADMIN` | Works some codes of one principal | Unchanged. |
 | `NICO` | Lumar's commercial partner | Facturación (Tablero, Liquidación, Planes), read-only, Ayuda › Soporte, where it answers the offices, and Mi cuenta. Sees money. |
@@ -232,7 +232,7 @@ A principal can hold a zone's productores and be shown as its code groups (`grou
 productor) at the level of a principal, plus «Sin clasificar» while some codes have no group, and never the holding
 principal itself. Choosing a group sets `selection.groupId` (kept in the stored selection): the content remounts only
 when the principal changes, the productor level offers the group's codes, the sidebar section and the brand take the
-group's name, and `useScopeFilterState` sends `codeGroupId` to Asegurados (list and KPIs), Cobranzas, Balance and
+group's name, and `useScopeFilterState` sends `codeGroupId` to Asegurados (list and KPIs), Cobranzas, Métricas and
 Inicio. Reclassifying is moving codes between groups in Mi red: no data moves.
 
 ## Owner: Inicio, Mi red, Usuarios and Facturación (18/11/2026, night)
