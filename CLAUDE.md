@@ -90,8 +90,8 @@ Developer.
 
 - Cinco roles: DEVELOPER (Lumar: solo pantallas de plataforma, ve plata, nunca una cartera), OWNER (dueño de una red:
   "Mi red" + el menú de SuperAdmin del principal activo, nunca un importe), SUPERADMIN, ADMIN y NICO
-  (el socio comercial, desde el 28/12: solo lee Facturación —Tablero, Liquidación, Planes— y Mi cuenta). La pestaña
-  «Costos reales» es del Developer. Ningún literal de rol
+  (el socio comercial, desde el 28/12: solo lee Facturación —Tablero, Liquidación, Planes— y Mi cuenta). Las pestañas
+  «Costos reales» y «Proyección» son del Developer. Ningún literal de rol
   fuera de `src/features/admin/lib/roles.ts` y `src/types/api/` (lo frena una regla de ESLint): usar `useRole()`
   (`isDeveloper`, `isPartner`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`, `seesMoney`) o `ROLES`.
 - Soporte (19/11): el Owner entra al panel de un SuperAdmin o Admin desde Usuarios («Entrar a dar soporte»):

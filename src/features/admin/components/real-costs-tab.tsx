@@ -13,20 +13,9 @@ import type {
 import { useRealCosts } from '../hooks/use-billing'
 import { useMonthFilter } from '../hooks/use-month-filter'
 import { numberLabel } from '../lib/number-label'
-import { HEAD_ROW, int, MonthPicker, NUM, thisMonth, usd } from './billing-ui'
+import { HEAD_ROW, int, MonthPicker, NUM, Section, thisMonth, usd } from './billing-ui'
 import { Crossfade, listState } from './crossfade'
 import { PanelState, StatStrip, type Stat } from './panel-ui'
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="mb-6">
-      <Text component="h2" fz={14} fw={600} mb="xs">
-        {title}
-      </Text>
-      {children}
-    </section>
-  )
-}
 
 /** An amount the API could not compute (no settlement terms) shows as "—". */
 const money = (n: number | null) => (n === null ? '—' : usd(n))

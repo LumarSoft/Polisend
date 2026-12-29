@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Coins } from 'lucide-react'
 import { Paper, Text, TextInput } from '@mantine/core'
 import { cn } from '@/lib/utils'
@@ -33,6 +34,18 @@ export const HEAD_ROW = 'text-[11px] tracking-wide whitespace-nowrap text-muted-
 
 /** Amounts, counts and tokens in a table cell. */
 export const NUM = 'font-mono whitespace-nowrap tabular-nums'
+
+/** A titled block of a Developer's tab (Costos reales, Proyección). */
+export function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-6">
+      <Text component="h2" fz={14} fw={600} mb="xs">
+        {title}
+      </Text>
+      {children}
+    </section>
+  )
+}
 
 export function MonthPicker({
   value,

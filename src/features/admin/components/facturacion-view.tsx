@@ -378,6 +378,12 @@ const RealCostsTab = dynamic(() => import('./real-costs-tab').then(m => m.RealCo
   loading: () => <Skeleton h={104} radius="md" />,
 })
 
+/** The Developer's too, in a chunk of its own. */
+const ProjectionTab = dynamic(() => import('./projection-tab').then(m => m.ProjectionTab), {
+  ssr: false,
+  loading: () => <Skeleton h={104} radius="md" />,
+})
+
 /** The platform's catalog: the Developer edits it, its partner only reads it (`readOnly`). */
 function PlatformPlansTab({ readOnly = false }: { readOnly?: boolean }) {
   const { data, isLoading } = usePlatformPlans()
@@ -955,7 +961,7 @@ function PlatformDashboardTab() {
 
 // ─── Main view ─────────────────────────────────────────────────────────────────
 
-type BillingTab = 'consumo' | 'administradores' | 'planes' | 'costos' | 'tablero' | 'liquidacion'
+type BillingTab = 'consumo' | 'administradores' | 'planes' | 'costos' | 'tablero' | 'liquidacion' | 'proyeccion'
 
 export function FacturacionView() {
   const { isOwner } = useRole()
@@ -968,14 +974,14 @@ function PrincipalBillingView() {
   const { isDeveloper, seesMoney, canManageOrg, isAdmin, isLoading: roleLoading } = useRole()
   // `?tab=` (the assistant's links) or the role's first tab.
   const [tab, setTab] = useUrlTab<BillingTab | 'auto'>(
-    ['consumo', 'administradores', 'planes', 'costos', 'tablero', 'liquidacion'],
+    ['consumo', 'administradores', 'planes', 'costos', 'tablero', 'liquidacion', 'proyeccion'],
     'auto',
   )
   // A tab of the other side (an office link to Consumo opened by the Developer, a Tablero link opened by an office)
   // falls back to the role's first tab: the money tabs only ever render for the Developer and
-  // its partner, and Costos reales only for the Developer.
+  // its partner, and Costos reales and Proyección only for the Developer.
   const roleTabs: BillingTab[] = isDeveloper
-    ? ['costos', 'tablero', 'liquidacion', 'planes']
+    ? ['costos', 'tablero', 'liquidacion', 'proyeccion', 'planes']
     : seesMoney
       ? ['tablero', 'liquidacion', 'planes']
       : canManageOrg
@@ -1018,6 +1024,11 @@ function PrincipalBillingView() {
                   )}
                   <Tabs.Tab value="tablero">Tablero</Tabs.Tab>
                   <Tabs.Tab value="liquidacion">Liquidación</Tabs.Tab>
+                  {isDeveloper && (
+                    <Tabs.Tab value="proyeccion" data-help="facturacion-proyeccion">
+                      Proyección
+                    </Tabs.Tab>
+                  )}
                 </>
               ) : (
                 <>
@@ -1036,6 +1047,8 @@ function PrincipalBillingView() {
           ) : seesMoney ? (
             current === 'costos' ? (
               <RealCostsTab />
+            ) : current === 'proyeccion' ? (
+              <ProjectionTab />
             ) : current === 'planes' ? (
               <PlatformPlansTab readOnly={!isDeveloper} />
             ) : current === 'liquidacion' ? (
