@@ -295,13 +295,17 @@ export interface NetworkUserGroup {
   name: string
 }
 
-/** The roles of the read-only rows: the platform (Lumarsoft) and the other Owners of the caller's zones. */
-export type ReadOnlyUserRole = 'DEVELOPER' | 'OWNER'
+/**
+ * The roles of the read-only rows: the platform (Lumarsoft), the other Owners of the caller's zones, and the platform's
+ * partner, a SuperAdmin of the organization its account works in.
+ */
+export type ReadOnlyUserRole = 'DEVELOPER' | 'OWNER' | 'SUPERADMIN'
 
 /**
- * A row of `GET /hierarchy/users?includeReadOnly=true` that only an OWNER gets (decision of 17/11): the live Developer
- * accounts and the other Owners that share one of its zones. Nobody may edit it (the API answers 404 on its routes): no
- * principal, zone or codes, nothing about its second step, and no actions in the panel.
+ * A row of `GET /hierarchy/users?includeReadOnly=true`. An OWNER gets the live Developer accounts and the other Owners
+ * that share one of its zones (decision of 17/11); it and a SUPERADMIN, the platform's partner working inside one of
+ * their organizations (30/12). Nobody may edit it (the API answers 404 on its routes): no principal, zone or codes,
+ * nothing about its second step, and no actions in the panel.
  */
 export interface ReadOnlyNetworkUser {
   id: number
@@ -309,7 +313,7 @@ export interface ReadOnlyNetworkUser {
   email: string
   role: ReadOnlyUserRole
   readOnly: true
-  /** What the account is, for the Rol column: "Lumarsoft · Developer", "Owner · <shared zone names>". */
+  /** What the account is, for the Rol column: "Lumarsoft · Developer", "Owner · <shared zone names>", "Polisend · <organization>". */
   label?: string
   createdAt?: string
   /** Null: the API says nothing about a read-only account's second step. */
@@ -329,8 +333,8 @@ export interface NetworkUsersQuery {
   /** Part of the name or the e-mail. */
   q?: string
   /**
-   * An Owner's Usuarios: also list the read-only rows (Lumarsoft, the other Owners of its zones). Without it the API
-   * sends only the accounts the caller manages; ignored for every other role.
+   * Also list the read-only rows of an Owner or a SuperAdmin (`ReadOnlyNetworkUser`). Without it the API sends only the
+   * accounts the caller manages; ignored for every other role.
    */
   includeReadOnly?: boolean
 }

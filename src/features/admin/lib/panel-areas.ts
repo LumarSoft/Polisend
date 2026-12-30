@@ -20,8 +20,12 @@ export const DEVELOPER_PATHS = [
 /** The whole panel of Lumar's partner (Nico). Anything else redirects to Facturación. */
 export const PARTNER_PATHS = ['/admin/facturacion', '/admin/soporte', '/admin/cuenta'] as const
 
-/** Screens only the platform has. An office (an Owner too) that pastes the URL goes back to its home. */
-export const PLATFORM_ONLY_PATHS = ['/admin/soporte'] as const
+/**
+ * The platform's screens a SuperAdmin that is also the partner has besides its organization's. Its Facturación is apart
+ * from `/admin/facturacion`, which is its organization's own. Any other office (an Owner too) that pastes one of these
+ * goes back to its home.
+ */
+export const PLATFORM_ONLY_PATHS = ['/admin/soporte', '/admin/plataforma'] as const
 
 /**
  * An Owner's screens of the whole network (and its own account): not tied to the acting principal. Its Facturación is

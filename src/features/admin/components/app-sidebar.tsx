@@ -72,7 +72,7 @@ import { useIntegrationStatus } from '../hooks/use-integration-status'
 import { failingNames } from '../lib/integration-status'
 import { CAMPAIGN_PAGES, campaignHref } from '../lib/campaign-pages'
 import { panelHistory } from '../lib/panel-history'
-import { ROLES, roleLabel } from '../lib/roles'
+import { ALSO_PARTNER_LABEL, ROLES, roleLabel } from '../lib/roles'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { useRole } from '../hooks/use-role'
 import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
@@ -107,7 +107,10 @@ interface NavGroup {
 
 type NavEntry = NavItem | NavGroup
 
-/** A labelled part of the menu: the Owner has two ("Mi red" and its acting principal), everyone else one. */
+/**
+ * A labelled part of the menu. The Owner has two ("Mi red" and its acting principal), and so does a SuperAdmin that is
+ * also the partner (its organization and "Plataforma"); everyone else, one.
+ */
 interface NavSection {
   key: string
   label: string
@@ -227,6 +230,23 @@ const PARTNER_NAV: NavEntry[] = [
   },
   { key: 'ayuda', label: 'Ayuda', items: [SUPPORT_ITEM] },
   { label: 'Mi cuenta', href: '/admin/cuenta', icon: UserCircleIcon },
+]
+
+/**
+ * What a SuperAdmin that is also the partner has besides its organization's menu: the same as PARTNER_NAV, with the
+ * platform's Facturación at an address of its own (`/admin/facturacion` is its organization's).
+ */
+const PLATFORM_NAV: NavEntry[] = [
+  {
+    key: 'facturacion-plataforma',
+    label: 'Facturación',
+    items: [
+      { label: 'Tablero', href: '/admin/plataforma?tab=tablero', icon: Squares2X2Icon, defaultTab: true },
+      { label: 'Liquidación', href: '/admin/plataforma?tab=liquidacion', icon: CalculatorIcon },
+      { label: 'Planes', href: '/admin/plataforma?tab=planes', icon: RectangleStackIcon },
+    ],
+  },
+  SUPPORT_ITEM,
 ]
 
 /**
@@ -561,12 +581,18 @@ function NavSectionBlock({
 
 /** The menu of the role: the Developer's platform, its partner's Facturación, the Owner's network plus its principal, or the office's. */
 function useNavSections(): NavSection[] {
-  const { isDeveloper, isPartner, isOwner, canManageOrg } = useRole()
+  const { isDeveloper, isPartner, isAlsoPartner, isOwner, canManageOrg } = useRole()
   const { hasPrincipal, group } = useActingPrincipal()
   const brand = usePanelBrand()
   if (isDeveloper) return [{ key: 'platform', label: 'Plataforma', entries: DEVELOPER_NAV }]
   if (isPartner) return [{ key: 'platform', label: 'Plataforma', entries: PARTNER_NAV }]
   const office = filterNav(PRINCIPAL_NAV, item => !item.manageOnly || canManageOrg)
+  if (isAlsoPartner) {
+    return [
+      { key: 'office', label: brand.name, entries: office },
+      { key: 'platform', label: 'Plataforma', entries: PLATFORM_NAV },
+    ]
+  }
   if (!isOwner) return [{ key: 'office', label: 'Navegación', entries: office }]
   return [
     { key: 'network', label: 'Mi red', entries: OWNER_NETWORK_NAV },
@@ -585,7 +611,7 @@ function useNavSections(): NavSection[] {
 
 /** The pending counts of the menu. Only a principal's office loads them: never the Developer. */
 function useAlertCounts(): (href: string) => number {
-  const { isDeveloper, isPartner, isOwner } = useRole()
+  const { isDeveloper, attendsSupport, isOwner } = useRole()
   const tenant = useTenantQueriesEnabled()
   // An Owner has no Asuntos pendientes, Whatsapp or Solicitudes in its menu: their counts are not loaded.
   const office = tenant && !isOwner
@@ -603,7 +629,7 @@ function useAlertCounts(): (href: string) => number {
   const { data: improvementsUnseen } = useImprovementsUnseenCount(tenant && !isOwner)
   const { data: newProposals } = useNewProposalsCount(isDeveloper)
   // Soporte: cases with something nobody of the platform read yet.
-  const { data: supportUnread } = usePlatformSupportUnread(isDeveloper || isPartner)
+  const { data: supportUnread } = usePlatformSupportUnread(attendsSupport)
   // Status: the Developer's global view, or the office's own.
   const { data: integrationStatus } = useIntegrationStatus({ refreshMs: 5 * 60 * 1000, enabled: isDeveloper || tenant })
 
@@ -634,7 +660,7 @@ export function AppSidebar() {
   const pathname = usePathname()
   const { logout } = useAuth()
   const { data: profile } = useProfile()
-  const { role, isDeveloper } = useRole()
+  const { role, isDeveloper, isAlsoPartner } = useRole()
   const tenant = useTenantQueriesEnabled()
   const sections = useNavSections()
   const alertCount = useAlertCounts()
@@ -644,7 +670,8 @@ export function AppSidebar() {
 
   const initials = profile?.email.slice(0, 2).toUpperCase() ?? brand.initials
   // The SuperAdmin of a zone's groups is an Admin with groups for the API.
-  const label = profile?.managedGroups?.length ? roleLabel(ROLES.superAdmin) : roleLabel(role)
+  const ownLabel = isAlsoPartner ? ALSO_PARTNER_LABEL : roleLabel(role)
+  const label = profile?.managedGroups?.length ? roleLabel(ROLES.superAdmin) : ownLabel
 
   // Open groups as the user left them (per browser). The group of the page you are on opens by itself;
   // closing it lasts until you move to another page.

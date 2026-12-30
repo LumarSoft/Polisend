@@ -56,7 +56,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
   const { isAuthenticated, hydrated } = useAuth()
-  const { role, isDeveloper, isPartner, isOwner, isLoading: roleLoading } = useRole()
+  const { role, isDeveloper, isPartner, isAlsoPartner, isOwner, isLoading: roleLoading } = useRole()
   const { hasPrincipal, zone } = useActingPrincipal()
   const tenant = useTenantQueriesEnabled()
   const demo = useDemoTour()
@@ -67,8 +67,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   // A pasted cartera URL: neither the Developer nor its partner ever enters one.
   const platformOutside =
     (isDeveloper && !matchesPath(pathname, DEVELOPER_PATHS)) || (isPartner && !matchesPath(pathname, PARTNER_PATHS))
-  // Ayuda › Soporte is where the platform answers: whoever asks for help has the chat of the top bar.
-  const officeOutside = isTenantRole(role) && matchesPath(pathname, PLATFORM_ONLY_PATHS)
+  // Where the platform answers and reads its billing: whoever asks for help has the chat of the top bar.
+  const officeOutside = isTenantRole(role) && !isAlsoPartner && matchesPath(pathname, PLATFORM_ONLY_PATHS)
   // A pasted URL of a screen the Owner does not use goes back to Inicio.
   const ownerOutside = isOwner && matchesPath(pathname, OWNER_HIDDEN_PATHS)
 
@@ -110,8 +110,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <TooltipProvider delayDuration={200}>
       {/* The assistant works on a principal's cartera: never for the Developer, and for an Owner only inside one. */}
       <AssistantProvider enabled={tenant} route={pathname} screen={title}>
-        {/* Asking for help needs no principal, unlike the assistant. */}
-        <SupportChatProvider enabled={isTenantRole(role)}>
+        {/* Asking for help needs no principal, unlike the assistant. Whoever answers the cases asks for none. */}
+        <SupportChatProvider enabled={isTenantRole(role) && !isAlsoPartner}>
           {/* Down to icons, the rail makes room for rows of a finger's size. */}
           <SidebarProvider className="touch:[--sidebar-width-icon:58px]! touch:[--sidebar-width:272px]!">
             <AppSidebar />

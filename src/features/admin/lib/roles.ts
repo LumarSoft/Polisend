@@ -12,6 +12,10 @@ import type { AdminRole } from '@/types/api/auth'
  * - ADMIN: works the codes granted to it.
  * - NICO: Lumar's commercial partner. Reads the platform's Facturación (Tablero, Liquidación, Planes), where it changes
  *   nothing, and answers the offices in Ayuda › Soporte; never a cartera.
+ *
+ * The partner's account may also work inside one organization. The API then answers it as the SUPERADMIN of it with
+ * `platformPartner`, so every screen of the office is a SuperAdmin's with nothing to do for it, and `isAlsoPartner`
+ * (`useRole()`) adds the platform's part: PLATFORM_NAV in the menu, `/admin/plataforma` and `/admin/soporte`.
  */
 export const ROLES = {
   developer: 'DEVELOPER',
@@ -58,6 +62,9 @@ export function seesMoneyRole(role: MaybeRole): boolean {
 export function isTenantRole(role: MaybeRole): boolean {
   return role === ROLES.owner || role === ROLES.superAdmin || role === ROLES.admin
 }
+
+/** The menu footer of a SuperAdmin that is also the platform's partner. */
+export const ALSO_PARTNER_LABEL = 'SuperAdmin · Socio'
 
 /** How the panel names a role (menu footer, user lists). */
 export function roleLabel(role: MaybeRole): string {

@@ -969,9 +969,21 @@ export function FacturacionView() {
   return isOwner ? <NetworkUsageView variant="billing" /> : <PrincipalBillingView />
 }
 
-/** The platform's billing (the Developer, and its partner without the real costs), or a principal's plans and consumption (SuperAdmin, Admin). */
-function PrincipalBillingView() {
-  const { isDeveloper, seesMoney, canManageOrg, isAdmin, isLoading: roleLoading } = useRole()
+/**
+ * The platform's billing at an address of its own, for a SuperAdmin that is also the partner: `/admin/facturacion` is
+ * its organization's. The shell keeps everybody else out of it, and the API answers them 403.
+ */
+export function PlatformBillingView() {
+  return <PrincipalBillingView platform />
+}
+
+/**
+ * The platform's billing (the Developer, and its partner without the real costs), or a principal's plans and consumption
+ * (SuperAdmin, Admin). `platform` shows the first to whoever has both.
+ */
+function PrincipalBillingView({ platform = false }: { platform?: boolean }) {
+  const { isDeveloper, seesMoney: moneyRole, canManageOrg, isAdmin, isLoading: roleLoading } = useRole()
+  const seesMoney = moneyRole || platform
   // `?tab=` (the assistant's links) or the role's first tab.
   const [tab, setTab] = useUrlTab<BillingTab | 'auto'>(
     ['consumo', 'administradores', 'planes', 'costos', 'tablero', 'liquidacion', 'proyeccion'],
@@ -1000,7 +1012,7 @@ function PrincipalBillingView() {
   return (
     <PageContainer>
       <PageHeader
-        title="Facturación"
+        title={platform ? 'Facturación de la plataforma' : 'Facturación'}
         icon={Receipt}
         description={
           isDeveloper

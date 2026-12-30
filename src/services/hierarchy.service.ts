@@ -106,8 +106,8 @@ export const hierarchyService = {
     }),
 
   /**
-   * With `includeReadOnly`, an Owner also gets read-only rows (`readOnly: true`): Lumarsoft's accounts and the Owners of
-   * its zones.
+   * With `includeReadOnly`, also the read-only rows (`readOnly: true`): for an Owner, Lumarsoft's accounts and the Owners
+   * of its zones; for it and a SuperAdmin, the platform's partner working inside their organization.
    */
   users: (token: string, query: NetworkUsersQuery = {}): Promise<NetworkUserRow[]> =>
     apiRequest<NetworkUserRow[]>(`/hierarchy/users${queryString({ ...query })}`, { token }),
