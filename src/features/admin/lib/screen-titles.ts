@@ -4,7 +4,6 @@ import { CAMPAIGN_PAGES, campaignHref } from './campaign-pages'
 const TITLES = {
   '/admin': 'Inicio',
   '/admin/metricas': 'Métricas',
-  '/admin/balance': 'Balance mensual',
   '/admin/novedades': 'Asuntos pendientes',
   '/admin/tareas': 'Tareas',
   '/admin/solicitudes': 'Solicitudes de cotización',

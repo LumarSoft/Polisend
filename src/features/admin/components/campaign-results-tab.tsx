@@ -215,7 +215,7 @@ export function CampaignResultsTab({ campaign }: { campaign: Campaign }) {
           aria-label="Período"
           className="w-full sm:w-48"
         />
-        <ScopeFilter value={scope} onChange={setScope} className="sm:w-64" numbersOnly={isOwner} />
+        <ScopeFilter value={scope} onChange={setScope} className="sm:w-72" numbersOnly={isOwner} />
         <Select
           value={assignedToId === null ? EVERYONE : String(assignedToId)}
           onChange={value => setFilters({ assignedToId: !value || value === EVERYONE ? null : Number(value) })}

@@ -1,5 +1,4 @@
 import type { CampaignCandidatesQuery, CampaignKind, CampaignResultsQuery } from '@/types/api/campaigns'
-import type { BalanceQuery } from '@/types/api/balance'
 import type { ProjectionQuery } from '@/types/api/billing'
 import type { AdminClientsQuery } from '@/types/api/clients'
 import type { CobranzasQuery } from '@/types/api/cobranzas'
@@ -41,7 +40,6 @@ export const QUERY_KEYS = {
   },
   admin: {
     dashboard: ['admin', 'dashboard'] as const,
-    balance: (params: BalanceQuery) => ['admin', 'balance', params] as const,
     profile: ['admin', 'profile'] as const,
     /** An Owner's own principal as /users/me describes it, whatever principal it has chosen. */
     homeProfile: ['admin', 'profile', 'home'] as const,

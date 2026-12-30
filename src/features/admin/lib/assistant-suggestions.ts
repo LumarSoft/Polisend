@@ -95,7 +95,7 @@ const BY_SCREEN: Array<[string, AssistantSuggestion[]]> = [
   ['/admin/novedades', [{ label: 'Resumime los asuntos por atender', icon: Inbox }, TASK, PENDING, CLIENT]],
   ['/admin/asegurados', [CLIENT, EXPIRING, { label: '¿Quiénes tienen cuotas vencidas?', icon: Wallet }, TASK]],
   [
-    '/admin/balance',
+    '/admin/metricas',
     [RENEWALS, TREND, { label: '¿Cuántas pólizas nuevas entraron el mes pasado?', icon: BarChart3 }, RANKING],
   ],
 ]

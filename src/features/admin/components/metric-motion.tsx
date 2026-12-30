@@ -1,41 +1,74 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useRef, type ReactNode } from 'react'
+import { useInView, useReducedMotion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useCountUp } from '../hooks/use-count-up'
-import type { ChangeTone } from '../lib/balance-format'
-import type { MetricChange } from '../lib/metrics-format'
+import type { ChangeTone, MetricChange } from '../lib/metrics-format'
 
-const EASE = [0.16, 1, 0.3, 1] as const
+/*
+ * How the numbers of Métricas move. The boxes never do: what is inside them counts, grows or draws itself, once, when
+ * it is reached.
+ *
+ * All of it is a CSS transition from a state that is kept (`useSeen`) and not Framer's `initial`/`whileInView`: Next
+ * keeps a screen mounted when somebody leaves it (`cacheComponents`), and on the way back Framer played every entrance
+ * again, lines and bars from zero under numbers that were already there.
+ */
 
-/** A number that counts up to its value, written by `format` at every step. */
-export function CountUp({ value, format }: { value: number; format: (value: number) => string }) {
-  const shown = useCountUp(value)
-  return <>{format(shown)}</>
+export const EASE = [0.16, 1, 0.3, 1] as const
+const EASE_CLASS = 'ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none'
+
+/** True from the first time the element is on screen, for good. */
+export function useSeen<T extends Element>() {
+  const ref = useRef<T>(null)
+  const seen = useInView(ref, { once: true, margin: '0px 0px -40px 0px' })
+  return { ref, seen }
 }
 
-/** A block that rises into place; `index` staggers the blocks of a row. */
-export function Reveal({
-  index = 0,
-  className,
-  children,
-}: {
-  index?: number
-  className?: string
-  children: ReactNode
-}) {
+/** A number that counts up to its value once it is on screen, written by `format` at every step. */
+export function CountUp({ value, format }: { value: number; format: (value: number) => string }) {
+  const { ref, seen } = useSeen<HTMLSpanElement>()
   const reduced = useReducedMotion()
+  const shown = useCountUp(seen || reduced ? value : 0)
   return (
-    <motion.div
-      className={className}
-      initial={reduced ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: EASE, delay: index * 0.06 }}
+    <span className="inline-grid tabular-nums">
+      {/* Holds the room of the final number: what is next to it would move with every new digit. */}
+      <span aria-hidden className="invisible col-start-1 row-start-1">
+        {format(value)}
+      </span>
+      <span ref={ref} aria-hidden className="col-start-1 row-start-1">
+        {format(shown)}
+      </span>
+      {/* A screen reader gets the number, never a step of the count. */}
+      <span className="sr-only">{format(value)}</span>
+    </span>
+  )
+}
+
+/** A bar that grows from its start to `share` percent of its track. The number it draws is always written next to it. */
+export function GrowBar({ share, index = 0, className }: { share: number; index?: number; className?: string }) {
+  const { ref, seen } = useSeen<HTMLSpanElement>()
+  return (
+    <span
+      ref={ref}
+      aria-hidden
+      className={cn('block h-full transition-[width] duration-[800ms]', EASE_CLASS, className)}
+      style={{ width: seen ? `${share}%` : 0, transitionDelay: `${100 + index * 80}ms` }}
+    />
+  )
+}
+
+/** Something that arrives after what is around it (its room is already there). A new `key` fades the new content in. */
+export function FadeIn({ className, children }: { className?: string; children: ReactNode }) {
+  const { ref, seen } = useSeen<HTMLSpanElement>()
+  return (
+    <span
+      ref={ref}
+      className={cn('transition-opacity duration-300', EASE_CLASS, seen ? 'opacity-100' : 'opacity-0', className)}
     >
       {children}
-    </motion.div>
+    </span>
   )
 }
 
@@ -76,48 +109,55 @@ const PAD = 3
 const HIDDEN = 'inset(-4px 100% -4px -4px)'
 const SHOWN = 'inset(-4px -4px -4px -4px)'
 
-/**
- * A number's last days as a line that draws itself, over a soft fill. Decoration: the change it shows is said next to
- * it in words. It is uncovered from left to right and not drawn with `pathLength`: with a non-scaling stroke the dashes
- * are measured on the screen and not on the path, and the line came out cut in any card wider than the drawing.
- */
-export function Sparkline({ points, tone, className }: { points: number[]; tone: ChangeTone; className?: string }) {
-  const reduced = useReducedMotion()
-  if (points.length < 2) return null
+function sparklinePath(points: number[]): string {
   const min = Math.min(...points)
   const span = Math.max(...points) - min
   const step = WIDTH / (points.length - 1)
   // A flat series sits in the middle instead of on the floor.
   const y = (value: number) => (span === 0 ? HEIGHT / 2 : HEIGHT - PAD - ((value - min) / span) * (HEIGHT - PAD * 2))
-  const line = points
-    .map((value, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)},${y(value).toFixed(2)}`)
-    .join(' ')
+  return points.map((value, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)},${y(value).toFixed(2)}`).join(' ')
+}
+
+/**
+ * A number's last days as a line that draws itself, over a soft fill. Decoration: the change it shows is said next to
+ * it in words. The history comes in an answer of its own, later than the number: until then the room is already taken,
+ * so the card does not grow when it arrives.
+ *
+ * It is uncovered from left to right and not drawn with a dash: with a non-scaling stroke the dashes are measured on
+ * the screen and not on the path, and the line came out cut in any card wider than the drawing.
+ */
+export function Sparkline({ points, tone, className }: { points?: number[]; tone: ChangeTone; className?: string }) {
   return (
-    <motion.svg
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-      preserveAspectRatio="none"
-      aria-hidden
-      className={cn('block h-9 w-full overflow-visible', LINE_TONES[tone], className)}
-      initial={reduced ? false : { clipPath: HIDDEN }}
-      animate={{ clipPath: SHOWN }}
-      transition={{ duration: 0.9, ease: EASE, delay: 0.15 }}
+    <div aria-hidden className={cn('h-9 w-full', className)}>
+      {points && points.length > 1 ? <SparklineDrawing line={sparklinePath(points)} tone={tone} /> : null}
+    </div>
+  )
+}
+
+function SparklineDrawing({ line, tone }: { line: string; tone: ChangeTone }) {
+  const { ref, seen } = useSeen<HTMLDivElement>()
+  return (
+    <div
+      ref={ref}
+      className={cn('h-full transition-[clip-path] duration-[900ms]', EASE_CLASS)}
+      style={{ clipPath: seen ? SHOWN : HIDDEN }}
     >
-      <motion.path
-        d={`${line} L${WIDTH},${HEIGHT} L0,${HEIGHT} Z`}
-        fill="currentColor"
-        initial={reduced ? false : { opacity: 0 }}
-        animate={{ opacity: 0.1 }}
-        transition={{ duration: 0.6, delay: 0.5 }}
-      />
-      <path
-        d={line}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={1.75}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </motion.svg>
+      <svg
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        preserveAspectRatio="none"
+        className={cn('block size-full overflow-visible', LINE_TONES[tone])}
+      >
+        <path d={`${line} L${WIDTH},${HEIGHT} L0,${HEIGHT} Z`} fill="currentColor" opacity={0.1} />
+        <path
+          d={line}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={1.75}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      </svg>
+    </div>
   )
 }

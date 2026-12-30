@@ -29,6 +29,11 @@ on an old version of the panel after a deploy. The panel does not work without a
 - Ask for the permission inside the tap and before anything else that waits (`askPermission`): an iPhone refuses it
   otherwise, and after a "no" only the phone's settings turn it back on.
 - Every push has to show something. Safari takes the permission away from an app that receives one and stays quiet.
+- One about something already on screen takes its place, by hand in `sw.js`: with the browser's own `tag` a Mac changes the
+  old one without a sound nor a banner, and nobody sees the new one.
+- On a computer nothing has to be installed, only the browser open. The icon is the system's choice: the browser's from a
+  tab, Polisend's from the installed panel (on a Mac since Chrome 152, which then asks for macOS's own permission:
+  https://developer.chrome.com/blog/notification-attribution-macos).
 - A notice never carries what the client wrote, nor a DNI or a plate: it shows on a locked phone.
 - A tap with the panel open goes to the screen without reloading (`usePushNotices`), so nothing half written is lost.
 - Signing out turns them off in that device (`forgetPushDevice`). With no VAPID keys in the API, the card does not show.

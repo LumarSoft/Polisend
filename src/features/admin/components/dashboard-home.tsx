@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { ShieldAlert } from 'lucide-react'
-import { Button, Group, SimpleGrid, Skeleton, Text } from '@mantine/core'
+import { Button, Group, Skeleton, Text } from '@mantine/core'
 import { useDashboard, useDashboardPulse, useZoneDashboard } from '../hooks/use-dashboard'
 import { useActingPrincipal } from '../context/acting-principal-context'
 import { SectionScopeFilter } from './section-scope-filter'
@@ -14,38 +14,32 @@ import { useRole } from '../hooks/use-role'
 import { AskAssistantButton } from './assistant-launcher'
 import { OverinsuranceModal } from './overinsurance-modal'
 import { Crossfade, listState } from './crossfade'
-import { DashboardCharts } from './dashboard-charts'
-import { MetricsActivity } from './metrics-activity'
-import { MetricsHeadline } from './metrics-headline'
+import { MetricsMonthly } from './metrics-monthly'
+import { MetricsPeriod } from './metrics-period'
+import { MetricsRenewals } from './metrics-renewals'
+import { MetricsToday, MetricsTodaySkeleton } from './metrics-today'
 import { PageContainer, PageHeader, PanelState } from './panel-ui'
 
-function DashboardSkeleton() {
+/** The screen before its numbers: the same parts in the same place, so nothing moves when they come in. */
+function DashboardSkeleton({ amounts, period }: { amounts: boolean; period: boolean }) {
   return (
     <>
-      <SimpleGrid cols={{ base: 1, sm: 2, xl: 4 }} spacing="sm">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} h={156} radius="md" />
-        ))}
-      </SimpleGrid>
-      <Skeleton h={130} radius="md" mt="lg" />
-      <Skeleton h={300} radius="md" mt="lg" />
-      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" mt="md">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} h={230} radius="md" />
-        ))}
-      </SimpleGrid>
+      <MetricsTodaySkeleton amounts={amounts} trends={period} />
+      {period ? <MetricsPeriod isLoading isError={false} /> : null}
+      <Skeleton h={300} radius="md" mt="xl" />
     </>
   )
 }
 
 /**
- * The office's numbers. Its own screen, Métricas (`metrics`), since Inicio became the assistant (8/12/2026); still
- * Inicio where there is no assistant.
+ * The office's numbers, from now backwards and then ahead: today, the last 30 days, what ends in the next months and
+ * month by month (what was «Balance mensual» until 28/12/2026; SuperAdmin and Owner only). Its own screen, Métricas
+ * (`metrics`), since Inicio became the assistant (8/12/2026); still Inicio, without the months, where there is none.
  */
 export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
   // Opens on the office line for a SuperAdmin; see useScopeFilterState.
   const [scope, setScope] = useScopeFilterState()
-  const { isOwner } = useRole()
+  const { isOwner, canManageOrg } = useRole()
   const acting = useActingPrincipal()
   // An Owner with a zone and «Todos»: the whole zone added up instead of one principal.
   const zoneId = isOwner && !acting.hasPrincipal && typeof acting.zone?.key === 'number' ? acting.zone.key : null
@@ -60,8 +54,8 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
         title={metrics ? 'Métricas' : 'Hola de nuevo'}
         description={
           isOwner
-            ? `Cuánto se usa el panel en ${zoneId !== null ? 'toda la zona' : 'este principal'}: asegurados, solicitudes, el bot y siniestros. Solo cantidades.`
-            : 'Cómo está tu operación hoy, cómo cambió en los últimos 30 días y dónde conviene actuar. Cada número lleva a su lista.'
+            ? `Cómo está ${zoneId !== null ? 'toda la zona' : 'este principal'}: pólizas, renovaciones, solicitudes y siniestros. Solo cantidades.`
+            : 'Cómo está la oficina hoy, qué pasó en los últimos 30 días y qué viene.'
         }
         actions={<SectionScopeFilter value={scope} onChange={setScope} allowZoneTotal={isOwner} />}
       >
@@ -81,7 +75,7 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
           <PlanLimitAlerts />
 
           <Crossfade swapKey={listState({ isLoading, isError })} className="mt-6">
-            {isLoading ? <DashboardSkeleton /> : null}
+            {isLoading ? <DashboardSkeleton amounts={!isOwner} period /> : null}
 
             {isError ? (
               <PanelState
@@ -95,9 +89,10 @@ export function DashboardHome({ metrics = false }: { metrics?: boolean }) {
 
             {data ? (
               <>
-                <MetricsHeadline data={data} pulse={pulse.data} amounts={!isOwner} />
-                <MetricsActivity pulse={pulse.data} isLoading={pulse.isLoading} isError={pulse.isError} />
-                <DashboardCharts data={data} amounts={!isOwner} />
+                <MetricsToday data={data} pulse={pulse.data} amounts={!isOwner} trends />
+                <MetricsPeriod pulse={pulse.data} isLoading={pulse.isLoading} isError={pulse.isError} />
+                <MetricsRenewals data={data} amounts={!isOwner} />
+                {metrics && canManageOrg ? <MetricsMonthly scope={scope} enabled={tenant} /> : null}
               </>
             ) : null}
           </Crossfade>
@@ -122,7 +117,7 @@ function ZoneTotal({
   return (
     <Crossfade swapKey={listState({ isLoading, isError: isError || (!isLoading && !data) })} className="mt-6">
       {isLoading ? (
-        <DashboardSkeleton />
+        <DashboardSkeleton amounts={false} period={false} />
       ) : isError || !data ? (
         <PanelState kind="error" title="No pudimos sumar la zona" onRetry={() => refetch()} />
       ) : (
@@ -147,8 +142,8 @@ function ZoneTotal({
             zoneId={zoneId}
             zoneName={zoneName}
           />
-          <MetricsHeadline data={data} amounts={false} />
-          <DashboardCharts data={data} amounts={false} />
+          <MetricsToday data={data} amounts={false} />
+          <MetricsRenewals data={data} amounts={false} />
         </>
       )}
     </Crossfade>

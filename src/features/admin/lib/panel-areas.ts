@@ -37,7 +37,7 @@ export const OWNER_NETWORK_PATHS = [
 
 /**
  * Screens of an office's day an Owner does not use (18/11/2026): the menu leaves them out and a pasted URL goes back to
- * Inicio. The Owner keeps Inicio, Asegurados, Cobranzas and Balance mensual of the acting principal; Tareas is the
+ * Inicio. The Owner keeps Inicio, Métricas, Asegurados and Cobranzas of the acting principal; Tareas is the
  * office's own work (Lucas, 18/11).
  */
 export const OWNER_HIDDEN_PATHS = [
@@ -61,7 +61,6 @@ export const SCREENS_WITH_NETWORK_FILTER: readonly string[] = [
   // Inicio ('/admin') is not listed: matchesPath would take every path below it. The shell's guard covers it.
   '/admin/metricas',
   '/admin/cobranzas',
-  '/admin/balance',
   '/admin/inbox',
   '/admin/novedades',
   '/admin/siniestros',
