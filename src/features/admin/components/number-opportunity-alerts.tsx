@@ -1,17 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { BellRing, Lock, Plus, X } from 'lucide-react'
+import { Lock, X } from 'lucide-react'
 import { toast } from 'sonner'
-import { ActionIcon, Alert, Button, Group, Select, Switch, Text, TextInput } from '@mantine/core'
+import { ActionIcon, Alert, Button, Group, Select, Switch, Text } from '@mantine/core'
 import { ApiError } from '@/lib/api-client'
 import type { NumberAssistant, OpportunityAlerts } from '@/types/api/phone-numbers'
 import { useUpdateNumberAssistant } from '../hooks/use-number-assistant'
 import { usePlanFeature } from '../hooks/use-billing'
 
-const MAX_PHONES = 3
-
 interface Draft {
+  /** The mobiles loaded when these alerts went only by WhatsApp: they can be removed, no new ones added. */
   phones: string[]
   onCoverageChosen: boolean
   onQuoteIdle: boolean
@@ -19,7 +18,7 @@ interface Draft {
 }
 
 const toDraft = (alerts: OpportunityAlerts | null | undefined): Draft => ({
-  phones: alerts?.phones.length ? alerts.phones.map(p => p.phone) : [''],
+  phones: alerts?.phones.map(p => p.phone) ?? [],
   onCoverageChosen: alerts?.onCoverageChosen ?? true,
   onQuoteIdle: alerts?.onQuoteIdle ?? true,
   outsideHours: alerts?.outsideHours ?? 'on_open',
@@ -28,8 +27,9 @@ const toDraft = (alerts: OpportunityAlerts | null | undefined): Draft => ({
 const sameDraft = (a: Draft, b: Draft): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /**
- * Whom this number tells, on their own WhatsApp, when one of its chats is worth a sale: a customer chose a coverage,
- * or quoted and nobody followed. It saves on its own, apart from the rest of the number's form.
+ * What this number mails its office when one of its chats is worth a sale: a customer quoted and nobody followed, or a
+ * request still has no answer. The request itself is already mailed as a matter (Asuntos pendientes). It saves on its
+ * own, apart from the rest of the number's form.
  */
 export function NumberOpportunityAlerts({ assistant, canEdit }: { assistant: NumberAssistant; canEdit: boolean }) {
   const update = useUpdateNumberAssistant(assistant.id)
@@ -37,16 +37,17 @@ export function NumberOpportunityAlerts({ assistant, canEdit }: { assistant: Num
   const saved = toDraft(assistant.own.opportunityAlerts)
   const [draft, setDraft] = useState<Draft>(saved)
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft(d => ({ ...d, [key]: value }))
-  const typed = draft.phones.map(p => p.trim()).filter(Boolean)
+  // Where there are mobiles, their WhatsApp also tells of a coverage as soon as it is chosen.
+  const byWhatsApp = saved.phones.length > 0
   const locked = !canEdit || !plan.included
 
   const save = () =>
     update.mutate(
-      { opportunityAlerts: typed.length ? { ...draft, phones: typed } : null },
+      { opportunityAlerts: draft },
       {
         onSuccess: next => {
           setDraft(toDraft(next.own.opportunityAlerts))
-          toast.success(typed.length ? 'Avisos guardados' : 'Este número ya no avisa a nadie')
+          toast.success('Avisos guardados')
         },
         onError: error =>
           toast.error(
@@ -64,9 +65,9 @@ export function NumberOpportunityAlerts({ assistant, canEdit }: { assistant: Num
           Avisos de oportunidades
         </Text>
         <Text size="xs" c="dimmed" mt={2}>
-          Cuando alguien elige una cobertura, o cotiza y nadie lo sigue, este número le avisa por WhatsApp a quien
-          cargues acá, con el nombre y el celular del cliente. No hace falta responder el aviso: se le contesta al
-          cliente desde el panel o desde el WhatsApp de la oficina.
+          Llegan por mail a las cuentas de los Admin de este número; los de la casa central, también al SuperAdmin. El
+          mail trae el enlace al chat y no gasta mensajes del plan. Las solicitudes nuevas ya llegan por mail con los
+          asuntos pendientes.
         </Text>
       </div>
 
@@ -82,62 +83,43 @@ export function NumberOpportunityAlerts({ assistant, canEdit }: { assistant: Num
         </Alert>
       )}
 
-      <div className="flex flex-col gap-2">
-        {draft.phones.map((phone, index) => (
-          <Group key={index} gap={6} wrap="nowrap">
-            <TextInput
-              className="flex-1"
-              aria-label={`Celular ${index + 1} a avisar`}
-              placeholder="341 555-0101"
-              maxLength={30}
-              inputMode="tel"
-              leftSection={<BellRing className="size-4" />}
-              disabled={locked}
-              value={phone}
-              onChange={e =>
-                set(
-                  'phones',
-                  draft.phones.map((p, i) => (i === index ? e.target.value : p)),
-                )
-              }
-            />
-            {draft.phones.length > 1 && (
+      {byWhatsApp && (
+        <div className="flex flex-col gap-1">
+          <Text size="xs" c="dimmed">
+            {draft.phones.length
+              ? 'Además, este número avisa por WhatsApp a estos celulares. Si quitás uno, no se puede volver a cargar.'
+              : 'Al guardar, este número deja de avisar por WhatsApp y sigue avisando por mail.'}
+          </Text>
+          {draft.phones.map(phone => (
+            <Group key={phone} gap={6} wrap="nowrap">
+              <Text size="sm">{phone}</Text>
               <ActionIcon
                 variant="subtle"
                 color="gray"
-                aria-label={`Quitar el celular ${index + 1}`}
+                aria-label={`Quitar el celular ${phone}`}
                 disabled={locked}
                 onClick={() =>
                   set(
                     'phones',
-                    draft.phones.filter((_, i) => i !== index),
+                    draft.phones.filter(p => p !== phone),
                   )
                 }
               >
                 <X className="size-4" />
               </ActionIcon>
-            )}
-          </Group>
-        ))}
-        {draft.phones.length < MAX_PHONES && (
-          <Button
-            type="button"
-            variant="subtle"
-            size="compact-xs"
-            className="self-start"
-            leftSection={<Plus className="size-3.5" />}
-            disabled={locked}
-            onClick={() => set('phones', [...draft.phones, ''])}
-          >
-            Agregar otro celular
-          </Button>
-        )}
-      </div>
+            </Group>
+          ))}
+        </div>
+      )}
 
       <Switch
         size="sm"
-        label="Avisar cuando un cliente elige una cobertura o pide que lo contacten"
-        description="Y otra vez si pasan dos horas de atención sin que nadie le responda."
+        label="Avisar cuando un pedido de contacto sigue sin respuesta"
+        description={
+          byWhatsApp
+            ? 'A las dos horas de atención sin que nadie le escriba. A los celulares, también apenas llega el pedido.'
+            : 'Una sola vez, a las dos horas de atención sin que nadie de la oficina le escriba.'
+        }
         disabled={locked}
         checked={draft.onCoverageChosen}
         onChange={e => set('onCoverageChosen', e.currentTarget.checked)}
@@ -155,7 +137,7 @@ export function NumberOpportunityAlerts({ assistant, canEdit }: { assistant: Num
         allowDeselect={false}
         disabled={locked}
         data={[
-          { value: 'on_open', label: 'Guardarlos y avisar al abrir' },
+          { value: 'on_open', label: 'Guardarlos y avisar todo junto al abrir' },
           { value: 'now', label: 'Avisar en el momento' },
         ]}
         value={draft.outsideHours}
@@ -173,11 +155,6 @@ export function NumberOpportunityAlerts({ assistant, canEdit }: { assistant: Num
         >
           Guardar avisos
         </Button>
-        {!typed.length && assistant.own.opportunityAlerts && (
-          <Text size="xs" c="dimmed">
-            Sin celulares, este número deja de avisar.
-          </Text>
-        )}
       </Group>
     </section>
   )
