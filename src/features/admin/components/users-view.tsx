@@ -197,9 +197,10 @@ function UsersScreen() {
   const linkedNew = useAddressParams().get(USERS_NEW_PARAM) === USERS_NEW_SUPERADMIN
 
   const filtered = filter.zoneKey !== null || filter.principalId !== null || filter.producerCodeId !== null
-  // An Owner's read-only rows (Lumarsoft, the other Owners of its zones) have no principal, zone, codes or managed
-  // role: they show only with no filter but the search, and only then does the panel ask the API for them.
-  const withReadOnly = isOwner && showReadOnly && !filtered && !role
+  // The read-only rows (for an Owner, Lumarsoft and the other Owners of its zones; for a SuperAdmin, the platform's
+  // partner working inside its organization) have no principal, zone, codes or managed role: they show only with no
+  // filter but the search, and only then does the panel ask the API for them.
+  const withReadOnly = (isSuperAdmin || (isOwner && showReadOnly)) && !filtered && !role
 
   const { data: principals = [] } = useHierarchyPrincipals()
   const query: NetworkUsersQuery = {

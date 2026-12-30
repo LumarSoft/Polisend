@@ -15,6 +15,7 @@ const TITLES = {
   '/admin/usuarios': 'Usuarios',
   '/admin/numeros': 'Números',
   '/admin/facturacion': 'Facturación',
+  '/admin/plataforma': 'Facturación de la plataforma',
   '/admin/funciones': 'Funciones por plan',
   '/admin/plantillas': 'Plantillas',
   '/admin/organizaciones': 'Organizaciones',

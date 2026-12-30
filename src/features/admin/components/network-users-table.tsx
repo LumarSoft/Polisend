@@ -120,7 +120,7 @@ function UserCell({ user, isSelf = false }: { user: NetworkUser | ReadOnlyNetwor
 }
 
 /**
- * A row nobody may edit: the API's `label` as its role ("Lumarsoft · Developer", "Owner · <shared zones>"), "—" where a
+ * A row nobody may edit: the API's `label` as its role ("Lumarsoft · Developer", "Owner · <shared zones>", …), "—" where a
  * managed account has a principal, a zone or codes, and no menu.
  */
 function ReadOnlyRow({ user }: { user: ReadOnlyNetworkUser }) {
@@ -171,8 +171,8 @@ function StateRow({ columns, children }: { columns: number; children: ReactNode 
 }
 
 /**
- * The SuperAdmins and Admins of every principal the caller reaches (plan §6.3); for an Owner, then, the read-only rows
- * of Lumarsoft and of the other Owners of its zones.
+ * The SuperAdmins and Admins of every principal the caller reaches (plan §6.3); then the read-only rows: for an Owner,
+ * Lumarsoft and the other Owners of its zones; for a SuperAdmin too, the platform's partner working in its organization.
  */
 export function NetworkUsersTable({
   users,

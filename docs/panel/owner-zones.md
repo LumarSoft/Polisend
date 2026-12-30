@@ -13,11 +13,19 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 | `ADMIN` | Works some codes of one principal | Unchanged. |
 | `NICO` | Lumar's commercial partner | Facturación (Tablero, Liquidación, Planes), read-only, Ayuda › Soporte, where it answers the offices, and Mi cuenta. Sees money. |
 
+- The partner's account may also work inside one organization (30/12). `/users/me` then answers `role: SUPERADMIN` with
+  `platformPartner: true`, so every screen treats it as a SuperAdmin of that organization with nothing to do for it, and
+  `useRole().isAlsoPartner` adds the platform's part: the menu's second block, «Plataforma» (`PLATFORM_NAV`:
+  Facturación with Tablero, Liquidación and Planes, and Soporte). It has no «Soporte» button in the top bar, because it
+  answers the cases (`attendsSupport`). The footer names it `SuperAdmin · Socio`. Its organization sees it by its name,
+  and in Usuarios read-only.
 - No role literal outside `lib/roles.ts` and `src/types/api/`. An ESLint rule enforces it. Use `useRole()`
-  (`isDeveloper`, `isPartner`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`, `seesMoney`) or `ROLES`.
+  (`isDeveloper`, `isPartner`, `isAlsoPartner`, `attendsSupport`, `isOwner`, `isSuperAdmin`, `isAdmin`, `canManageOrg`,
+  `seesMoney`) or `ROLES`.
 - Labels: `Lumarsoft · Developer`, `Nico · Socio`, `Owner`, `SuperAdmin`, `Admin` (`roleLabel`).
 - Money (`USD`, price, cost, margin, profit, budget) renders only when `seesMoney` is true, that is, for the
-  Developer and its partner. A button that changes something in Facturación, and
+  Developer and its partner. For `isAlsoPartner` it is false: amounts are only in `/admin/plataforma`, and its
+  organization's Facturación is the SuperAdmin's. A button that changes something in Facturación, and
   «Costos reales» or «Proyección», need `isDeveloper`: the API answers 403 to the partner. The Owner, SuperAdmin and Admin see plans and consumption in tokens (see «Tokens» below).
 
 ## Acting principal (Owner)
@@ -61,12 +69,13 @@ folder above; the API contract is `docs/handoff/owner-zones-step3/contract-final
 | `/admin/owners` | Developer | Owners y zonas: Owners with their zones and «2 pasos» badge; zones, plus a «Sin zona» row. |
 | `/admin/cuenta` | Every role | Mi cuenta, with «Verificación en dos pasos». The only Configuración screen of the Developer. |
 | `/admin/soporte` | Developer, partner | Soporte: the offices' cases, answered live (`docs/panel/support-chat.md`). An office goes back to Inicio. |
+| `/admin/plataforma` | The partner that works inside an organization | The platform's Facturación (Tablero, Liquidación, Planes), the same view the partner has at `/admin/facturacion`, which here is its organization's. Everybody else goes back to their home. |
 | `/admin/activar` | Public | Choose a password from a mailed link. Outside `(panel)`. |
 | `/admin/recuperar` | Public | «¿Olvidaste tu contraseña?»: a 6-digit code by e-mail, then a new password. Outside `(panel)`. |
 
 - `DEVELOPER_PATHS` (`lib/panel-areas.ts`) is the Developer's whole panel. Any other path, a pasted cartera URL
   included, goes back to Organizaciones, and no tenant request fires. `PARTNER_PATHS` is the partner's, back to
-  Facturación.
+  Facturación. `PLATFORM_ONLY_PATHS` are the platform's screens closed to every office but `isAlsoPartner`.
 
 ## What changed for each role
 
@@ -206,11 +215,12 @@ Plan: `docs/PLAN-TOKENS-Y-RECUPERACION.md` in the `john/` folder above (§1 deci
   «Reenviar código» unlocks after 60 s. Success leaves the e-mail for the login form (tab storage, never the URL). No
   retries; the e-mail and the code live only in memory.
 
-### Usuarios (Owner)
+### Usuarios: read-only rows (Owner, SuperAdmin)
 
-- `GET /hierarchy/users?includeReadOnly=true` adds, for an Owner only, rows with `readOnly: true` (role `DEVELOPER` or
-  `OWNER`, no principal, zone or codes, `twoFactorEnabled: null`); the panel asks for them only in an Owner's session
-  and only when it shows them. The Rol column shows the API's `label` («Lumarsoft · Developer», «Owner · <shared
+- `GET /hierarchy/users?includeReadOnly=true` adds rows with `readOnly: true` (no principal, zone or codes,
+  `twoFactorEnabled: null`): for an Owner, role `DEVELOPER` or `OWNER`; for an Owner and a SuperAdmin, the platform's
+  partner working inside one of their organizations (role `SUPERADMIN`, label «Polisend · <organization>»). The panel
+  asks for them only when it shows them: an Owner with its checkbox, a SuperAdmin always. The Rol column shows the API's `label` («Lumarsoft · Developer», «Owner · <shared
   zones>»), or the role's name without one. They render after the managed accounts under «Solo lectura», with «—» in
   those columns, a lock instead of the actions menu, and only when no zone, principal, productor or role filter is on
   (the search still applies). `isManagedUser` / `isReadOnlyUser` (`lib/network-users.ts`) split the list; every form and dialog

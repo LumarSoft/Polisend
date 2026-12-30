@@ -248,12 +248,12 @@ export function worksGroup(
   return user.codes.some(code => (principal.codes.find(c => c.id === code.id)?.groupId ?? null) === groupId)
 }
 
-/** An account the caller manages (every row but the Owner's read-only ones). */
+/** An account the caller manages (every row but the read-only ones). */
 export function isManagedUser(row: NetworkUserRow): row is NetworkUser {
   return row.readOnly !== true
 }
 
-/** A row only an Owner gets, that nobody may edit: Lumarsoft's accounts and the other Owners of its zones. */
+/** A row nobody may edit: Lumarsoft's accounts and the other Owners of an Owner's zones, or the platform's partner. */
 export function isReadOnlyUser(row: NetworkUserRow): row is ReadOnlyNetworkUser {
   return row.readOnly === true
 }

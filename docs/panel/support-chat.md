@@ -13,13 +13,13 @@ another person's panel.
 | Side | Roles | Where |
 |---|---|---|
 | Asks | Owner, SuperAdmin, Admin | «Soporte» in the top bar and over the chat list of Whatsapp, and «Pedir ayuda a soporte» in a chat's menu |
-| Answers | Developer, partner | Ayuda › Soporte, `/admin/soporte` |
+| Answers | Developer, partner | Ayuda › Soporte, `/admin/soporte`; Plataforma › Soporte for a partner that works inside an organization, which asks for no help itself |
 
 - A person sees only their own cases, whatever their role. They read the answers as «Soporte de Polisend»; the platform
   sees who of its own answered.
 - `useSupportChat()` (`context/support-chat-context.tsx`) opens the panel from anywhere: `openHome()`, `openCase(id)`,
   `openConsultation(id)`, `askAbout(share, topic)`. What is being written survives closing it.
-- `/admin/soporte` is in `PLATFORM_ONLY_PATHS`: an office that pastes it goes back to Inicio.
+- `/admin/soporte` is in `PLATFORM_ONLY_PATHS`: an office that pastes it goes back to Inicio (the partner that works inside one does not).
 
 ## The assistant answers first
 

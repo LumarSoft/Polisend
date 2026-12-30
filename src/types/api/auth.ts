@@ -26,7 +26,10 @@ export interface AdminUser {
   email: string
   /** How the office calls this person ("Mili"); null = show the email. */
   name?: string | null
+  /** What the API answers this account as: the partner working inside its organization is its SUPERADMIN. */
   role: AdminRole
+  /** /users/me: this SuperAdmin is also the platform's partner, with the platform's Facturación and Soporte besides. */
+  platformPartner?: boolean
   /** The account's own principal (= `homeProducerId`), always. */
   producerId: number
   // Codes this admin can access (empty for SUPERADMIN = all). Present on /users/me and /users.
