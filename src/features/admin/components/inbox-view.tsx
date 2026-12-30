@@ -99,9 +99,6 @@ export function InboxView() {
   const phone = useIsPhone()
   const selectConversation = (id: number) => (phone ? openChat(id) : setUrlParams({ conversation: String(id) }))
   useBackLayer(phone && selectedId !== null, clearSelection, { ownStep: false })
-  // «Ver chat» of a notice about another chat.
-  const goToChat = useEffectEvent(selectConversation)
-  useEffect(() => onGoToChat(id => goToChat(id)), [])
   const client = useAddressRecord('cliente')
   const [startingChat, setStartingChat] = useState(false)
   const [searchInput, setSearchInput] = useState('')
@@ -123,6 +120,14 @@ export function InboxView() {
     refetch,
   } = useInboxConversations(undefined, search, scope, tenantEnabled)
   const conversations = loaded ?? []
+  // «Ver chat» of a notice about another chat: one the filter or the search leaves out would not open.
+  const goToChat = useEffectEvent((id: number) => {
+    selectConversation(id)
+    if (conversations.some(c => c.id === id)) return
+    setSearchInput('')
+    setScope({})
+  })
+  useEffect(() => onGoToChat(id => goToChat(id)), [])
   // Emptying the whole inbox is the SuperAdmin's (or the Owner's acting in the organization): the API refuses anyone else.
   const { canManageOrg } = useRole()
 

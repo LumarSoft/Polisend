@@ -1,8 +1,13 @@
+import { positiveInt } from './address-params'
+
 const INBOX_PATH = '/admin/inbox'
 
-/** Link to the inbox with a conversation already open (used by Novedades and by notices about a chat). */
+/**
+ * Link to the inbox with a conversation already open (used by Novedades and by notices about a chat). `linea=todas`: a
+ * SuperAdmin's list opens on the office's number, and a chat of another branch is not in it.
+ */
 export function inboxConversationHref(conversationId: number): string {
-  return `${INBOX_PATH}?conversation=${conversationId}`
+  return `${INBOX_PATH}?conversation=${conversationId}&linea=todas`
 }
 
 /** The chat on screen right now: its thread already says what a notice about it would. */
@@ -27,4 +32,12 @@ export function onGoToChat(open: (conversationId: number) => void): () => void {
 export function goToChat(conversationId: number, navigate: (href: string) => void): void {
   if (switchChat) switchChat(conversationId)
   else navigate(inboxConversationHref(conversationId))
+}
+
+/** The screen of a notice that was tapped with the panel open: a chat as `goToChat` does, the rest as any link. */
+export function goToNotice(url: string, navigate: (href: string) => void): void {
+  const { pathname, searchParams } = new URL(url, window.location.origin)
+  const conversationId = pathname === INBOX_PATH ? positiveInt(searchParams.get('conversation')) : null
+  if (conversationId !== null) goToChat(conversationId, navigate)
+  else navigate(url)
 }

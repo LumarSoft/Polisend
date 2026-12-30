@@ -1,6 +1,6 @@
 import { pushService } from '@/services/push.service'
 import { deviceName, isAppleMobile, isInstalledApp } from '@/lib/device'
-import type { PushChoices, SavePushDeviceRequest } from '@/types/api/push'
+import type { PushChoices, PushDevice, SavePushDeviceRequest } from '@/types/api/push'
 
 /** The browser's side of the notices: its permission, its service worker (public/sw.js) and its subscription. */
 
@@ -21,6 +21,20 @@ export const DEFAULT_CHOICES: PushChoices = {
   tasks: true,
   businessHoursOnly: true,
   phoneNumberId: null,
+  numberChosen: false,
+}
+
+/**
+ * The number this device is told about, as the API decides it (null = all of them): the one chosen, if it is still among
+ * the person's (`numbers`), or where they start (`startingId`: a SuperAdmin's office line, null for an Admin).
+ */
+export function numberOfDevice(
+  { phoneNumberId, numberChosen }: PushDevice,
+  numbers: { id: number }[],
+  startingId: number | null,
+): number | null {
+  const stands = phoneNumberId === null || numbers.some(number => number.id === phoneNumberId)
+  return numberChosen && stands ? phoneNumberId : startingId
 }
 
 export function pushSupport(): PushSupport {

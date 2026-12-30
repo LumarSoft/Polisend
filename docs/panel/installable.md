@@ -36,6 +36,13 @@ on an old version of the panel after a deploy. The panel does not work without a
   https://developer.chrome.com/blog/notification-attribution-macos).
 - A notice never carries what the client wrote, nor a DNI or a plate: it shows on a locked phone.
 - A tap with the panel open goes to the screen without reloading (`usePushNotices`), so nothing half written is lost.
+- Each one opens what it is about: a claim, a request or a plan, its screen; a request for an advisor, a cancellation or a
+  Triunfo outage have no record of their own, so the matter opens itself (`matter-sheet.tsx`, `?novedad=<id>`), with the
+  whole text, its state and the way to the chat. The title in Asuntos pendientes does the same (`lib/matter-link.ts`), and
+  so does the link of the mail each office gets. The API writes those links (`matterUrl` in its `src/push/push-content.ts`):
+  the two have to agree.
+- Which number's: until the person chooses one, a SuperAdmin's device rings with the office's number only and an Admin's
+  with all it sees. `numberChosen` tells «nobody chose» from «Todos los que veo», which are both `phoneNumberId: null`.
 - Signing out turns them off in that device (`forgetPushDevice`). With no VAPID keys in the API, the card does not show.
 
 ## On an iPhone

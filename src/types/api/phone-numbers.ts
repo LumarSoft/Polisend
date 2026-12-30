@@ -163,7 +163,7 @@ export interface NumberAssistant {
     motoCoverageSettings?: Record<string, boolean>
     /** Which policy documents this number sends its own way, by code (absent on older APIs). */
     documentSettings?: Record<string, boolean>
-    /** Whom the number tells when a chat is worth a sale; null = nobody (absent on older APIs). */
+    /** What the number tells its office when a chat is worth a sale; null = every alert on (absent on older APIs). */
     opportunityAlerts?: OpportunityAlerts | null
     /** The number's holidays and closures, upcoming or under way (absent on older APIs). */
     closures?: Closure[]
@@ -182,8 +182,9 @@ export interface NumberAssistant {
 }
 
 /**
- * Whom a number tells, on their own WhatsApp, when one of its chats is worth a sale (a coverage chosen, a quote nobody
- * followed). Each mobile comes as the office typed it and as the WhatsApp number it reads as.
+ * What a number tells its office, by mail, when one of its chats is worth a sale (a quote nobody followed, a request
+ * without an answer). `phones` are the mobiles also told by WhatsApp, where there were any: each one as the office typed
+ * it and as the WhatsApp number it reads as.
  */
 export interface OpportunityAlerts {
   phones: Array<{ phone: string; waId: string }>
@@ -207,7 +208,7 @@ export interface UpdateNumberAssistantRequest {
   motoCoverageSettings?: Record<string, boolean> | null
   /** Only the policy documents the number sends its own way; null = all as the organization's. */
   documentSettings?: Record<string, boolean> | null
-  /** Whom the number tells when a chat is worth a sale: the mobiles as typed. null or no phones = nobody. */
+  /** What the number tells its office when a chat is worth a sale; `phones` as typed. null = every alert on, by mail. */
   opportunityAlerts?: {
     phones: string[]
     onCoverageChosen: boolean

@@ -70,6 +70,7 @@ export const QUERY_KEYS = {
       ['admin', 'cobranzas', 'vencidas', 'list', params ?? {}] as const,
     novedades: (params?: NovedadesQuery) => ['admin', 'novedades', 'list', params ?? {}] as const,
     novedadesStats: ['admin', 'novedades', 'stats'] as const,
+    novedad: (id: number) => ['admin', 'novedades', 'detail', id] as const,
     siniestros: (params?: AdminSiniestrosQuery) => ['admin', 'siniestros', 'list', params ?? {}] as const,
     siniestrosStats: ['admin', 'siniestros', 'stats'] as const,
     siniestro: (id: number) => ['admin', 'siniestros', id] as const,

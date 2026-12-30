@@ -4,18 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell, ReceiptText, Search, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Group,
-  Paper,
-  Select,
-  Text,
-  TextInput,
-  ThemeIcon,
-  UnstyledButton,
-} from '@mantine/core'
+import { Button, Checkbox, Group, Paper, Select, Text, TextInput, ThemeIcon, UnstyledButton } from '@mantine/core'
 import { cn } from '@/lib/utils'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import {
@@ -27,7 +16,6 @@ import {
 } from '@/types/api/novedades'
 import { novedadesService } from '@/services/novedades.service'
 import { useAuth } from '../context/auth-context'
-import { formatDate } from '../lib/asegurados-ui'
 import { useNovedades } from '../hooks/use-novedades'
 import { useNovedadesStats } from '../hooks/use-novedades-stats'
 import { useNovedadesActions } from '../hooks/use-novedades-actions'
@@ -41,8 +29,17 @@ import { useTenantQueriesEnabled } from '../hooks/use-tenant-queries'
 import { useRole } from '../hooks/use-role'
 import { SiniestroSheet } from './siniestro-sheet'
 import { AseguradoSheet } from './asegurado-sheet'
-import { BlockedClaimBadge } from './blocked-claim-badge'
-import { inboxConversationHref } from '../lib/open-chat'
+import { matterLink, opensItself } from '../lib/matter-link'
+import {
+  MATTER_CATEGORY_OPTIONS,
+  MATTER_STATUS_OPTIONS,
+  MATTER_WITHOUT_TEXT,
+  MatterBadges,
+  MatterCategorySelect,
+  MatterMoment,
+  MatterStatusSelect,
+} from './matter-fields'
+import { MatterSheet } from './matter-sheet'
 import { Crossfade, listState } from './crossfade'
 import { useRecordPrefetch } from '../hooks/use-record-prefetch'
 import { useShownView } from '../hooks/use-shown-view'
@@ -53,13 +50,11 @@ const categories = Object.keys(MATTER_LABELS) as MatterCategory[]
 
 /** The «all matters» option of the category filter, which the address leaves out. */
 const ALL_CATEGORIES = 'all-categories'
-const CATEGORY_OPTIONS = categories.map(key => ({ value: key, label: MATTER_LABELS[key] }))
-const CATEGORY_FILTER_OPTIONS = [{ value: ALL_CATEGORIES, label: 'Todos los asuntos' }, ...CATEGORY_OPTIONS]
-const STATUS_OPTIONS = Object.entries(MATTER_STATUS_LABELS).map(([value, label]) => ({ value, label }))
+const CATEGORY_FILTER_OPTIONS = [{ value: ALL_CATEGORIES, label: 'Todos los asuntos' }, ...MATTER_CATEGORY_OPTIONS]
 const STATUS_FILTER_OPTIONS = [
   { value: 'actionable', label: 'Por atender' },
   { value: 'all', label: 'Todos los estados' },
-  ...STATUS_OPTIONS,
+  ...MATTER_STATUS_OPTIONS,
 ]
 
 const ADDRESS_FILTERS = {
@@ -81,6 +76,7 @@ export function NovedadesView() {
   const [previousVisit, setPreviousVisit] = useState<string | null>(null)
   const [sinceVisit, setSinceVisit] = useState(false)
   const [{ category, paymentProof, status, page: pageNumber }, setFilters] = useAddressFilters(ADDRESS_FILTERS)
+  const record = useAddressRecord('novedad')
   const claim = useAddressRecord('siniestro')
   const client = useAddressRecord('cliente')
   const [searchInput, setSearchInput] = useState('')
@@ -111,7 +107,7 @@ export function NovedadesView() {
   )
   const { data: stats } = useNovedadesStats(scope, tenantEnabled)
   const shown = useShownView({ category, paymentProof, status, sinceVisit, scope, page: pageNumber }, isPlaceholderData)
-  const { markRead, updateMatter, clearAll } = useNovedadesActions()
+  const { markRead, clearAll } = useNovedadesActions()
   const prefetch = useRecordPrefetch()
 
   useEffect(() => {
@@ -125,17 +121,16 @@ export function NovedadesView() {
       })
   }, [token, tenantEnabled, isOwner])
 
-  const handleOpen = (matter: NovedadItem) => {
+  /** What the matter is about: its record, its chat, the plan. */
+  const goTo = (matter: NovedadItem) => {
     if (!matter.readAt) markRead(matter)
-    // A Triunfo outage has nothing to open: the notice says it all and resolves itself when it ends.
-    if (matter.type === 'triunfo') return
+    // The claim opens right here, over the list.
     if (matter.type === 'siniestro') claim.open(matter.refId)
-    else if (matter.type === 'plan') router.push('/admin/facturacion')
-    else if (matter.type === 'handoff' || matter.type === 'baja_poliza')
-      router.push(inboxConversationHref(matter.refId))
-    else router.push(`/admin/solicitudes?kind=${matter.type === 'lead' ? 'lead' : 'cotizacion'}&id=${matter.refId}`)
+    else router.push(matterLink(matter)?.href ?? '/admin/novedades')
   }
-  /** What `handleOpen` opens, unless it is a chat: reading it would mark it as read. */
+  /** As a notice on a phone or a mail: one without a record of its own opens itself, the text whole and its state. */
+  const handleOpen = (matter: NovedadItem) => (opensItself(matter) ? record.open(matter.id) : goTo(matter))
+  /** What `goTo` opens, unless it is a chat: reading it would mark it as read. */
   const prefetchMatter = ({ type, refId }: NovedadItem) => {
     if (type === 'siniestro') return prefetch.siniestro(refId)
     if (type === 'lead') return prefetch.solicitud('lead', refId)
@@ -263,6 +258,7 @@ export function NovedadesView() {
                         <UnstyledButton
                           onClick={() => handleOpen(matter)}
                           {...prefetchMatter(matter)}
+                          data-help="asunto-abrir"
                           className="text-left text-[14px] font-semibold text-ink hover:text-ember-2"
                         >
                           {!matter.readAt && (
@@ -270,12 +266,7 @@ export function NovedadesView() {
                           )}
                           {matter.title}
                         </UnstyledButton>
-                        {(matter.blockedClaimReason || matter.paymentProofAt) && (
-                          <Group gap={6} mt={6}>
-                            {matter.blockedClaimReason && <BlockedClaimBadge reason={matter.blockedClaimReason} />}
-                            {matter.paymentProofAt && <PaymentProofBadge at={matter.paymentProofAt} />}
-                          </Group>
-                        )}
+                        <MatterBadges matter={matter} />
                         <Text
                           size="sm"
                           c="dimmed"
@@ -284,19 +275,11 @@ export function NovedadesView() {
                           lineClamp={3}
                           className="break-words whitespace-pre-wrap"
                         >
-                          {matter.body ||
-                            'Pidió atención de un asesor. Revisar la conversación para precisar el motivo.'}
+                          {matter.body || MATTER_WITHOUT_TEXT}
                         </Text>
                         <Group gap="sm" mt={8} className="text-[11.5px] text-muted-foreground">
                           <span>
-                            Recibido:{' '}
-                            <span className="font-mono tabular-nums">
-                              {formatDate(matter.createdAt)} ·{' '}
-                              {new Date(matter.createdAt).toLocaleTimeString('es-AR', {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
-                            </span>
+                            Recibido: <MatterMoment at={matter.createdAt} />
                           </span>
                           {matter.client && (
                             <UnstyledButton
@@ -315,37 +298,11 @@ export function NovedadesView() {
                         </Group>
                       </div>
                       <Group gap="xs">
-                        <Select
-                          aria-label={`Categoría de ${matter.title}`}
-                          size="xs"
-                          w={150}
-                          data={CATEGORY_OPTIONS}
-                          allowDeselect={false}
-                          value={matter.category}
-                          onChange={value => value && updateMatter(matter, { category: value as MatterCategory })}
-                        />
-                        <Select
-                          data-help="asunto-estado"
-                          aria-label={`Estado de ${matter.title}`}
-                          size="xs"
-                          w={130}
-                          data={STATUS_OPTIONS}
-                          allowDeselect={false}
-                          value={matter.status}
-                          onChange={value => value && updateMatter(matter, { status: value as MatterStatus })}
-                        />
-                        {matter.type !== 'triunfo' && (
-                          <Button
-                            size="xs"
-                            variant="default"
-                            onClick={() => handleOpen(matter)}
-                            {...prefetchMatter(matter)}
-                          >
-                            {matter.type === 'handoff' || matter.type === 'baja_poliza'
-                              ? 'Ver chat'
-                              : matter.type === 'plan'
-                                ? 'Ver facturación'
-                                : 'Ver detalle'}
+                        <MatterCategorySelect matter={matter} size="xs" w={150} />
+                        <MatterStatusSelect matter={matter} data-help="asunto-estado" size="xs" w={130} />
+                        {matterLink(matter) && (
+                          <Button size="xs" variant="default" onClick={() => goTo(matter)} {...prefetchMatter(matter)}>
+                            {matterLink(matter)?.label}
                           </Button>
                         )}
                       </Group>
@@ -407,6 +364,12 @@ export function NovedadesView() {
           </Button>
         </Group>
       </Modal>
+      {/* An Owner without a principal has nothing to read it from. */}
+      <MatterSheet
+        matterId={tenantEnabled ? record.id : null}
+        known={page?.data.find(matter => matter.id === record.id)}
+        onClose={record.close}
+      />
       <SiniestroSheet siniestroId={claim.id} onClose={claim.close} />
       <AseguradoSheet clientId={client.id} onClose={client.close} />
     </PageContainer>
@@ -463,24 +426,5 @@ function PaymentProofsCard({
         </Text>
       </span>
     </UnstyledButton>
-  )
-}
-
-function PaymentProofBadge({ at }: { at: string }) {
-  const when = new Date(at)
-  return (
-    <Badge
-      title={`Último comprobante: ${formatDate(at)} ${when.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`}
-      variant="light"
-      color="yellow"
-      size="sm"
-      radius="sm"
-      tt="none"
-      fw={500}
-      leftSection={<ReceiptText className="size-3 shrink-0" aria-hidden />}
-      className="shrink-0"
-    >
-      Comprobante de pago · pasarlo a la compañía
-    </Badge>
   )
 }

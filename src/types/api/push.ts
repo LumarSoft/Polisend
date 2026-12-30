@@ -5,8 +5,10 @@ export interface PushChoices {
   tasks: boolean
   /** Quiet while the number is closed; nothing is kept for later. */
   businessHoursOnly: boolean
-  /** Only the matters and chats of this number; null = every number the account sees. */
+  /** Only the matters and chats of this number; null = every number the account sees, once `numberChosen`. */
   phoneNumberId: number | null
+  /** Whether the person chose the number. Until then: a SuperAdmin's office line, everything an Admin sees. */
+  numberChosen: boolean
 }
 
 export interface PushDevice extends PushChoices {

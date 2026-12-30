@@ -36,7 +36,11 @@ const [{ status, page }, setFilters] = useAddressFilters(FILTERS)
   changes how the menu finds that screen, never the address of the one now on.
 
 Links from outside a screen (the assistant, notices, e-mails) use these, so keep them working: `cliente`, `siniestro`,
-`kind` + `id`, `conversation`, `caso`, `estado`, `numero`, `tab`, `vista`, `seccion`, and in Usuarios `principal`, `grupo`, `nuevo`, `alta`.
+`novedad`, `kind` + `id`, `conversation`, `linea`, `caso`, `estado`, `numero`, `tab`, `vista`, `seccion`, and in Usuarios `principal`, `grupo`, `nuevo`, `alta`.
+
+- A link to a chat always carries `linea=todas` (`inboxConversationHref`): a SuperAdmin's Whatsapp opens on the office's
+  number, and a chat of another branch would not be in the list.
+- What the link of an e-mail or a notice opens survives the login (`lib/kept-link.ts`). A new one of those goes there too.
 
 The menu goes back to each screen as it was left, less what belongs to one visit (`PASSING_PARAMS` in
 `lib/panel-history.ts`: the open record and the like). From the screen itself, its menu entry starts it over.

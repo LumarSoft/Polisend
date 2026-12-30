@@ -25,6 +25,7 @@ import {
   statusLabel,
   summarize,
 } from '../lib/rejections-format'
+import { inboxConversationHref } from '../lib/open-chat'
 import { personName } from '../lib/tasks-format'
 import { Crossfade } from './crossfade'
 import { InboxMessageText } from './inbox-message-text'
@@ -341,7 +342,7 @@ export function RejectionImportDetail({ importId, replyFilter, onReplyFilter, on
                       {row.conversationId ? (
                         <ActionIcon
                           component={Link}
-                          href={`/admin/inbox?conversation=${row.conversationId}`}
+                          href={inboxConversationHref(row.conversationId)}
                           variant="subtle"
                           color="gray"
                           title="Ver el chat"
