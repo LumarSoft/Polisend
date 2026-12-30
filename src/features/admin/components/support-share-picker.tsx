@@ -35,10 +35,12 @@ export function ShareIcon({ kind, className }: { kind: SupportShareKind; classNa
 export function ShareChip({
   share,
   onRemove,
+  removeLabel = 'Que soporte deje de verlo',
   removing = false,
 }: {
   share: { kind: SupportShareKind; label: string }
   onRemove: () => void
+  removeLabel?: string
   removing?: boolean
 }) {
   return (
@@ -54,8 +56,8 @@ export function ShareChip({
         className="touch:size-[36px]"
         loading={removing}
         onClick={onRemove}
-        title="Que soporte deje de verlo"
-        aria-label={`Que soporte deje de ver ${share.label}`}
+        title={removeLabel}
+        aria-label={`${removeLabel}: ${share.label}`}
       >
         <X className="size-3.5" />
       </ActionIcon>

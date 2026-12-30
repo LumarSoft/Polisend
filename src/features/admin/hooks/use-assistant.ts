@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError } from '@/lib/api-client'
 import { QUERY_KEYS } from '@/lib/query-keys'
@@ -32,6 +32,22 @@ export interface LiveTurn {
   /** Why it stopped short: the API's message, or null when the person stopped it. */
   error: string | null
   stopped: boolean
+}
+
+/** Which chat with the assistant: its own, or the support chat's first answer. */
+export interface AssistantChannel {
+  service: Pick<typeof assistantService, 'conversation' | 'send' | 'confirm' | 'cancel'>
+  listKey: QueryKey
+  conversationKey: (id: number) => QueryKey
+  /** A reload goes back to the conversation that was open. */
+  resumes: boolean
+}
+
+const ASSISTANT: AssistantChannel = {
+  service: assistantService,
+  listKey: QUERY_KEYS.admin.assistantConversations,
+  conversationKey: QUERY_KEYS.admin.assistantConversation,
+  resumes: true,
 }
 
 /** The model keeps the prompt ready for 5 minutes after a warm-up or a question: a little less, to be safe. */
@@ -93,7 +109,11 @@ function settledMessages(messages: AssistantMessage[], live: LiveTurn | null): A
  * answer streamed as it is written (with the steps it takes and the changes it
  * proposes), and the panel's screens refreshed when a change is confirmed.
  */
-export function useAssistant(page: SendAssistantMessageRequest['page'], enabled = true) {
+export function useAssistant(
+  page: SendAssistantMessageRequest['page'],
+  enabled = true,
+  { service, listKey, conversationKey, resumes }: AssistantChannel = ASSISTANT,
+) {
   const { token } = useAuth()
   const { data: profile } = useProfile()
   const { actingPrincipalId } = useActingPrincipal()
@@ -114,17 +134,18 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
   // Whoever signs in gets their own conversation back (never another user's).
   if (conversationScope !== loadedFor) {
     setLoadedFor(conversationScope)
-    setConversationId(readCurrent(conversationScope))
+    setConversationId(resumes ? readCurrent(conversationScope) : null)
     setLive(null)
   }
 
   useEffect(() => {
-    if (conversationScope !== null && loadedFor === conversationScope) writeCurrent(conversationScope, conversationId)
-  }, [conversationScope, loadedFor, conversationId])
+    if (!resumes || conversationScope === null || loadedFor !== conversationScope) return
+    writeCurrent(conversationScope, conversationId)
+  }, [resumes, conversationScope, loadedFor, conversationId])
 
   const conversation = useQuery({
-    queryKey: QUERY_KEYS.admin.assistantConversation(conversationId ?? 0),
-    queryFn: () => assistantService.conversation(token as string, conversationId as number),
+    queryKey: conversationKey(conversationId ?? 0),
+    queryFn: () => service.conversation(token as string, conversationId as number),
     enabled: enabled && !!token && conversationId !== null,
     staleTime: 60_000,
   })
@@ -136,9 +157,17 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
 
   const streaming = live?.streaming ?? false
 
-  const send = async (text: string, attachments: AssistantAttachment[] = []) => {
+  /**
+   * Asks, and once the answer ended says why the question never got there (null when it did). `onAccepted`: it did, and
+   * it is saved whatever happens to its answer.
+   */
+  const send = async (
+    text: string,
+    attachments: AssistantAttachment[] = [],
+    onAccepted?: () => void,
+  ): Promise<Error | null> => {
     const question = text.trim()
-    if ((!question && !attachments.length) || streaming || !token) return
+    if ((!question && !attachments.length) || streaming || !token) return null
     // The question itself gets the model ready: no warm-up for the next few minutes.
     warmedAt.current = Date.now()
     const controller = new AbortController()
@@ -158,8 +187,10 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
     let id = conversationId
     let answer: AssistantMessage | null = null
     let failure: string | null = null
+    let refused: Error | null = null
+    let accepted = false
     try {
-      await assistantService.send(
+      await service.send(
         token,
         {
           ...(id ? { conversationId: id } : {}),
@@ -171,13 +202,13 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
           switch (event.event) {
             case 'conversation':
               id = event.data.id
-              queryClient.setQueryData<AssistantConversation>(QUERY_KEYS.admin.assistantConversation(id), {
+              queryClient.setQueryData<AssistantConversation>(conversationKey(id), {
                 id,
                 title: event.data.title,
                 messages: [],
               })
               setConversationId(id)
-              void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.assistantConversations })
+              void queryClient.invalidateQueries({ queryKey: listKey })
               break
             case 'step':
               setLive(l => l && { ...l, steps: upsertStep(l.steps, event.data) })
@@ -199,25 +230,32 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
               break
           }
         },
-        controller.signal,
+        {
+          signal: controller.signal,
+          onAccepted: () => {
+            accepted = true
+            onAccepted?.()
+          },
+        },
       )
     } catch (error) {
+      if (!accepted) refused = error instanceof Error ? error : new Error(String(error))
       if (controller.signal.aborted) {
         setLive(l => l && { ...l, streaming: false, stopped: true })
-        return
+        return refused
       }
       failure = assistantErrorText(error)
     } finally {
-      abortRef.current = null
+      if (abortRef.current === controller) abortRef.current = null
     }
 
     const saved: AssistantMessage | null = answer
     if (!saved || id === null) {
       setLive(l => l && { ...l, streaming: false, error: failure ?? 'El asistente no pudo responder. Probá de nuevo.' })
-      return
+      return refused
     }
     // The answer joins the saved conversation right away; a refetch brings the question's real id.
-    const key = QUERY_KEYS.admin.assistantConversation(id)
+    const key = conversationKey(id)
     queryClient.setQueryData<AssistantConversation>(key, old => {
       const base = settledMessages(old?.messages ?? [], { question } as LiveTurn)
       const asked: AssistantMessage = {
@@ -237,7 +275,8 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
     })
     setLive(null)
     void queryClient.invalidateQueries({ queryKey: key })
-    void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.assistantConversations })
+    void queryClient.invalidateQueries({ queryKey: listKey })
+    return null
   }
 
   /**
@@ -265,9 +304,7 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
 
   const updateAction = (action: AssistantAction) => {
     if (conversationId !== null) {
-      queryClient.setQueryData<AssistantConversation>(QUERY_KEYS.admin.assistantConversation(conversationId), old =>
-        withAction(old, action),
-      )
+      queryClient.setQueryData<AssistantConversation>(conversationKey(conversationId), old => withAction(old, action))
     }
     setLive(l => l && { ...l, actions: l.actions.map(a => (a.id === action.id ? action : a)) })
   }
@@ -275,7 +312,7 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
   const settle = (actionId: number) => setBusyActions(ids => ids.filter(id => id !== actionId))
 
   const confirm = useMutation({
-    mutationFn: (actionId: number) => assistantService.confirm(token as string, actionId),
+    mutationFn: (actionId: number) => service.confirm(token as string, actionId),
     onMutate: actionId => setBusyActions(ids => [...ids, actionId]),
     onSuccess: ({ action, refresh }) => {
       updateAction(action)
@@ -286,22 +323,23 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
       toast.error(assistantErrorText(error))
       // It may have expired or run in another tab: show the card as it is now.
       if (conversationId !== null) {
-        void queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.assistantConversation(conversationId) })
+        void queryClient.invalidateQueries({ queryKey: conversationKey(conversationId) })
       }
     },
     onSettled: (_data, _error, actionId) => settle(actionId),
   })
 
   const cancel = useMutation({
-    mutationFn: (actionId: number) => assistantService.cancel(token as string, actionId),
+    mutationFn: (actionId: number) => service.cancel(token as string, actionId),
     onMutate: actionId => setBusyActions(ids => [...ids, actionId]),
     onSuccess: updateAction,
     onError: error => toast.error(assistantErrorText(error)),
     onSettled: (_data, _error, actionId) => settle(actionId),
   })
 
+  /** Goes to another conversation, or to a new one: the answer being written in this one stops. */
   const open = (id: number | null) => {
-    if (streaming) return
+    stop()
     setConversationId(id)
     setLive(null)
   }
@@ -354,8 +392,13 @@ export function useAssistant(page: SendAssistantMessageRequest['page'], enabled 
   return {
     conversationId,
     title: conversation.data?.title ?? null,
+    /** Of the support chat's: the person said it was solved. */
+    resolved: !live && !!conversation.data?.resolvedAt,
     messages: settledMessages(conversation.data?.messages ?? [], live),
     loading: conversation.isLoading && conversationId !== null,
+    /** It could not be loaded. */
+    failed: conversation.isError && !conversation.data,
+    reload: () => void conversation.refetch(),
     live,
     streaming,
     send,

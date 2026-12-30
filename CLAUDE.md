@@ -99,7 +99,9 @@ Developer.
   el de esa persona, con `SupportBanner` arriba. Detalle en `docs/panel/owner-zones.md`.
 - Chat de soporte (28/12, `docs/panel/support-chat.md`; no es el «Soporte» de arriba): botón «Soporte» en la barra de
   arriba para Owner, SuperAdmin y Admin (`useSupportChat()`), y Ayuda › Soporte (`/admin/soporte`) para Developer y
-  NICO. Lo que la persona muestra se lee solo por `/platform/support-cases/:id/shares/*`, mientras el caso esté abierto.
+  NICO. Primero contesta el asistente, sin gastar tokens (`useSupportConsultation`); con «Hablar con soporte» la charla
+  pasa al equipo y recién ahí sale el mail. La plataforma lee solo las charlas que le pasaron, y lo que la persona
+  muestra solo por `/platform/support-cases/:id/shares/*`, mientras el caso esté abierto.
 - Principal activo del Owner: `useActingPrincipal()` (`context/acting-principal-context.tsx`). El cliente HTTP
   (`src/lib/api-client.ts`) manda `X-Acting-Principal` en cada request del Owner y descarta la respuesta de otro
   principal. Cambiar de principal remonta el contenido con un `QueryClient` nuevo (`src/app/admin/providers.tsx`);

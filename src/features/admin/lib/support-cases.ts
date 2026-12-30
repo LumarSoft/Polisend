@@ -1,4 +1,11 @@
-import type { SupportShareInput, SupportShareKind, SupportTopic } from '@/types/api/support-cases'
+import type { AssistantOpenRecord } from '@/types/api/assistant'
+import type {
+  SupportCase,
+  SupportConsultation,
+  SupportShareInput,
+  SupportShareKind,
+  SupportTopic,
+} from '@/types/api/support-cases'
 
 /** The lists somebody picks what to show from. Solicitudes holds two kinds of request. */
 export type SupportPickList = 'chats' | 'solicitudes' | 'asegurados' | 'siniestros'
@@ -53,6 +60,32 @@ const SCREEN_PATH = /^\/admin[a-z0-9/-]{0,110}$/i
 /** The screen a case is opened from, without its query: that may name a client. */
 export function supportScreen(pathname: string): string | undefined {
   return SCREEN_PATH.test(pathname) ? pathname : undefined
+}
+
+const RECORD_KIND: Record<SupportShareKind, AssistantOpenRecord['kind']> = {
+  CHAT: 'chat',
+  LEAD: 'lead',
+  QUOTE_REQUEST: 'cotizacion',
+  CLIENT: 'asegurado',
+  CLAIM: 'siniestro',
+}
+
+/** What a question is about, as the assistant reads it: it does so with the person's own reach, so nobody else sees it. */
+export const shareAsRecord = ({ kind, refId }: SupportShareInput): AssistantOpenRecord => ({
+  kind: RECORD_KIND[kind],
+  id: refId,
+})
+
+/** A row of the person's own list: a case with the team, or something only the assistant answered. */
+export type SupportEntry =
+  { kind: 'case'; at: string; item: SupportCase } | { kind: 'consultation'; at: string; item: SupportConsultation }
+
+/** Both together, the latest first. */
+export function supportEntries(cases: SupportCase[], consultations: SupportConsultation[]): SupportEntry[] {
+  return [
+    ...cases.map((item): SupportEntry => ({ kind: 'case', at: item.lastMessageAt, item })),
+    ...consultations.map((item): SupportEntry => ({ kind: 'consultation', at: item.updatedAt, item })),
+  ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
 }
 
 export const isSameShare = (a: SupportShareInput, b: SupportShareInput) => a.kind === b.kind && a.refId === b.refId

@@ -12,7 +12,6 @@ import {
 } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
-  AlertCircle,
   ArrowDown,
   ArrowRight,
   ArrowUp,
@@ -28,13 +27,13 @@ import {
 } from 'lucide-react'
 import { SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import type { AssistantMessage, AssistantOpenRecord, AssistantStep } from '@/types/api/assistant'
+import type { AssistantOpenRecord } from '@/types/api/assistant'
 import { useAssistantGreetingName, type AssistantState } from '../hooks/use-assistant'
 import { MAX_QUESTION } from '../lib/assistant-format'
 import { RECORD_LABELS, suggestionsFor, type AssistantSuggestion } from '../lib/assistant-suggestions'
 import { AssistantHistory } from './assistant-history'
 import { AssistantMark, TravellingMark } from './assistant-mark'
-import { AssistantTurn, UserBubble } from './assistant-message'
+import { AssistantTurn, savedSteps, UnfinishedTurn, UserBubble } from './assistant-message'
 import { PendingAttachments } from './assistant-attachments'
 import { Crossfade } from './crossfade'
 import { ATTACHMENT_ACCEPT, MAX_ATTACHMENTS, useAssistantAttachments } from '../hooks/use-assistant-attachments'
@@ -64,9 +63,6 @@ export interface AssistantConversationProps {
   expanded?: boolean
   onToggleExpanded?: () => void
 }
-
-const savedSteps = (message: AssistantMessage): AssistantStep[] =>
-  message.steps.map((label, i) => ({ id: `${message.id}-${i}`, label, state: 'done' }))
 
 /** How far from the bottom still counts as reading the latest: new text keeps it in view. */
 const PINNED_PX = 96
@@ -426,30 +422,7 @@ export function AssistantConversation({
             failed={!!live.error}
             latest
             {...turnProps}
-            footer={
-              live.error ? (
-                <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-[12.5px] text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
-                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                  <div className="flex flex-1 flex-col gap-1.5">
-                    <span>{live.error}</span>
-                    <button
-                      type="button"
-                      onClick={assistant.retry}
-                      className="self-start font-medium underline underline-offset-2"
-                    >
-                      Reintentar
-                    </button>
-                  </div>
-                </div>
-              ) : live.stopped ? (
-                <p className="text-[12px] text-faint">
-                  Respuesta detenida.{' '}
-                  <button type="button" onClick={assistant.retry} className="underline underline-offset-2">
-                    Preguntar de nuevo
-                  </button>
-                </p>
-              ) : null
-            }
+            footer={<UnfinishedTurn live={live} onRetry={assistant.retry} />}
           />
         </>
       )}

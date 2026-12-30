@@ -321,6 +321,8 @@ interface StreamOptions {
   token: string
   body: unknown
   signal?: AbortSignal
+  /** The API took the request: what fails after this fails with it already saved there. */
+  onAccepted?: () => void
 }
 
 /**
@@ -330,7 +332,7 @@ interface StreamOptions {
  */
 export async function apiStream<E extends { event: string; data: unknown }>(
   path: string,
-  { token, body, signal }: StreamOptions,
+  { token, body, signal, onAccepted }: StreamOptions,
   onEvent: (event: E) => void,
 ): Promise<void> {
   const prepared = prepareRequest(token, { 'Content-Type': 'application/json', Accept: 'text/event-stream' })
@@ -342,6 +344,7 @@ export async function apiStream<E extends { event: string; data: unknown }>(
   })
   await ensureResponse(res, token, prepared)
   if (!res.body) throw new ApiError(res.status, `Request failed with status ${res.status}`)
+  onAccepted?.()
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()

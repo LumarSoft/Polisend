@@ -31,6 +31,8 @@ function eventText({ kind, side, content }: SupportMessage): string {
       return `Soporte dejó de ver «${content}»`
     case 'CLOSED':
       return mine ? 'Cerraste el caso' : 'Soporte cerró el caso'
+    case 'HANDED_OVER':
+      return 'Se lo pasaste a soporte'
     default:
       return mine ? 'Volviste a abrir el caso' : 'Soporte volvió a abrir el caso'
   }
@@ -42,11 +44,13 @@ export function SupportCaseThread({
   reply,
   onReplyChange,
   onBack,
+  onNavigate,
 }: {
   id: number
   reply: string
   onReplyChange: (text: string) => void
   onBack: () => void
+  onNavigate: () => void
 }) {
   const { data: thread, isError, error, refetch } = useSupportCase(id)
   const sending = useReplySupportCase(id)
@@ -162,6 +166,7 @@ export function SupportCaseThread({
         mine="CUSTOMER"
         nameOf={message => (message.side === 'TEAM' ? 'Soporte de Polisend' : null)}
         eventText={eventText}
+        onNavigate={onNavigate}
       >
         {!isOpen && (
           <Text size="xs" c="dimmed" ta="center" mt="xs" className="mx-auto max-w-[320px]">

@@ -31,9 +31,8 @@ export function useSupportFiles() {
     previews.current.delete(item.preview)
   }
 
-  const add = (files: File[]) => {
-    let room = MAX_SUPPORT_FILES - pending.filter(item => !item.error).length
-    const items = files.map((file): PendingSupportFile => {
+  const toPending = (files: File[], room: number) =>
+    files.map((file): PendingSupportFile => {
       const error = supportFileProblem(file) ?? (room > 0 ? null : `Hasta ${MAX_SUPPORT_FILES} por mensaje.`)
       if (!error) room -= 1
       const preview = !error && hasPreview(file) ? URL.createObjectURL(file) : null
@@ -41,6 +40,9 @@ export function useSupportFiles() {
       const name = file.name || (file.type === 'application/pdf' ? 'documento.pdf' : 'imagen')
       return { key: crypto.randomUUID(), file, name, preview, error }
     })
+
+  const add = (files: File[]) => {
+    const items = toPending(files, MAX_SUPPORT_FILES - pending.filter(item => !item.error).length)
     setPending(current => [...current, ...items])
   }
 
@@ -55,7 +57,10 @@ export function useSupportFiles() {
     setPending([])
   }
 
-  return { pending, ready: pending.flatMap(item => (item.error ? [] : [item.file])), add, remove, clear }
+  /** Puts back in the box the ones of a message that did not go out. */
+  const restore = (files: File[]) => setPending(toPending(files, MAX_SUPPORT_FILES))
+
+  return { pending, ready: pending.flatMap(item => (item.error ? [] : [item.file])), add, remove, clear, restore }
 }
 
 export type SupportFiles = ReturnType<typeof useSupportFiles>

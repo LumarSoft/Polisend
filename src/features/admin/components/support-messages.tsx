@@ -1,13 +1,15 @@
 'use client'
 
 import { Fragment, type ReactNode } from 'react'
-import { Eye, EyeOff, FileText, Lock, LockOpen, type LucideIcon } from 'lucide-react'
+import { Eye, EyeOff, FileText, Headset, Lock, LockOpen, type LucideIcon } from 'lucide-react'
 import { apiAssetUrl } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { SupportAttachment, SupportMessage, SupportSide } from '@/types/api/support-cases'
 import { useFollowEnd } from '../hooks/use-follow-end'
 import { dayLabel, fileSize, isSameDay, messageTime } from '../lib/inbox-format'
 import { viewPhoto } from '../lib/photo-viewer'
+import { AssistantReply } from './assistant-message'
+import { AssistantVisualCard } from './assistant-visual'
 import { FadeImage } from './fade-image'
 import { InboxMessageText } from './inbox-message-text'
 
@@ -16,6 +18,7 @@ const EVENT_ICON: Record<Exclude<SupportMessage['kind'], 'TEXT'>, LucideIcon> = 
   SHARE_ENDED: EyeOff,
   CLOSED: Lock,
   REOPENED: LockOpen,
+  HANDED_OVER: Headset,
 }
 
 function Attachment({ file }: { file: SupportAttachment }) {
@@ -77,6 +80,24 @@ function Bubble({ message, mine, name }: { message: SupportMessage; mine: boolea
   )
 }
 
+/** What the assistant had answered before the team came in, in its own colors: nobody of the platform wrote it. */
+function AssistantAnswer({ message, onNavigate }: { message: SupportMessage; onNavigate: () => void }) {
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <span className="px-1 text-[12px] font-medium text-iris-ink">Asistente</span>
+      <div className="flex max-w-[92%] min-w-0 flex-col gap-2 rounded-xl rounded-bl-sm border border-iris-ring bg-card px-3 py-2 text-[13.5px] leading-normal text-ink-2">
+        <AssistantReply content={message.content} onNavigate={onNavigate} />
+        {message.visuals.map(visual => (
+          <AssistantVisualCard key={visual.id} visual={visual} />
+        ))}
+        <span className="self-end font-mono text-[11px] text-faint tabular-nums">{messageTime(message.createdAt)}</span>
+      </div>
+    </div>
+  )
+}
+
+const stay = () => undefined
+
 interface SupportMessagesProps<M extends SupportMessage> {
   messages: M[]
   /** Whose screen this is: its messages go on the right. */
@@ -85,6 +106,8 @@ interface SupportMessagesProps<M extends SupportMessage> {
   nameOf: (message: M) => string | null
   /** What a permission, a closing or a reopening says in the thread. */
   eventText: (message: M) => string
+  /** A link of the assistant's answers was followed. */
+  onNavigate?: () => void
   /** After the last message. */
   children?: ReactNode
 }
@@ -95,6 +118,7 @@ export function SupportMessages<M extends SupportMessage>({
   mine,
   nameOf,
   eventText,
+  onNavigate = stay,
   children,
 }: SupportMessagesProps<M>) {
   const follow = useFollowEnd(messages.at(-1)?.id)
@@ -123,11 +147,15 @@ export function SupportMessages<M extends SupportMessage>({
           return (
             <Fragment key={message.id}>
               {newDay && <Day iso={message.createdAt} />}
-              <Bubble
-                message={message}
-                mine={message.side === mine}
-                name={follows && nameOf(previous) === name ? null : name}
-              />
+              {message.side === 'ASSISTANT' ? (
+                <AssistantAnswer message={message} onNavigate={onNavigate} />
+              ) : (
+                <Bubble
+                  message={message}
+                  mine={message.side === mine}
+                  name={follows && nameOf(previous) === name ? null : name}
+                />
+              )}
             </Fragment>
           )
         })}

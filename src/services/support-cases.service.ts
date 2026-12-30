@@ -8,6 +8,7 @@ import type {
   PlatformSupportCasesQuery,
   PlatformSupportMessage,
   PostSupportMessageRequest,
+  SupportAssistantStats,
   SupportCase,
   SupportCaseThread,
   SupportMessage,
@@ -23,8 +24,9 @@ function messageForm({ content, files }: PostSupportMessageRequest): FormData {
   return form
 }
 
-function caseForm({ topic, screen, shares, ...message }: OpenSupportCaseRequest): FormData {
+function caseForm({ consultationId, topic, screen, shares, ...message }: OpenSupportCaseRequest): FormData {
   const form = messageForm(message)
+  if (consultationId) form.set('consultationId', String(consultationId))
   if (topic) form.set('topic', topic)
   if (screen) form.set('screen', screen)
   shares.forEach(({ kind, refId }, index) => {
@@ -72,6 +74,8 @@ export const platformSupportService = {
   list: (token: string, params: PlatformSupportCasesQuery) =>
     apiRequest<PlatformSupportCasesPage>(`/platform/support-cases${casesQuery(params)}`, { token }),
   unreadCount: (token: string) => apiRequest<{ count: number }>('/platform/support-cases/unread-count', { token }),
+  assistantStats: (token: string) =>
+    apiRequest<SupportAssistantStats>('/platform/support-cases/assistant-stats', { token }),
   get: (token: string, id: number) => apiRequest<PlatformSupportCaseThread>(`/platform/support-cases/${id}`, { token }),
   reply: (token: string, id: number, data: PostSupportMessageRequest) =>
     apiRequest<PlatformSupportMessage>(`/platform/support-cases/${id}/messages`, {

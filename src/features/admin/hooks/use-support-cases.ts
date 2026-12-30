@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query'
+import { supportAssistantService } from '@/services/assistant.service'
 import { adminClientsService } from '@/services/admin-clients.service'
 import { inboxService } from '@/services/inbox.service'
 import { adminSiniestrosService } from '@/services/siniestros.service'
@@ -37,6 +38,17 @@ export function useSupportCases(enabled = true) {
   })
 }
 
+/** What the assistant answered and did not become a case, the latest first. */
+export function useSupportConsultations(enabled: boolean) {
+  const { token } = useAuth()
+  return useQuery({
+    queryKey: QUERY_KEYS.admin.supportConsultations,
+    queryFn: () => supportAssistantService.consultations(token as string),
+    enabled: !!token && enabled,
+    staleTime: 30_000,
+  })
+}
+
 /** Cases with an answer not read yet. */
 export function useSupportUnread(enabled = true) {
   const { token } = useAuth()
@@ -62,11 +74,11 @@ export function useReadClearsUnread(messageCount: number | undefined, keys: read
 
 const OWN_COUNTS = [QUERY_KEYS.admin.supportUnread, QUERY_KEYS.admin.supportCases]
 
-/** One of its cases with its messages, live while it is on screen. */
 /** A refusal (a case or a permission that is not there) will not change by asking again. */
 export const retryUnlessRefused = (failures: number, error: Error) =>
   !(error instanceof ApiError && error.status >= 400 && error.status < 500) && failures < 2
 
+/** One of its cases with its messages, live while it is on screen. */
 export function useSupportCase(id: number) {
   const { token } = useAuth()
   const query = useQuery({
@@ -86,7 +98,13 @@ export function useOpenSupportCase() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (data: OpenSupportCaseRequest) => supportCasesService.open(token as string, data),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.admin.supportCases }),
+    // A consultation passed on is a case from now on.
+    onSuccess: () =>
+      Promise.all(
+        [QUERY_KEYS.admin.supportCases, QUERY_KEYS.admin.supportConsultations].map(queryKey =>
+          queryClient.invalidateQueries({ queryKey }),
+        ),
+      ),
   })
 }
 

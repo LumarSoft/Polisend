@@ -33,6 +33,17 @@ export function usePlatformSupportUnread(enabled: boolean) {
   })
 }
 
+/** How much the assistant attended this month before the team. */
+export function useSupportAssistantStats() {
+  const { token } = useAuth()
+  return useQuery({
+    queryKey: QUERY_KEYS.platform.supportAssistantStats,
+    queryFn: () => platformSupportService.assistantStats(token as string),
+    enabled: !!token,
+    refetchInterval: 60_000,
+  })
+}
+
 const TEAM_COUNTS = [QUERY_KEYS.platform.supportUnread, QUERY_KEYS.platform.supportCasesAll]
 
 export function usePlatformSupportCase(id: number) {
