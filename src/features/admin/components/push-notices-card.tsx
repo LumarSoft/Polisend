@@ -8,6 +8,8 @@ import { deviceName, isAppleMobile } from '@/lib/device'
 import { installPrompt } from '@/lib/install-prompt'
 import type { PushChoices, PushDevice } from '@/types/api/push'
 import { useOwnNumbers } from '../hooks/use-own-numbers'
+import { useProfile } from '../hooks/use-profile'
+import { useRole } from '../hooks/use-role'
 import {
   PushGoneError,
   PushPermissionError,
@@ -17,7 +19,7 @@ import {
   usePushDeviceMutations,
 } from '../hooks/use-push-device'
 import { numberLabel } from '../lib/number-label'
-import { pushSupport } from '../lib/push-device'
+import { numberOfDevice, pushSupport } from '../lib/push-device'
 
 const ALL_NUMBERS = 'all'
 
@@ -170,12 +172,16 @@ function AppleInstallSteps() {
 function DeviceChoices({ device }: { device: PushDevice }) {
   const { change, turnOff, test } = usePushDeviceMutations()
   const { numbers } = useOwnNumbers()
-  const { matters, chats, tasks, businessHoursOnly, phoneNumberId } = device
+  const { matters, chats, tasks, businessHoursOnly, phoneNumberId, numberChosen } = device
+  const { data: profile } = useProfile()
+  const { isSuperAdmin } = useRole()
+  const officeLineId = isSuperAdmin ? (profile?.organization?.defaultPhoneNumber?.id ?? null) : null
+  const shownNumberId = numberOfDevice(device, numbers, officeLineId)
   const systemSettings = SYSTEM_SETTINGS[deviceName()]
 
   const set = (part: Partial<PushChoices>) =>
     change.mutate(
-      { matters, chats, tasks, businessHoursOnly, phoneNumberId, ...part },
+      { matters, chats, tasks, businessHoursOnly, phoneNumberId, numberChosen, ...part },
       {
         onError: error =>
           toast.error(
@@ -215,15 +221,18 @@ function DeviceChoices({ device }: { device: PushDevice }) {
       {numbers.length > 1 && (
         <Select
           label="De qué número"
-          description="Vale para los asuntos y los chats. Las tareas te avisan siempre."
+          description="Vale para los asuntos y los chats. Los chats que tomaste vos y tus tareas te avisan siempre."
+          data-help="avisos-numero"
           allowDeselect={false}
           disabled={change.isPending}
           data={[
             { value: ALL_NUMBERS, label: 'Todos los que veo' },
             ...numbers.map(n => ({ value: String(n.id), label: numberLabel(n) })),
           ]}
-          value={phoneNumberId === null ? ALL_NUMBERS : String(phoneNumberId)}
-          onChange={value => set({ phoneNumberId: value && value !== ALL_NUMBERS ? Number(value) : null })}
+          value={shownNumberId === null ? ALL_NUMBERS : String(shownNumberId)}
+          onChange={value =>
+            set({ phoneNumberId: value && value !== ALL_NUMBERS ? Number(value) : null, numberChosen: true })
+          }
         />
       )}
       <Switch
