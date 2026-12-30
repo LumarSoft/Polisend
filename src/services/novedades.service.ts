@@ -31,6 +31,7 @@ function buildQuery(params: NovedadesQuery): string {
 export const novedadesService = {
   list: (params: NovedadesQuery, token: string) =>
     apiRequest<NovedadesPage>(`/admin/novedades${buildQuery(params)}`, { token }),
+  get: (id: number, token: string) => apiRequest<NovedadItem>(`/admin/novedades/${id}`, { token }),
   stats: (token: string, scope: NovedadesQuery = {}) =>
     apiRequest<NovedadesStats>(`/admin/novedades/stats${buildQuery(scope)}`, { token }),
   visit: (token: string) =>

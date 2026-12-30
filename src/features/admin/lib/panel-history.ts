@@ -26,7 +26,7 @@ const CLOSING_MS = 500
  * What belongs to one visit of a screen, not to how it was left: the menu does not take you back to it. The chat of
  * Whatsapp is not here: it is part of the screen, and the office goes back and forth with one open.
  */
-const PASSING_PARAMS = ['cliente', 'siniestro', 'numero', 'kind', 'id', 'seccion', 'alta', 'nuevo']
+const PASSING_PARAMS = ['cliente', 'siniestro', 'novedad', 'numero', 'kind', 'id', 'seccion', 'alta', 'nuevo']
 
 interface Step {
   /** One visit of a screen: the entries it added share it. */

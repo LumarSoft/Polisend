@@ -55,7 +55,7 @@ none of it back.
 ## Links of the e-mails
 
 `/admin?soporte=12` opens the person's case over the screen; `/admin/soporte?caso=12` is the platform's. Opened without a
-session, `lib/support-link.ts` keeps the case until the login ends.
+session, `lib/kept-link.ts` keeps the case until the login ends.
 
 ## Refreshing
 

@@ -27,7 +27,7 @@ import {
 import { SAME_SCREEN } from '../lib/panel-history'
 import { homePathFor, isTenantRole } from '../lib/roles'
 import { screenTitle } from '../lib/screen-titles'
-import { keepSupportLink } from '../lib/support-link'
+import { keepLink } from '../lib/kept-link'
 import { AddressSync } from './address-sync'
 import { AppSidebar } from './app-sidebar'
 import { AssistantFab, AssistantLauncher } from './assistant-launcher'
@@ -74,7 +74,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated || isAuthenticated) return
-    keepSupportLink()
+    keepLink()
     router.replace('/admin/login')
   }, [hydrated, isAuthenticated, router])
 

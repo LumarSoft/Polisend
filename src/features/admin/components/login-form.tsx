@@ -11,7 +11,7 @@ import { useAuth } from '../context/auth-context'
 import { readRememberedLoginEmail, rememberLoginEmail, useLoginSubmit } from '../hooks/use-login'
 import { useRole } from '../hooks/use-role'
 import { homePathFor } from '../lib/roles'
-import { takeSupportLink } from '../lib/support-link'
+import { takeKeptLink } from '../lib/kept-link'
 import { CenteredColumn } from './centered-column'
 import { Crossfade } from './crossfade'
 import { LoginTwoFactorStep, type CodeKind } from './login-two-factor-step'
@@ -36,10 +36,10 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = useState(false)
   const [codeKind, setCodeKind] = useState<CodeKind>('app')
 
-  // Logged in (here or already): to the case of a support e-mail that led here, or to the role's home once the profile
-  // says which.
+  // Logged in (here or already): to what the link of an e-mail or a notice opens, or to the role's home once the
+  // profile says which.
   useEffect(() => {
-    if (hydrated && isAuthenticated && role) router.replace(takeSupportLink() ?? homePathFor(role))
+    if (hydrated && isAuthenticated && role) router.replace(takeKeptLink() ?? homePathFor(role))
   }, [hydrated, isAuthenticated, role, router])
 
   const handleSubmit = (e: FormEvent) => {

@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query'
 import { adminClientsService } from '@/services/admin-clients.service'
+import { novedadesService } from '@/services/novedades.service'
 import { adminSiniestrosService } from '@/services/siniestros.service'
 import { solicitudesService } from '@/services/solicitudes.service'
 import { ApiError } from '@/lib/api-client'
@@ -17,12 +18,23 @@ export function clientRecord(id: number, token: string | null) {
   })
 }
 
+/** Not when the API already said there is none, or none for this person. */
+const retryUnlessRefused = (failureCount: number, error: Error) =>
+  !(error instanceof ApiError && [400, 401, 403, 404].includes(error.status)) && failureCount < 2
+
 export function siniestroRecord(id: number, token: string | null) {
   return queryOptions({
     queryKey: QUERY_KEYS.admin.siniestro(id),
     queryFn: () => adminSiniestrosService.get(id, token as string),
-    retry: (failureCount, error) =>
-      !(error instanceof ApiError && [400, 401, 403, 404].includes(error.status)) && failureCount < 2,
+    retry: retryUnlessRefused,
+  })
+}
+
+export function novedadRecord(id: number, token: string | null) {
+  return queryOptions({
+    queryKey: QUERY_KEYS.admin.novedad(id),
+    queryFn: () => novedadesService.get(id, token as string),
+    retry: retryUnlessRefused,
   })
 }
 

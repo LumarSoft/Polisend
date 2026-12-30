@@ -22,7 +22,8 @@ export function useNovedadesActions() {
     onSuccess: invalidate,
   })
 
-  // Reading a matter, or changing its category or state: it shows in the list right away (useNovedades).
+  // Reading a matter, or changing its category or state: it shows right away, in the list (useNovedades) and in the
+  // matter itself (useNovedad).
   const matterChange = useMutation({
     ...SHOWN_AT_ONCE,
     mutationKey: MUTATION_KEYS.matter,
@@ -33,9 +34,14 @@ export function useNovedadesActions() {
           : novedadesService.updateMatter(id, changes, token as string, startedIn),
       ),
     onSuccess: (_matter, change) =>
-      keepChange<NovedadesPage>(queryClient, QUERY_KEYS.lists.novedades, page =>
-        pageWithChanges(page, [change], applyMatterChange),
-      ),
+      Promise.all([
+        keepChange<NovedadItem>(queryClient, QUERY_KEYS.admin.novedad(change.id), matter =>
+          applyMatterChange(matter, change),
+        ),
+        keepChange<NovedadesPage>(queryClient, QUERY_KEYS.lists.novedades, page =>
+          pageWithChanges(page, [change], applyMatterChange),
+        ),
+      ]),
     onError: (_error, { title, data }) =>
       toast.error(data.readAt ? `No se pudo marcar como leído «${title}»` : `No se pudo actualizar «${title}»`),
     onSettled: (_matter, _error, change) => {
